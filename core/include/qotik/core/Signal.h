@@ -121,6 +121,36 @@ public:
     }
 
     /**
+     * \brief Runs a callable while its context is alive.
+     * \param context Object supplying the destination loop and lifetime.
+     * \param slot Callback to run with a temporary strong reference to the context.
+     * \param type Delivery policy. Auto uses the context's event loop.
+     * \return An active connection, or an empty handle for an unavailable destination or empty slot.
+     *
+     * The connection stores a weak reference. Avoid capturing the context by
+     * shared pointer in the lambda if its destruction should cancel delivery.
+     * Unrelated references captured by the lambda remain the caller's responsibility.
+     */
+    Connection connect(const std::shared_ptr<Object>& context, Slot slot, ConnectionType type = ConnectionType::Auto)
+    {
+        return subscribeContext(context, std::move(slot), type, false);
+    }
+
+    /**
+     * \brief Runs a callable once if the context survives until delivery.
+     * \param context Object whose lifetime limits the subscription.
+     * \param slot Callback to execute at most once.
+     * \param type Delivery policy for the context's loop.
+     * \return A handle for early cancellation, empty for an invalid context, slot or destination.
+     */
+    Connection connectOnce(const std::shared_ptr<Object>& context,
+                           Slot                           slot,
+                           ConnectionType                 type = ConnectionType::Auto)
+    {
+        return subscribeContext(context, std::move(slot), type, true);
+    }
+
+    /**
      * \brief Tracks a receiver derived from Object and uses its event loop.
      * \tparam T Receiver type derived from Object.
      * \tparam Method Compatible member function pointer type.
@@ -136,10 +166,9 @@ public:
      * \see Object::postEvent()
      */
     template <typename T, typename Method>
-    typename std::enable_if<std::is_base_of<Object, T>::value, Connection>::type connect(
-        const std::shared_ptr<T>& receiver,
-        Method                    method,
-        ConnectionType            type = ConnectionType::Auto)
+    typename std::enable_if<std::is_base_of<Object, T>::value && std::is_member_function_pointer<Method>::value,
+                            Connection>::type
+        connect(const std::shared_ptr<T>& receiver, Method method, ConnectionType type = ConnectionType::Auto)
     {
         if (!receiver || !method)
         {
@@ -361,6 +390,28 @@ private:
     };
 
     std::shared_ptr<State> m_state;
+
+    Connection subscribeContext(const std::shared_ptr<Object>& context, Slot slot, ConnectionType type, bool once)
+    {
+        if (!context || !slot)
+        {
+            return {};
+        }
+
+        std::weak_ptr<Object> weak = context;
+
+        return subscribeToLoop(
+            context->eventLoop(),
+            [weak, slot](Args... args) {
+                if (auto owner = weak.lock())
+                {
+                    slot(args...);
+                }
+            },
+            [weak] { return weak.expired(); },
+            type,
+            once);
+    }
 
     Connection subscribeToLoop(EventLoop::Handle     target,
                                Slot                  slot,
