@@ -30,11 +30,17 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
 endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    add_executable(MigrationStress tests/MigrationStress.cpp)
+    target_link_libraries(MigrationStress PRIVATE Qotik::Core)
+    set_target_properties(MigrationStress PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    add_test(NAME core.MigrationStress COMMAND MigrationStress)
+    set_tests_properties(core.MigrationStress PROPERTIES TIMEOUT 60)
+
     add_executable(SignalBenchmark EXCLUDE_FROM_ALL benchmarks/SignalBenchmark.cpp)
     target_link_libraries(SignalBenchmark PRIVATE Qotik::Core)
     set_target_properties(SignalBenchmark PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 
-    foreach(name IN ITEMS ClassMacros Logging Dispatch Timeout Context Subscription Clock Scope Foundations Signal Delivery Timer)
+    foreach(name IN ITEMS ClassMacros Migration Logging Dispatch Timeout Context Subscription Clock Scope Foundations Signal Delivery Timer)
         add_executable(${name}Test tests/${name}Test.cpp)
         target_link_libraries(${name}Test PRIVATE Qotik::Core)
         set_target_properties(${name}Test PROPERTIES

@@ -159,7 +159,8 @@ public:
      * \param type Delivery policy. Auto uses the actual emitting thread.
      * \return A connection handle, or an empty handle for a null receiver, null method or unavailable loop.
      *
-     * The destination comes from Object::eventLoop(). Releasing the last
+     * Queued calls follow a successful Object::moveToThread(), including
+     * calls already waiting for delivery. Releasing the last
      * owner before a queued call begins prevents the method from running.
      * Once the method starts, the receiver stays alive until it returns.
      *
@@ -177,8 +178,8 @@ public:
 
         std::weak_ptr<T> weak = receiver;
 
-        return subscribeToLoop(
-            receiver->eventLoop(),
+        return subscribeTracked(
+            receiver->m_route,
             [weak, method](Args... args) {
                 if (auto target = weak.lock())
                 {
@@ -331,6 +332,7 @@ public:
 
         {
             std::lock_guard<std::mutex> lock(m_state->mutex);
+
             if (m_state->entries.empty())
             {
                 return;
@@ -412,8 +414,8 @@ private:
 
         std::weak_ptr<Object> weak = context;
 
-        return subscribeToLoop(
-            context->eventLoop(),
+        return subscribeTracked(
+            context->m_route,
             [weak, slot](Args... args) {
                 if (auto owner = weak.lock())
                 {
@@ -423,6 +425,74 @@ private:
             [weak] { return weak.expired(); },
             type,
             once);
+    }
+
+    Connection subscribeTracked(const std::shared_ptr<Object::Route>& route,
+                                Slot                                  slot,
+                                std::function<bool()>                 expired,
+                                ConnectionType                        type,
+                                bool                                  once = false)
+    {
+        if (type == ConnectionType::Direct)
+        {
+            return subscribe(std::move(slot), std::move(expired), once);
+        }
+
+        if (route->handle().isStopped())
+        {
+            return {};
+        }
+
+        auto entry     = std::make_shared<Entry>();
+        entry->once    = once;
+        entry->slot    = std::move(slot);
+        entry->expired = [route, expired] { return expired() || route->handle().isStopped(); };
+
+        std::weak_ptr<Entry> pending = entry;
+        entry->deliver               = [route, pending, type](Args... args) {
+            if (type == ConnectionType::Auto)
+            {
+                std::unique_lock<std::mutex> lock(route->mutex);
+
+                if (route->loop.isCurrentThread())
+                {
+                    Object::Reservation pin(*route);
+                    lock.unlock();
+
+                    if (auto current = pending.lock())
+                    {
+                        current->invoke(args...);
+                    }
+
+                    return;
+                }
+            }
+
+            auto task = [pending, args...]() mutable {
+                auto current = pending.lock();
+
+                if (current && current->isActive())
+                {
+                    current->invoke(args...);
+                }
+            };
+
+            if (type == ConnectionType::BlockingQueued)
+            {
+                std::unique_lock<std::mutex> lock(route->mutex);
+                Object::Reservation          pin(*route);
+                auto                         loop = route->loop;
+                lock.unlock();
+
+                loop.invokeBlocking(std::move(task));
+            }
+            else
+            {
+                Object::enqueue(route, std::move(task));
+            }
+        };
+
+        return attach(entry);
     }
 
     Connection subscribeToLoop(EventLoop::Handle     target,

@@ -1,8 +1,10 @@
 #include <condition_variable>
-#include <deque>
+#include <list>
 #include <map>
 #include <mutex>
 #include <qotik/core/EventLoop.h>
+#include <qotik/core/Object.h>
+#include <qotik/core/Thread.h>
 #include <stdexcept>
 #include <thread>
 
@@ -93,12 +95,32 @@ struct EventLoop::State
 {
     struct Job
     {
-        std::shared_ptr<Task>         task;
-        std::shared_ptr<BlockingCall> completion;
+        std::shared_ptr<Task>          task;
+        std::shared_ptr<BlockingCall>  completion;
+        std::shared_ptr<Object::Route> route;
+
+        void execute()
+        {
+            struct Release
+            {
+                Object::Route* route;
+
+                ~Release()
+                {
+                    if (route)
+                    {
+                        --route->active;
+                    }
+                }
+            };
+
+            Release release {route.get()};
+            (*task)();
+        }
     };
 
-    using Queue  = std::deque<Job>;
-    using Timers = std::multimap<Clock::time_point, std::shared_ptr<Task>>;
+    using Queue  = std::list<Job>;
+    using Timers = std::multimap<Clock::time_point, Job>;
 
     Queue                   ready;
     Timers                  timers;
@@ -139,13 +161,28 @@ struct EventLoop::State
         }
     }
 
+    void eraseTimers(const std::shared_ptr<Object::Route>& route)
+    {
+        for (auto it = timers.begin(); it != timers.end();)
+        {
+            if (it->second.route == route)
+            {
+                it = timers.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
+        }
+    }
+
     void enqueueDueTimers()
     {
         const auto now = Clock::now();
 
         while (!timers.empty() && timers.begin()->first <= now)
         {
-            ready.push_back({timers.begin()->second, {}});
+            ready.push_back(timers.begin()->second);
             timers.erase(timers.begin());
         }
     }
@@ -165,6 +202,12 @@ struct EventLoop::State
             {
                 Job job = std::move(ready.front());
                 ready.pop_front();
+
+                if (job.route)
+                {
+                    ++job.route->active;
+                }
+
                 return job;
             }
 
@@ -187,6 +230,126 @@ struct EventLoop::State
         return {};
     }
 };
+
+bool Object::enqueue(const std::shared_ptr<Route>& route, EventLoop::Task task)
+{
+    auto                        call = std::make_shared<EventLoop::Task>(std::move(task));
+    std::lock_guard<std::mutex> guard(route->mutex);
+    auto                        state = route->loop.m_state.lock();
+
+    if (!state)
+    {
+        return false;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+
+        if (state->stopped)
+        {
+            return false;
+        }
+
+        state->ready.push_back({call, {}, route});
+    }
+
+    state->wake.notify_one();
+
+    return true;
+}
+
+bool Object::schedule(std::chrono::steady_clock::time_point deadline, const std::shared_ptr<EventLoop::Task>& task)
+{
+    std::lock_guard<std::mutex> guard(m_route->mutex);
+    auto                        state = m_route->loop.m_state.lock();
+
+    if (!state)
+    {
+        return false;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+
+        if (state->stopped)
+        {
+            return false;
+        }
+
+        state->timers.emplace(deadline, EventLoop::State::Job {task, {}, m_route});
+    }
+
+    state->wake.notify_one();
+
+    return true;
+}
+
+bool Object::moveToThread(Thread& destination)
+{
+    return moveToThread(destination.eventLoop());
+}
+
+bool Object::moveToThread(EventLoop& destination)
+{
+    std::lock_guard<std::mutex> guard(m_route->mutex);
+    auto                        source = m_route->loop.m_state.lock();
+    auto                        target = destination.m_state;
+
+    if (!source)
+    {
+        return false;
+    }
+
+    if (source == target)
+    {
+        return !m_route->loop.isStopped();
+    }
+
+    // Queue selection, taking a job and transferring it must be mutually exclusive.
+    std::unique_lock<std::mutex> from(source->mutex, std::defer_lock);
+    std::unique_lock<std::mutex> to(target->mutex, std::defer_lock);
+    std::lock(from, to);
+
+    if (source->stopped || target->stopped || source->dispatcher != ThreadId() || m_route->active.load() != 0)
+    {
+        return false;
+    }
+
+    // Allocate destination timer nodes before committing the transfer. Only
+    // the source can own timers for this route until both locks are released.
+    try
+    {
+        for (const auto& timer : source->timers)
+        {
+            if (timer.second.route == m_route)
+            {
+                target->timers.insert(timer);
+            }
+        }
+    }
+    catch (...)
+    {
+        target->eraseTimers(m_route);
+        throw;
+    }
+
+    source->eraseTimers(m_route);
+
+    for (auto it = source->ready.begin(); it != source->ready.end();)
+    {
+        auto job = it++;
+
+        if (job->route == m_route)
+        {
+            target->ready.splice(target->ready.end(), source->ready, job);
+        }
+    }
+
+    m_route->loop = destination.handle();
+    target->wake.notify_one();
+
+    return true;
+}
 
 EventLoop::EventLoop()
     : m_state(std::make_shared<State>())
@@ -245,7 +408,7 @@ bool EventLoop::processEvents()
                 break;
             }
 
-            (*job.task)();
+            job.execute();
             processed = true;
         }
     }
@@ -317,7 +480,7 @@ int EventLoop::run(std::promise<void>* started)
 
             try
             {
-                (*job.task)();
+                job.execute();
 
                 if (job.completion)
                 {
@@ -367,7 +530,7 @@ bool EventLoop::Handle::post(Task task) const
             return false;
         }
 
-        state->ready.push_back({call, {}});
+        state->ready.push_back({call, {}, {}});
     }
 
     state->wake.notify_one();
@@ -396,7 +559,7 @@ bool EventLoop::Handle::invokeBlocking(Task task) const
         }
 
         completion->enter(state->runner);
-        state->ready.push_back({call, completion});
+        state->ready.push_back({call, completion, {}});
     }
 
     state->wake.notify_one();
@@ -419,7 +582,7 @@ bool EventLoop::Handle::schedule(Clock::time_point deadline, const std::shared_p
             return false;
         }
 
-        state->timers.emplace(deadline, task);
+        state->timers.emplace(deadline, State::Job {task, {}, {}});
     }
 
     state->wake.notify_one();
@@ -440,7 +603,7 @@ void EventLoop::Handle::cancel(Clock::time_point deadline, const std::shared_ptr
 
     for (auto it = range.first; it != range.second; ++it)
     {
-        if (it->second == task)
+        if (it->second.task == task)
         {
             state->timers.erase(it);
             state->wake.notify_one();

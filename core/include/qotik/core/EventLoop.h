@@ -118,6 +118,7 @@ public:
 
     private:
         friend class EventLoop;
+        friend class Object;
         friend class Timer;
 
         explicit Handle(const std::shared_ptr<State>& state)
@@ -216,6 +217,7 @@ private:
     QOTIK_DISABLE_COPY_MOVE(EventLoop)
 
     friend class Thread;
+    friend class Object;
 
     int                    run(std::promise<void>* started);
     std::shared_ptr<State> m_state;

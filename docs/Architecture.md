@@ -99,9 +99,36 @@ the check may finish after `disconnect()` returns. Destroying a signal
 disconnects its subscriptions. Destroying a plain `Connection` handle leaves
 the subscription active.
 
-The first version binds a receiver to one event loop at construction. A queue
-reference must not keep a finished worker alive. Moving an object between
-loops will require a policy for pending calls and timers.
+## Moving a receiver
+
+Call `receiver->moveToThread(worker)` or pass an `EventLoop&` from any thread.
+Check the boolean result. The request is synchronous and may briefly wait for
+queue locks. It never waits for a slot to return. A move to the current live
+loop succeeds without doing work. A different destination is rejected while
+a delivery is active, a blocking sender has reserved the receiver, the
+source is manually dispatching a batch, or either loop has stopped. Retry
+a busy transfer after the callback returns. Avoid retry loops inside slots.
+
+Each object has a shared routing record with a weak loop handle. The record
+does not own the object. Posting and moving both lock the route before
+locking queues. A move locks the two loops together using `std::lock`.
+Taking a job reserves the route under the source queue lock. The reservation
+lasts through the callback, including exception unwinding. Synchronous Auto
+and BlockingQueued deliveries reserve the route before releasing its lock.
+No queue lock is held during user code.
+
+A move scans the source queue and splices the receiver's pending jobs onto
+the destination queue in their original order. This includes object-bound
+signals and posted events. Context-bound single shots keep their deadlines.
+Very large backlogs increase transfer time. Concurrent producers are ordered
+by admission to the queue. An entire multi-slot emission is not atomic.
+A slot can finish on the old thread and the next slot run on the new one.
+
+Direct connections stay on the emitting thread and bypass reservations.
+Access to shared data from those slots requires external synchronization.
+Ordinary timers, loop-bound connections, raw posts and previously returned
+loop handles stay on the original loop. Queue shutdown still cancels work
+that has not been taken.
 
 ## Event loop and timers
 
@@ -199,5 +226,21 @@ For a size comparison, build a minimal application and an example with a signal,
 a queue and a timer using the same compiler settings. Count the executable
 and all libraries shipped with it.
 
-Moving active objects between loops and deferred object deletion remain outside
-the current API.
+### Concurrent migration stress test
+
+Build the release target `MigrationStress` and run
+`build/release/core/MigrationStress 81723 100000`. Arguments are the random
+seed and number of rounds per sender. The seed reproduces the choices of
+each random generator. Scheduling and the number of moves vary by run.
+CTest uses a short run.
+
+Eight producers send to 24 receivers across eight worker loops. Four more
+threads move the receivers, including conflicting requests for eight of
+them. The transfer counter excludes these contested successes because
+another mover may already have selected the same loop. Each payload has a
+unique ID and an expected mask of deliveries. Checks cover thread identity,
+per-producer FIFO order of queued methods, lambdas and events, duplicate
+delivery, concurrent entry, blocking completion and delayed callbacks.
+Short-lived subscriptions exercise cache invalidation during dispatch.
+
+Deferred object deletion remains outside the current API.

@@ -187,6 +187,6 @@ bool Timer::singleShot(Milliseconds delay, const std::shared_ptr<Object>& contex
         }
     });
 
-    return context->eventLoop().schedule(Clock::now() + delay, callback);
+    return context->schedule(Clock::now() + delay, callback);
 }
 } // namespace qotik
