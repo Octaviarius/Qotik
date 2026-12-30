@@ -2,7 +2,8 @@
 
 Qotik is a small C++11 event core inspired by Qt signals and slots. It provides
 an event loop, timers and cross-thread calls using the standard library,
-without Qt or code generators.
+without Qt or code generators. The optional Gui module adds native windows,
+input, vector drawing and text on Windows.
 
 See the [roadmap](docs/Roadmap.md) for planned features and GUI milestones.
 
@@ -38,6 +39,29 @@ When supported, the coroutine tests also run in the default configuration.
 Linux CI checks address, undefined behavior and thread sanitizers. The
 MinSizeRel job limits the static library to 512 KiB and TimerExample to
 192 KiB using `QOTIK_LIBRARY_LIMIT` and `QOTIK_SIZE_LIMIT`.
+
+## Windows GUI
+
+Link `Qotik::Gui` to use the same `qotik::Application` and event loop as Core.
+For an installed package, use
+
+```cmake
+find_package(Qotik 0.2 CONFIG REQUIRED COMPONENTS Gui)
+target_link_libraries(myapp PRIVATE Qotik::Gui)
+```
+
+Create a `Window` subclass after constructing `Application`. Call `update()`
+to request a repaint and construct a local `Painter` inside `paintEvent()`.
+Closing the last visible window exits the event loop.
+
+Run `build/debug/examples/GuiExample.exe` after the debug build. Click the
+shape or press Space to cycle through three contours. The
+[example](examples/GuiExample.cpp) uses the same `PainterPath` for drawing
+and hit testing, with Direct2D for geometry and DirectWrite for UTF-8 text.
+
+Geometry, colors, pens and brushes are portable. Native windows, painting
+and font metrics currently require Windows. Set `QOTIK_BUILD_GUI=OFF`
+to build Core alone.
 
 ## API reference
 

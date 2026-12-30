@@ -94,4 +94,7 @@
 /** \defgroup gui Graphical user interface
  *  \brief Link Qotik::Gui and create an Application before using GUI services.
  *  Native objects belong to the thread that constructs the application.
+ *
+ *  The Windows example uses one PainterPath for painting and mouse input.
+ *  \include GuiExample.cpp
  */

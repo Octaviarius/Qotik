@@ -1,9 +1,29 @@
 cmake_minimum_required(VERSION 3.14)
 
+function(addGuiExample)
+    add_executable(GuiExample WIN32 GuiExample.cpp)
+    target_link_libraries(GuiExample PRIVATE Qotik::Gui)
+    set_target_properties(GuiExample PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    if(MSVC)
+        target_link_options(GuiExample PRIVATE /ENTRY:mainCRTStartup)
+    endif()
+    get_target_property(guiType Qotik::Gui TYPE)
+    if(guiType STREQUAL "SHARED_LIBRARY")
+        add_custom_command(TARGET GuiExample POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:Qotik::Core>" "$<TARGET_FILE_DIR:GuiExample>"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:Qotik::Gui>" "$<TARGET_FILE_DIR:GuiExample>")
+    endif()
+    add_test(NAME gui.Example COMMAND GuiExample --smoke)
+    set_tests_properties(gui.Example PROPERTIES TIMEOUT 10)
+endfunction()
+
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(QotikExample LANGUAGES CXX)
-    find_package(Qotik 0.2 CONFIG REQUIRED COMPONENTS Core)
+    find_package(Qotik 0.2 CONFIG REQUIRED COMPONENTS Core OPTIONAL_COMPONENTS Gui)
     enable_testing()
+    if(WIN32 AND TARGET Qotik::Gui)
+        addGuiExample()
+    endif()
     add_executable(TimerExample TimerExample.cpp)
     target_link_libraries(TimerExample PRIVATE Qotik::Core)
     set_target_properties(TimerExample PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
@@ -20,6 +40,10 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     endif()
 
     return()
+endif()
+
+if(WIN32 AND TARGET Qotik::Gui)
+    addGuiExample()
 endif()
 
 set(QOTIK_SIZE_LIMIT 0 CACHE STRING "Maximum TimerExample executable size in bytes (0 disables the limit)")

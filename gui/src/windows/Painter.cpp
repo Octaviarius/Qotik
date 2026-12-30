@@ -147,7 +147,7 @@ void Painter::restore()
     }
 
     d->target->PopAxisAlignedClip();
-    d->state = d->stack.back();
+    d->state = std::move(d->stack.back());
     d->stack.pop_back();
     d->apply();
 }

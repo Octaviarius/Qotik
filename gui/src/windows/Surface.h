@@ -32,8 +32,11 @@ namespace detail
         return D2D1::Point2F(value.x(), value.y());
     }
 
+    void releaseFonts() noexcept;
+
     struct DrawingState
     {
+        Font   font;
         Pen    pen;
         Brush  brush;
         PointF origin;

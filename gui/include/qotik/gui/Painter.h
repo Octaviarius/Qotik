@@ -6,6 +6,7 @@
 
 #include <qotik/core/ClassMacros.h>
 #include <qotik/gui/Brush.h>
+#include <qotik/gui/Font.h>
 #include <qotik/gui/Gui.h>
 #include <qotik/gui/Pen.h>
 #include <qotik/gui/Rect.h>
@@ -45,7 +46,7 @@ public:
     /** \brief Clears the current clip. \param color Replacement color. */
     QOTIK_GUI_EXPORT void clear(Color color);
 
-    /** \brief Saves the pen, brush, origin and clipping bounds. */
+    /** \brief Saves the font, pen, brush, origin and clipping bounds. */
     QOTIK_GUI_EXPORT void save();
 
     /** \brief Pops the most recent saved state. \throws std::logic_error If the stack is empty. */
@@ -191,6 +192,44 @@ public:
      * \throws std::system_error On native geometry failure.
      */
     QOTIK_GUI_EXPORT void strokePath(const PainterPath& path, Pen pen);
+
+    /** \brief Selects the text style. \param font Settings to copy. */
+    QOTIK_GUI_EXPORT void setFont(const Font& font);
+
+    /** \brief Returns the selected text style. */
+    QOTIK_GUI_EXPORT Font font() const;
+
+    /** \brief Draws vertically centered, unwrapped text using the pen color.
+     * \param rect Local layout and clip bounds. \param alignment Horizontal alignment.
+     * \param text UTF-8 text. \throws std::invalid_argument For invalid UTF-8.
+     * \throws std::system_error If native layout fails.
+     */
+    QOTIK_GUI_EXPORT void drawText(RectF rect, Alignment alignment, const std::string& text);
+
+    /** \brief Draws left-aligned text. \param rect Local bounds. \param text UTF-8 text. */
+    void drawText(RectF rect, const std::string& text)
+    {
+        drawText(rect, Alignment::Left, text);
+    }
+
+    /** \brief Draws text with custom coordinate precision.
+     * \tparam T Coordinate type. \param rect Local bounds.
+     * \param alignment Horizontal alignment. \param text UTF-8 text.
+     */
+    template <typename T>
+    void drawText(BasicRect<T> rect, Alignment alignment, const std::string& text)
+    {
+        drawText(RectF(rect), alignment, text);
+    }
+
+    /** \brief Draws left-aligned text with custom coordinate precision.
+     * \tparam T Coordinate type. \param rect Local bounds. \param text UTF-8 text.
+     */
+    template <typename T>
+    void drawText(BasicRect<T> rect, const std::string& text)
+    {
+        drawText(RectF(rect), text);
+    }
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Painter)

@@ -20,6 +20,7 @@ void startup(qotik::Application& app)
 void shutdown() noexcept
 {
 #if defined(_WIN32)
+    qotik::detail::releaseFonts();
     qotik::detail::releaseFactory();
 #endif
     current = nullptr;
