@@ -6,6 +6,7 @@
  *
  * - \ref connections covers subscriptions, delivery modes and value changes.
  * - \ref events covers event delivery, timers, worker threads and shutdown.
+ * - \ref modules covers registration and application startup.
  * - \ref coroutines covers C++20 tasks, suspension and asynchronous results.
  * - \ref values covers enum flags, assertions and class operations.
  * - \ref logging covers message levels, categories and output handlers.
@@ -37,6 +38,13 @@
  *  Use qotik::SignalBlocker to suppress notifications temporarily while
  *  keeping subscriptions in place. A qotik::Property couples a stored value
  *  to its change signal.
+ */
+
+/** \defgroup modules Application modules
+ *  \brief Register linked libraries and order their startup and shutdown.
+ *
+ *  Use QOTIK_DECLARE_MODULE in the public header and QOTIK_MODULE in one
+ *  source file. Construct qotik::Application in main() to start the modules.
  */
 
 /** \defgroup events Event loops and threads

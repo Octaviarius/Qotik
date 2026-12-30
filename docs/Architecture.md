@@ -40,10 +40,75 @@ Adapters can use those APIs and post tasks to an event loop.
 | `DeadlineTimer` | Shares a timeout budget across successive waits. |
 | `LoggingCategory` | Enables individual message levels for a set of logging sites. |
 | `Debug` | Formats and delivers a complete diagnostic message. |
-| `Application` | Owns the main loop. `exec()` runs it and `quit()` requests a stop. |
+| `Application` | Owns the main loop and starts and stops registered modules. |
 
 Direct connections work without `Application`, `Object` or a running loop.
 Queued delivery requires an explicit loop or a receiver bound to a loop.
+
+## Application modules
+
+Put the declaration in a guarded header included by the module's public
+types. This example assumes that Display.h imports the Display module.
+
+```cpp
+// Panel.h
+#ifndef PANEL_H
+#define PANEL_H
+
+#include "Display.h"
+#include <qotik/core/Module.h>
+
+QOTIK_DECLARE_MODULE(Panel)
+
+#endif
+```
+
+Define the module at global scope in one translation unit. Its name must
+be a unique C++ identifier. Dependencies are case-sensitive string literals.
+
+```cpp
+// Panel.cpp
+#include "Panel.h"
+#include <qotik/core/Application.h>
+
+static void startup(qotik::Application& app)
+{
+    // Attach panel resources to app.eventLoop().
+    (void)app;
+}
+
+static void shutdown() noexcept
+{
+    // Release panel resources while Display is still available.
+}
+
+QOTIK_MODULE(Panel, "Display")
+```
+
+Use ordinary library dependencies, for example
+`target_link_libraries(Panel PUBLIC Display)`. The header references a
+function defined in the module archive. The dependency strings only set
+startup order. For a DLL, use `QOTIK_DECLARE_MODULE(Panel, PANEL_EXPORT)`
+with the same export/import macro as the library's other functions.
+
+Including a public header requests registration even when no object is
+created. A template static member shares the import across translation
+units. A local static in the module function guards against repeated
+imports from different binaries. Registration adds a record to Core
+without running module callbacks or allocating a container. Use one Core
+instance across all libraries. All modules must be linked at startup and
+stay loaded. Runtime loading and unloading are unsupported.
+
+Construct `Application` in `main()`. Before invoking any callback it checks
+for duplicate names, missing modules and cycles. Each dependency starts
+once before its users. If startup throws, the failing module must clean
+up its own partial changes. Core stops the event loop, shuts down already
+started modules in reverse order and propagates the exception.
+
+Destroy the application on the same thread. Destruction stops the loop
+and runs the same cleanup even when `exec()` was skipped. With modules
+registered, shutdown operates on shared resources, so only one application
+can be active. A later application starts the modules again.
 
 ## Signal delivery
 

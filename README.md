@@ -128,6 +128,17 @@ A timer uses milliseconds. Pass `true` for one shot. A repeating interval
 must be positive. See the [architecture](docs/Architecture.md) for ordering,
 lifetime and shutdown rules.
 
+## Application modules
+
+Include a module's public header and link its library normally. Even an
+inline type can pull in the module from a static archive. Construct
+`qotik::Application` in `main()` to start the registered modules.
+
+Module authors put `QOTIK_DECLARE_MODULE(Display)` in a common public header
+and `QOTIK_MODULE(Display)` next to the startup and shutdown functions in
+one source file. See [module registration](docs/Architecture.md#application-modules)
+for dependencies, shared library exports and rollback.
+
 ## Signals
 
 ```cpp
