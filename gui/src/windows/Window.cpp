@@ -2,6 +2,7 @@
 
 #include <exception>
 #include <qotik/core/Application.h>
+#include <windowsx.h>
 
 namespace qotik
 {
@@ -85,6 +86,106 @@ LRESULT CALLBACK Window::Private::procedure(HWND handle, UINT message, WPARAM ke
 
 LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
 {
+    switch (message)
+    {
+        case WM_MOUSEMOVE:
+        case WM_MOUSEWHEEL:
+        case WM_LBUTTONDOWN:
+        case WM_LBUTTONUP:
+        case WM_MBUTTONDOWN:
+        case WM_MBUTTONUP:
+        case WM_RBUTTONDOWN:
+        case WM_RBUTTONUP:
+        {
+            POINT pt = {GET_X_LPARAM(data), GET_Y_LPARAM(data)};
+            if (message == WM_MOUSEWHEEL)
+            {
+                ScreenToClient(handle, &pt);
+            }
+
+            MouseEvent event = {
+                {static_cast<int>(pt.x), static_cast<int>(pt.y)},
+                MouseButton::None,
+                0
+            };
+
+            if (message == WM_MOUSEWHEEL)
+            {
+                event.wheelDelta = GET_WHEEL_DELTA_WPARAM(key);
+                owner.wheelEvent(event);
+            }
+            else if (message == WM_MOUSEMOVE)
+            {
+                owner.mouseMoveEvent(event);
+            }
+            else
+            {
+                if (message == WM_LBUTTONDOWN || message == WM_LBUTTONUP)
+                {
+                    event.button = MouseButton::Left;
+                }
+                else if (message == WM_RBUTTONDOWN || message == WM_RBUTTONUP)
+                {
+                    event.button = MouseButton::Right;
+                }
+                else
+                {
+                    event.button = MouseButton::Middle;
+                }
+
+                if (message == WM_LBUTTONDOWN || message == WM_RBUTTONDOWN || message == WM_MBUTTONDOWN)
+                {
+                    SetCapture(handle);
+                    owner.mousePressEvent(event);
+                }
+                else
+                {
+                    if (!(key & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON)) && GetCapture() == handle)
+                    {
+                        ReleaseCapture();
+                    }
+
+                    owner.mouseReleaseEvent(event);
+                }
+            }
+
+            return 0;
+        }
+
+        case WM_KEYDOWN:
+        case WM_KEYUP:
+        case WM_SYSKEYDOWN:
+        case WM_SYSKEYUP:
+        {
+            const bool     down  = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
+            const KeyEvent event = {static_cast<unsigned>(key),
+                                    down && (data & (1L << 30)),
+                                    GetKeyState(VK_SHIFT) < 0,
+                                    GetKeyState(VK_CONTROL) < 0,
+                                    GetKeyState(VK_MENU) < 0};
+            if (down)
+            {
+                owner.keyPressEvent(event);
+            }
+            else
+            {
+                owner.keyReleaseEvent(event);
+            }
+
+            break;
+        }
+
+        case WM_SETFOCUS:
+        case WM_KILLFOCUS:
+            owner.focusEvent({message == WM_SETFOCUS});
+            break;
+        case WM_SIZE:
+            owner.resizeEvent({owner.size()});
+            return 0;
+        default:
+            break;
+    }
+
     if (message == WM_CLOSE)
     {
         owner.close();
@@ -165,6 +266,14 @@ void Window::close()
 {
     if (isVisible())
     {
+        CloseEvent event;
+        closeEvent(event);
+
+        if (!event.isAccepted())
+        {
+            return;
+        }
+
         hide();
         if (!visible)
         {

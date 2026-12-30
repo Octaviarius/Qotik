@@ -1,0 +1,74 @@
+/**
+ * \file
+ * \brief Synchronous window event payloads.
+ */
+#pragma once
+
+#include <qotik/gui/Gui.h>
+#include <qotik/gui/Rect.h>
+namespace qotik
+{
+/** \addtogroup gui */
+/** \{ */
+
+/** \brief Identifies the button whose state changed. */
+enum class MouseButton
+{
+    None,   /**< Motion or scrolling. */
+    Left,   /**< Primary button. */
+    Middle, /**< Middle button. */
+    Right   /**< Secondary button. */
+};
+
+/** \brief Reports mouse input relative to the client origin. */
+struct MouseEvent
+{
+    Point       position;   /**< Client position, possibly outside the window while captured. */
+    MouseButton button;     /**< Changed button, or MouseButton::None. */
+    int         wheelDelta; /**< Vertical rotation in units of 120 per notch. */
+};
+
+/** \brief Reports a physical key transition. Letter and digit codes match uppercase ASCII. */
+struct KeyEvent
+{
+    unsigned key;     /**< Virtual key code, platform-specific for non-alphanumeric keys. */
+    bool     repeat;  /**< True for a repeated press. */
+    bool     shift;   /**< Shift modifier is held. */
+    bool     control; /**< Control modifier is held. */
+    bool     alt;     /**< Alt modifier is held. */
+};
+
+/** \brief Reports a change of keyboard focus. */
+struct FocusEvent
+{
+    bool focused; /**< True on gaining focus. */
+};
+
+/** \brief Reports a change of drawable size, possibly to zero when minimized. */
+struct ResizeEvent
+{
+    Size size; /**< New client dimensions. */
+};
+
+/** \brief Carries a close request, accepted by default. */
+class CloseEvent
+{
+public:
+    /** \brief Prevents this request from hiding the window. */
+    void ignore() noexcept
+    {
+        m_accepted = false;
+    }
+
+    /** \brief Returns whether closing may proceed. */
+    bool isAccepted() const noexcept
+    {
+        return m_accepted;
+    }
+
+private:
+    bool m_accepted = true;
+};
+
+/** \} */
+} // namespace qotik

@@ -7,7 +7,7 @@
 #include <memory>
 #include <qotik/core/ClassMacros.h>
 #include <qotik/gui/Gui.h>
-#include <qotik/gui/Rect.h>
+#include <qotik/gui/WindowEvents.h>
 #include <string>
 namespace qotik
 {
@@ -64,8 +64,63 @@ public:
     /** \brief Returns whether the window has been shown and remains visible. */
     QOTIK_GUI_EXPORT bool isVisible() const;
 
-    /** \brief Hides this window and requests exit when the last visible window closes. */
+    /** \brief Sends a cancellable request. Closing the last visible window requests exit. */
     QOTIK_GUI_EXPORT void close();
+
+protected:
+    /** \brief Handles a mouse press. \param event Borrowed until return. */
+    virtual void mousePressEvent(const MouseEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles a mouse release. \param event Borrowed until return. */
+    virtual void mouseReleaseEvent(const MouseEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles pointer motion. \param event Borrowed until return. */
+    virtual void mouseMoveEvent(const MouseEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles a vertical wheel rotation. \param event Borrowed until return. */
+    virtual void wheelEvent(const MouseEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles a key press or repeat. \param event Borrowed until return. */
+    virtual void keyPressEvent(const KeyEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles a key release. \param event Borrowed until return. */
+    virtual void keyReleaseEvent(const KeyEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles a keyboard focus change. \param event Borrowed until return. */
+    virtual void focusEvent(const FocusEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles a client size change. \param event Borrowed until return. */
+    virtual void resizeEvent(const ResizeEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles a close request that can be ignored. \param event Borrowed until return. */
+    virtual void closeEvent(CloseEvent& event)
+    {
+        (void)event;
+    }
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Window)
