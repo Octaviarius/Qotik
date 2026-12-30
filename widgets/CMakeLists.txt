@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/ItemView.cpp
     src/StringModel.cpp
     src/ComboBox.cpp
     src/LineEdit.cpp
@@ -50,6 +51,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            ItemView
             ItemModel
             ComboBox
             LineEdit

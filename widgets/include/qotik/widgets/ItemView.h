@@ -1,0 +1,107 @@
+/**
+ * \file
+ * \brief Shared model viewport.
+ */
+#pragma once
+
+#include <qotik/core/ScopedConnection.h>
+#include <qotik/widgets/ItemModel.h>
+#include <qotik/widgets/Widget.h>
+#include <qotik/widgets/Widgets.h>
+
+namespace qotik
+{
+/** \addtogroup widgets */
+/** \{ */
+
+/** \brief A scrolling viewport of equally tall rows on the GUI thread.
+ * Holds a shared reference to the model. Only visible cells request display data. */
+class ItemView : public Widget
+{
+public:
+    /** \brief Creates an empty view. \param parent Optional owner. */
+    QOTIK_WIDGETS_EXPORT explicit ItemView(Widget* parent = nullptr);
+    /** \brief Detaches model observers. */
+    QOTIK_WIDGETS_EXPORT ~ItemView() override;
+    /** \brief Replaces the data source. \param source Shared model, or null to detach. */
+    QOTIK_WIDGETS_EXPORT void setModel(std::shared_ptr<ItemModel> source);
+    /** \brief Returns the borrowed data source. */
+    ItemModel* model() const noexcept
+    {
+        return source.get();
+    }
+
+    /** \brief Returns the preferred viewport extent. */
+    Size sizeHint() const override
+    {
+        return {200, 160};
+    }
+
+    /** \brief Returns the index at a local position, or an invalid index. \param point Local position. */
+    QOTIK_WIDGETS_EXPORT ModelIndex indexAt(Point point) const;
+    /** \brief Returns a cell's local bounds or an empty rectangle. \param index Displayed index. */
+    QOTIK_WIDGETS_EXPORT Rect visualRect(ModelIndex index) const;
+    /** \brief Returns the first row in the viewport. */
+    int firstRow() const noexcept
+    {
+        return first;
+    }
+
+    /** \brief Scrolls vertically. \param row First displayed row, clamped to available pages. */
+    QOTIK_WIDGETS_EXPORT void setFirstRow(int row);
+    /** \brief Returns row height in logical pixels. */
+    int rowHeight() const
+    {
+        return (std::max)(1, style().metrics.minimumHeight);
+    }
+
+    /** \brief Returns the number of rows including those outside the viewport. */
+    virtual int rowCount() const
+    {
+        return model() ? model()->rowCount() : 0;
+    }
+
+protected:
+    /** \brief Returns the number of displayed columns. */
+    virtual int columnCount() const
+    {
+        return 1;
+    }
+
+    /** \brief Returns a displayed cell. \param row Visual row. \param column Visual column. */
+    virtual ModelIndex cell(int row, int column) const
+    {
+        return model() ? model()->index(row, column) : ModelIndex();
+    }
+
+    /** \brief Returns the visual row or -1. \param index Model cell. */
+    virtual int rowFor(ModelIndex index) const
+    {
+        return index.row;
+    }
+
+    /** \brief Reacts to structural changes. \param reset True if all indices are invalid. */
+    QOTIK_WIDGETS_EXPORT virtual void refresh(bool reset);
+    /** \brief Paints the viewport. \param painter Local painter. */
+    QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
+    /** \brief Paints one cell. \param painter Local painter. \param area Cell bounds. \param index Model cell. */
+    QOTIK_WIDGETS_EXPORT virtual void drawCell(Painter& painter, Rect area, ModelIndex index) const;
+    /** \brief Scrolls rows. \param event Wheel input. */
+    QOTIK_WIDGETS_EXPORT void wheelEvent(const WidgetMouseEvent& event) override;
+    /** \brief Clamps scrolling. \param event New size. */
+    void resizeEvent(const ResizeEvent& event) override
+    {
+        (void)event;
+        setFirstRow(first);
+    }
+
+private:
+    Rect                       bounds(int row, int column) const;
+    int                        first     = 0;
+    int                        remainder = 0;
+    std::shared_ptr<ItemModel> source;
+    ScopedConnection           dataConnection, insertConnection, resetConnection;
+};
+
+/** \} */
+} // namespace qotik
