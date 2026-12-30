@@ -69,8 +69,8 @@ to build Core alone.
 ## Widgets on Windows
 
 The [Widgets example](examples/WidgetsExample.cpp) runs as
-`build/debug/examples/WidgetsExample.exe`. Click **Next shape** to cycle
-through rounded, slanted and square buttons. Toggle **Dark mode** or
+`build/debug/examples/WidgetsExample.exe`. Click **Next style** to cycle
+through the drawing styles in the registry. Toggle **Dark mode** or
 **Enable button**. Try Tab, Shift+Tab and Space.
 
 ```cmake
@@ -83,6 +83,28 @@ and place them in `layoutWidgets()`. The parent owns attached children.
 Declare stack children after their parents. `Style` overrides are borrowed.
 Keep them alive until detached. Use `Widget::setDefaultStyle()` for all
 windows or `setStyle()` for a subtree. Reinstall after editing style values.
+
+`StyleRegistry::names()` lists the available drawing styles. The built-in
+`windows-classic`, `windows-modern`, `fusion` and `gtk` are portable
+interpretations drawn with `Painter`. They use no native theme libraries.
+`flat` is the default. `rounded`, `slanted` and `square` vary the contours.
+All start with the same palette. To retain custom colors, copy the palette
+to the new instance before installing it.
+
+```cpp
+#include <qotik/widgets/StyleRegistry.h>
+#include <qotik/widgets/WidgetWindow.h>
+
+// Inside main, after constructing Application.
+auto style = qotik::StyleRegistry::create("windows-modern");
+qotik::WidgetWindow window;
+window.root().setStyle(style.get());
+```
+
+Register a default-constructible `Style` subclass with
+`StyleRegistry::add<MyStyle>("my-style")` on the GUI thread. Duplicate
+keys are rejected. Unknown keys return a null pointer from `create()`.
+Registrations last until Widgets shuts down.
 
 The module builds by default with the Windows Gui backend. Set
 `QOTIK_BUILD_WIDGETS=OFF` to omit it. See [widget design](docs/Architecture.md#widget-design).

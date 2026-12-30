@@ -1,3 +1,5 @@
+#include "StyleDrawing.h"
+
 #include <algorithm>
 #include <cmath>
 #include <qotik/gui/FontMetrics.h>
@@ -13,6 +15,12 @@ Style::~Style()                       = default;
 
 PainterPath Style::outline(Primitive element, Rect bounds) const
 {
+    const bool round = element == Primitive::Handle || element == Primitive::Track || element == Primitive::Progress;
+    return detail::roundedOutline(bounds, round ? (std::min)(bounds.width(), bounds.height()) * 0.5f : metrics.radius);
+}
+
+PainterPath detail::roundedOutline(Rect bounds, float radius)
+{
     PainterPath path;
     if (bounds.isEmpty())
     {
@@ -20,9 +28,7 @@ PainterPath Style::outline(Primitive element, Rect bounds) const
     }
 
     const RectF r(bounds);
-    const float limit  = (std::min)(r.width(), r.height()) * 0.5f;
-    const bool  round  = element == Primitive::Handle || element == Primitive::Track || element == Primitive::Progress;
-    const float radius = round ? limit : (std::min)(limit, metrics.radius);
+    radius = (std::min)(radius, (std::min)(r.width(), r.height()) * 0.5f);
     if (radius <= 0)
     {
         path.moveTo(r.topLeft());
@@ -184,11 +190,11 @@ void Style::drawIndicator(Painter& p, Rect r, States states, IndicatorType type)
         return;
     }
 
-    const RectF area(r);
-    const auto  center = area.center();
-    const float u      = (std::min)(area.width(), area.height()) / 4;
     if (type == IndicatorType::Radio)
     {
+        const RectF area(r);
+        const auto  center = area.center();
+        const float u      = (std::min)(area.width(), area.height()) / 4;
         p.save();
         p.setBrush(palette.onAccent);
         p.setPen(Color::Transparent);
@@ -197,12 +203,20 @@ void Style::drawIndicator(Painter& p, Rect r, States states, IndicatorType type)
     }
     else
     {
-        PainterPath mark;
-        mark.moveTo(center + PointF(-u, 0));
-        mark.lineTo(center + PointF(-0.25f * u, 0.75f * u));
-        mark.lineTo(center + PointF(u, -0.75f * u));
-        p.strokePath(mark, Pen(palette.onAccent, (std::max)(1.f, u * 0.48f)));
+        detail::drawCheck(p, r, palette.onAccent);
     }
+}
+
+void detail::drawCheck(Painter& p, Rect bounds, Color ink)
+{
+    const RectF area(bounds);
+    const auto  center = area.center();
+    const float u      = (std::min)(area.width(), area.height()) / 4;
+    PainterPath mark;
+    mark.moveTo(center + PointF(-u, 0));
+    mark.lineTo(center + PointF(-0.25f * u, 0.75f * u));
+    mark.lineTo(center + PointF(u, -0.75f * u));
+    p.strokePath(mark, Pen(ink, (std::max)(1.f, u * 0.48f)));
 }
 
 void Style::drawArrow(Painter& p, Rect r, States states, Direction direction) const

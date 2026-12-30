@@ -1,9 +1,9 @@
 #include <qotik/core/Application.h>
+#include <qotik/gui/Painter.h>
+#include <qotik/widgets/StyleRegistry.h>
 #include <qotik/widgets/WidgetWindow.h>
 
 using namespace qotik;
-
-#include <qotik/gui/Painter.h>
 
 struct Probe : Widget
 {
@@ -11,23 +11,34 @@ struct Probe : Widget
     bool painted = false;
     void paintEvent(Painter& p) override
     {
-        const auto& s     = style();
-        const auto  flags = states() | State::Focused | State::Checked;
-        const Rect  r(3, 3, 36, 36);
-        p.setPen(Color::Green);
-        s.drawPanel(p, rect(), flags);
-        s.drawButton(p, r, flags);
-        s.drawTrack(p, r, flags);
-        s.drawProgress(p, r, flags);
-        s.drawHandle(p, r, flags);
-        s.drawField(p, r, flags);
-        s.drawText(p, r, flags, "A");
-        s.drawIndicator(p, r, flags);
-        s.drawIndicator(p, r, flags, IndicatorType::Radio);
-        s.drawArrow(p, r, flags, Direction::Down);
-        s.drawSeparator(p, r, flags);
-        s.drawFocus(p, r, flags);
-        painted = p.pen().color() == Color::Green;
+        painted = true;
+        for (const auto& key : StyleRegistry::names())
+        {
+            auto        instance = StyleRegistry::create(key);
+            const auto& s        = *instance;
+            const auto  flags    = states() | State::Focused | State::Checked;
+            const Rect  r(3, 3, 36, 36);
+            p.setPen(Color::Green);
+            const auto clip = p.clipRect();
+            s.drawPanel(p, rect(), flags);
+            s.drawButton(p, r, flags);
+            s.drawTrack(p, r, flags);
+            s.drawProgress(p, r, flags);
+            s.drawHandle(p, r, flags);
+            s.drawField(p, r, flags);
+            s.drawText(p, r, flags, "A");
+            s.drawIndicator(p, r, flags);
+            s.drawIndicator(p, r, flags, IndicatorType::Radio);
+            s.drawArrow(p, r, flags, Direction::Down);
+            s.drawSeparator(p, r, flags);
+            s.drawFocus(p, r, flags);
+            s.drawButton(p, r, flags | State::Pressed);
+            s.drawButton(p, r, {});
+            s.drawButton(p, {1, 1, 1, 1}, flags);
+            s.drawIndicator(p, r, States());
+            s.drawFocus(p, r, flags, Primitive::Button);
+            painted = painted && p.pen().color() == Color::Green && p.clipRect() == clip;
+        }
     }
 };
 

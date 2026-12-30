@@ -1,9 +1,11 @@
 add_library(QotikWidgets
+    src/BuiltInStyles.cpp
     src/Button.cpp
     src/CheckBox.cpp
     src/Label.cpp
     src/Pressable.cpp
     src/Style.cpp
+    src/StyleRegistry.cpp
     src/Widget.cpp
     src/Widgets.cpp
     src/WidgetWindow.cpp)
@@ -36,7 +38,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
 
     foreach(name IN ITEMS
             Module Tree Bounds State Host Render Clip Damage Picking Input Capture Focus Keyboard
-            Palette Style Metrics Outline Primitives Label Pressable Button CheckBox)
+            Palette Style StyleRegistry Metrics Outline Primitives Label Pressable Button CheckBox)
         add_executable(Widgets${name}Test tests/${name}Test.cpp)
         target_link_libraries(Widgets${name}Test PRIVATE Qotik::Widgets)
         set_target_properties(Widgets${name}Test PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
