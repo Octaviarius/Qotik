@@ -143,7 +143,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 |---|---|
 | LABEL-051 ✓ | Draw text with configurable alignment. |
 | PRESSABLE-052 ✓ | Share pointer and keyboard activation through `Pressable`. |
-| BUTTON-053 | Compose a push button from styled primitives. |
+| BUTTON-053 ✓ | Compose a push button from styled primitives. |
 | CHECKBOX-054 | Add checked state and toggle notifications. |
 | DEMO-055 | Demonstrate live style switching in a standalone example. |
 
