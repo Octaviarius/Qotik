@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
 #include <list>
 #include <map>
 #include <mutex>
@@ -668,9 +669,16 @@ bool Object::moveToThread(Thread& destination)
 
 bool Object::moveToThread(EventLoop& destination)
 {
-    std::lock_guard<std::mutex> guard(m_route->mutex);
-    auto                        source = m_route->loop.m_state.lock();
-    auto                        target = destination.m_state;
+    std::unique_lock<std::mutex> guard(m_route->mutex);
+
+    if (m_family)
+    {
+        guard.unlock();
+        return moveTree(destination);
+    }
+
+    auto source = m_route->loop.m_state.lock();
+    auto target = destination.m_state;
 
     if (!source)
     {
@@ -697,6 +705,87 @@ bool Object::moveToThread(EventLoop& destination)
     m_route->loop = destination.handle();
     target->wake.notify_one();
 
+    return true;
+}
+
+bool Object::moveTree(EventLoop& destination)
+{
+    std::lock_guard<std::mutex>               tree(treeMutex());
+    std::vector<Object*>                      objects {this};
+    std::vector<std::unique_lock<std::mutex>> locks;
+
+    // Tree changes take the hierarchy mutex before any route mutex. Posts
+    // take one route only. Keep both queues unlocked until all routes are pinned.
+    for (std::size_t i = 0; i < objects.size(); ++i)
+    {
+        auto object = objects[i];
+
+        for (const auto& child : object->m_family->children)
+        {
+            objects.push_back(child.get());
+        }
+    }
+
+    auto ordered = objects;
+    std::sort(ordered.begin(), ordered.end(), std::less<Object*>());
+    locks.reserve(ordered.size());
+
+    for (auto object : ordered)
+    {
+        locks.emplace_back(object->m_route->mutex);
+    }
+
+    auto source = m_route->loop.m_state.lock();
+    auto target = destination.m_state;
+
+    if (!source || !m_family->parent.expired())
+    {
+        return false;
+    }
+
+    if (source == target)
+    {
+        return !m_route->loop.isStopped();
+    }
+
+    std::unique_lock<std::mutex> from(source->mutex, std::defer_lock);
+    std::unique_lock<std::mutex> to(target->mutex, std::defer_lock);
+    std::lock(from, to);
+
+    if (source->stopped || target->stopped || source->dispatcher != ThreadId())
+    {
+        return false;
+    }
+
+    std::size_t ready  = 0;
+    std::size_t timers = 0;
+
+    for (auto object : objects)
+    {
+        const auto& route = *object->m_route;
+
+        if (route.active.load() || route.loop.m_state.lock() != source)
+        {
+            return false;
+        }
+
+        ready  += route.position != 0;
+        timers += route.timerPosition != 0;
+    }
+
+    // Reserve all slots before changing the first route. Allocation failure
+    // cannot leave siblings split between the source and destination.
+    target->ready.groups.reserve(target->ready.groups.size() + ready);
+    target->timers.groups.reserve(target->timers.groups.size() + timers);
+
+    for (auto object : objects)
+    {
+        auto& route = *object->m_route;
+        source->transfer(route, *target);
+        route.loop = destination.handle();
+    }
+
+    target->wake.notify_one();
     return true;
 }
 

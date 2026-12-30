@@ -174,6 +174,19 @@ the values before returning to the selected loop. A zero-argument signal
 yields void and a single argument yields the value directly. Calling
 `task.cancel()` disconnects the pending subscription.
 
+## Receiver lifetime
+
+Use `child->setParent(parent)` to give a parent shared ownership of a child
+on the same loop. Move the root to transfer the whole tree. Call
+`child->setParent(nullptr)` to detach. `objectName()` and `setObjectName()`
+provide optional diagnostic names. Subscribe to `destroyed().connect(...)`
+for direct shutdown notifications.
+
+`deleteLater()` defers detachment and releases its queued reference on
+dispatch. External shared owners can keep the object alive. To observe a
+receiver without keeping it alive, include `<qotik/core/Pointer.h>` and
+call `lock()` on a `qotik::Pointer<T>` before access.
+
 ## Worker pool
 
 `qotik::ThreadPool pool(4);` starts four workers. In C++11 and later use

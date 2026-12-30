@@ -44,6 +44,8 @@
  *
  *  Use qotik::Application for the main queue and qotik::Thread for a worker.
  *  Pass their loops to qotik::Timer or qotik::Object when constructing them.
+ *  Use qotik::Pointer to observe objects without retaining them. Run
+ *  independent computations on a qotik::ThreadPool.
  *  A qotik::EventLoop::Handle lets another thread submit work without
  *  keeping the loop alive. Stop each worker and join it before destroying
  *  resources referenced by its tasks.

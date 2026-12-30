@@ -11,6 +11,8 @@
 #include <mutex>
 #include <qotik/core/Event.h>
 #include <qotik/core/EventLoop.h>
+#include <string>
+#include <vector>
 
 namespace qotik
 {
@@ -55,17 +57,83 @@ class Thread;
 class Object : public std::enable_shared_from_this<Object>
 {
 public:
-    /**
-     * \brief Binds the receiver to a loop without owning it.
-     * \param loop Destination for posted events and automatic signal delivery.
+    /** \brief Creates an unnamed receiver bound to \p loop without extending its lifetime.
+     * \param loop Initial destination for events and automatic signal delivery.
      */
-    explicit Object(EventLoop& loop)
-        : m_route(std::make_shared<Route>(loop))
-    {
-    }
+    explicit QOTIK_EXPORT Object(EventLoop& loop);
 
-    /** \brief Destroys the receiver. Pending deliveries skip an expired receiver. */
-    virtual ~Object() = default;
+    /**
+     * \brief Emits destroyed() and releases this parent's ownership of its children.
+     *
+     * The derived part of the object is already gone. External owners can
+     * keep children alive. Expired receivers skip pending deliveries.
+     */
+    QOTIK_EXPORT virtual ~Object();
+
+    /**
+     * \brief Returns a thread-safe copy of the object name.
+     * \return The latest name or an empty string for an unnamed object.
+     */
+    QOTIK_EXPORT std::string objectName() const;
+
+    /**
+     * \brief Assigns a diagnostic name, independent of parent ownership.
+     * \param name New name. An empty string removes the name.
+     */
+    QOTIK_EXPORT void setObjectName(std::string name);
+
+    /**
+     * \brief Returns a lazily created signal emitted once in the base destructor.
+     * \return A signal reference valid while this object lives.
+     *
+     * Use direct connections for shutdown notifications. The signal has no
+     * object argument because the derived object is already gone. Queued
+     * deliveries can be discarded when the signal is destroyed. Slots should
+     * never throw. A throwing slot ends the emission and its error is suppressed.
+     */
+    QOTIK_EXPORT Signal<>& destroyed();
+
+    /**
+     * \brief Changes the owning parent or detaches this receiver.
+     * \param owner New parent on the same event loop, or an empty pointer to detach.
+     * \return False for a cycle or a parent on another loop. True on success.
+     * \throws std::bad_weak_ptr If this object has no shared owner.
+     *
+     * The parent keeps a strong reference to each child. A child refers to
+     * its parent weakly. Reparenting is serialized with tree migration.
+     * Keep an external owner if the child must outlive its parent.
+     */
+    QOTIK_EXPORT bool setParent(const std::shared_ptr<Object>& owner);
+
+    /**
+     * \brief Locks the weak parent reference.
+     * \return A shared snapshot of the current parent or an empty pointer.
+     */
+    QOTIK_EXPORT std::shared_ptr<Object> parent() const;
+
+    /**
+     * \brief Copies the immediate children in attachment order.
+     * \return A snapshot that keeps each child alive until the copy is released.
+     */
+    QOTIK_EXPORT std::vector<std::shared_ptr<Object>> children() const;
+
+    /**
+     * \brief Defers detachment and release of one strong reference to the receiver loop.
+     * \return True when accepted. A stopped loop rejects the request.
+     * \throws std::bad_weak_ptr If this receiver has no shared owner.
+     *
+     * Release external owners after scheduling. The object is destroyed only
+     * when its last owner releases it. Migration carries the request with the
+     * receiver. Shutdown discards a pending detachment and releases its queued
+     * reference on the stopping thread. A parent then retains its child.
+     * \code{.cpp}
+     * auto child = std::make_shared<qotik::Object>(loop);
+     * child->deleteLater();
+     * child.reset();
+     * loop.processEvents();
+     * \endcode
+     */
+    QOTIK_EXPORT bool deleteLater();
 
     /**
      * \brief Transfers this receiver and its pending work to another loop.
@@ -73,6 +141,11 @@ public:
      * \return True on success, including an unchanged live destination. False
      * if either loop has stopped, a delivery is in progress, a blocking call
      * has reserved the receiver, or the source is processing a manual batch.
+     *
+     * Move the root of an ownership tree to transfer all descendants
+     * together. An attached child cannot move separately. An active
+     * descendant prevents the entire transfer. Each receiver keeps its own
+     * FIFO order. Queues enter the destination in breadth-first tree order.
      *
      * Call from any thread. A successful move appends pending object-bound
      * slots and events in FIFO order and preserves single-shot deadlines.
@@ -146,6 +219,16 @@ private:
     template <typename...>
     friend class Signal;
 
+    struct Family
+    {
+        std::weak_ptr<Object>                parent;
+        std::vector<std::shared_ptr<Object>> children;
+    };
+
+    struct Metadata;
+    static std::mutex& treeMutex();
+    bool               moveTree(EventLoop& destination);
+
     struct Route
     {
         explicit Route(EventLoop& owner)
@@ -190,10 +273,15 @@ private:
     QOTIK_EXPORT bool        schedule(std::chrono::steady_clock::time_point   deadline,
                                       const std::shared_ptr<EventLoop::Task>& task);
 
-    std::shared_ptr<Route> m_route;
+    std::shared_ptr<Route>    m_route;
+    std::unique_ptr<Family>   m_family;
+    std::unique_ptr<Metadata> m_metadata;
 };
 
 /** \} */
 } // namespace qotik
+
+// Complete the notification type for users including Object.h alone.
+#include <qotik/core/Signal.h>
 
 #endif // QOTIK_CORE_OBJECT_H

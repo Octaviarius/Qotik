@@ -25,7 +25,8 @@ Adapters can use those APIs and post tasks to an event loop.
 | `Signal<Args...>` | Stores typed subscriptions to functions, lambdas and member functions. |
 | `Connection` | Reports whether a subscription is active. Disconnecting it twice is safe. |
 | `ScopedConnection` | Owns a subscription and disconnects it on destruction. |
-| `Object` | Binds a receiver to a loop and lets connections track its lifetime. |
+| `Object` | Binds receivers to loops and manages optional names, notifications and child ownership. |
+| `Pointer<T>` | Observes a shared receiver weakly and locks it for safe access. |
 | `EventLoop` | Accepts tasks from multiple threads and runs tasks and timers on one thread. |
 | `Property<T>` | Compares values before assignment and emits `changed` on a change. |
 | `SignalBlocker` | Suppresses emissions for a scope. Nested blockers count independently. |
@@ -137,6 +138,29 @@ Access to shared data from those slots requires external synchronization.
 Ordinary timers, loop-bound connections, raw posts and previously returned
 loop handles stay on the original loop. Queue shutdown still cancels work
 that has not been taken.
+
+## Object ownership and migration
+
+A parent holds strong references to its children. Each child keeps a weak
+reference to the parent. Both endpoints must use the same live loop when
+attaching. A child cannot become its own ancestor. Detaching a child or
+destroying the parent releases that ownership. An external shared pointer
+can keep a detached child alive. Use `Pointer<T>::lock()` to acquire a
+temporary owner. A prior `isNull()` check alone cannot guarantee lifetime.
+
+Hierarchy changes take a shared hierarchy mutex. For a tree transfer the
+root collects descendants, locks their routes in address order, and locks
+the source and destination queues. Both destination indexes reserve space
+before the first transfer. A busy descendant prevents the entire transfer.
+Ready queues arrive in breadth-first order. Each receiver keeps its FIFO
+order and each scheduled callback keeps its deadline. Unrelated receivers
+that have never joined a tree still use the single-route path.
+
+Names, destruction notifications and family data are allocated on demand.
+`deleteLater()` queues a strong reference and detaches the receiver on
+dispatch. The last strong reference determines actual destruction. Stopping
+the loop discards a pending detachment. Direct slots on `destroyed()` can
+observe shutdown without touching an already destroyed derived object.
 
 ## Event loop and timers
 
