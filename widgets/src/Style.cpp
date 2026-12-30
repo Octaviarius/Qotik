@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <cmath>
+#include <qotik/gui/FontMetrics.h>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/Style.h>
 
@@ -231,5 +233,11 @@ void Style::drawArrow(Painter& p, Rect r, States states, Direction direction) co
     path.lineTo(center + axis * (u * 0.5f));
     path.lineTo(tail - side);
     p.strokePath(path, Pen(states.testFlag(State::Enabled) ? palette.text : palette.muted, 2));
+}
+
+Size Style::textSize(const std::string& text) const
+{
+    const FontMetrics fm(font);
+    return {static_cast<int>(std::ceil(fm.horizontalAdvance(text))), static_cast<int>(std::ceil(fm.height()))};
 }
 } // namespace qotik

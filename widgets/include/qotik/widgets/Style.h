@@ -139,6 +139,11 @@ public:
      */
     virtual void drawArrow(Painter& p, Rect r, States states, Direction direction) const;
 
+    /** \brief Returns the rounded-up extent of a single line in the style font.
+     * \param text UTF-8 content. \throws std::invalid_argument For invalid UTF-8.
+     */
+    Size textSize(const std::string& text) const;
+
     Metrics metrics; /**< Geometry shared by controls and primitives. */
 
     Palette palette; /**< Colors used by primitives. */
