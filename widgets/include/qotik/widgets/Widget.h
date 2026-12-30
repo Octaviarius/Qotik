@@ -6,6 +6,7 @@
 
 #include <qotik/core/ClassMacros.h>
 #include <qotik/gui/WindowEvents.h>
+#include <qotik/widgets/State.h>
 #include <qotik/widgets/Widgets.h>
 #include <vector>
 
@@ -92,12 +93,42 @@ public:
         return point - mapToWindow({});
     }
 
+    /** \brief Returns paint state including restrictions inherited from ancestors. */
+    States states() const noexcept;
+
+    /** \brief Returns effective visibility within the tree, independent of the native window. */
+    bool isVisible() const noexcept
+    {
+        return states().testFlag(State::Visible);
+    }
+
+    /** \brief Returns whether all ancestors and this node allow input. */
+    bool isEnabled() const noexcept
+    {
+        return states().testFlag(State::Enabled);
+    }
+
+    /** \brief Sets local visibility without changing child preferences. \param visible New value. */
+    void setVisible(bool visible)
+    {
+        setState(State::Visible, visible);
+    }
+
+    /** \brief Enables or disables this subtree. \param enabled Local preference. */
+    void setEnabled(bool enabled)
+    {
+        setState(State::Enabled, enabled);
+    }
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
     {
         (void)event;
     }
+
+    /** \brief Changes a local flag. \param flag State to modify. \param on New value. */
+    void setState(State flag, bool on);
 
 private:
     void detach() noexcept;
@@ -106,6 +137,8 @@ private:
     std::vector<Widget*> m_children;
 
     Rect m_bounds;
+
+    States m_states = States(State::Enabled) | State::Visible;
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };

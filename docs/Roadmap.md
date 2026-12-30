@@ -105,7 +105,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | WIDGETS-032 ✓ | Install and register `Qotik::Widgets` with a dependency on Gui. |
 | WIDGET-033 ✓ | Manage parent ownership and safe reparenting in a widget tree. |
 | BOUNDS-034 ✓ | Map local coordinates and handle moves and resizes. |
-| STATE-035 | Represent local and inherited visibility and enabled state. |
+| STATE-035 ✓ | Represent local and inherited visibility and enabled state. |
 | HOST-036 | Host the root widget in one native `WidgetWindow`. |
 
 ### M2 · Painting · P0

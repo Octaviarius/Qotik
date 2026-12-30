@@ -89,4 +89,26 @@ Point Widget::mapToWindow(Point point) const noexcept
 
     return point;
 }
+
+States Widget::states() const noexcept
+{
+    auto       result    = m_states;
+    const auto inherited = States(State::Enabled) | State::Visible;
+    for (auto* p = m_parent; p; p = p->m_parent)
+    {
+        result = result & (p->m_states | ~inherited);
+    }
+
+    return result;
+}
+
+void Widget::setState(State flag, bool on)
+{
+    if (m_states.testFlag(flag) == on)
+    {
+        return;
+    }
+
+    m_states.setFlag(flag, on);
+}
 } // namespace qotik

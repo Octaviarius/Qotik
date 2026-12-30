@@ -20,7 +20,7 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
 endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
-    foreach(name IN ITEMS Bounds Tree Module)
+    foreach(name IN ITEMS State Bounds Tree Module)
         add_executable(Widgets${name}Test tests/${name}Test.cpp)
         target_link_libraries(Widgets${name}Test PRIVATE Qotik::Widgets)
         set_target_properties(Widgets${name}Test PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
