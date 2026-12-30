@@ -19,6 +19,7 @@ namespace qotik
 /** \{ */
 
 class PainterPath;
+struct Gradient;
 class Image;
 
 /**
@@ -224,6 +225,12 @@ public:
      * \throws std::system_error On native geometry failure.
      */
     QOTIK_GUI_EXPORT void fillPath(const PainterPath& path, Brush brush);
+
+    /** \brief Fills a closed shape without changing the brush.
+     * \param path Local contours. \param gradient Local linear or radial fill.
+     * \throws std::invalid_argument For invalid stops, radius or coincident linear endpoints.
+     * \throws std::system_error On native resource failure. */
+    QOTIK_GUI_EXPORT void fillPath(const PainterPath& path, const Gradient& gradient);
 
     /** \brief Strokes a path without changing state.
      * \param path Local contours. \param pen Stroke to use.

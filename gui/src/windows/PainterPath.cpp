@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <qotik/gui/Gradient.h>
 #include <qotik/gui/PainterPath.h>
 
 namespace qotik
@@ -260,5 +261,59 @@ void Painter::strokePathInside(const PainterPath& path, Pen pen)
 
     const auto border = detail::innerStroke(path.d->native(), pen.width());
     d->target->FillGeometry(border.Get(), d->ink(pen.color()));
+}
+
+void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
+{
+    if (path.isEmpty())
+    {
+        return;
+    }
+
+    if (gradient.stops.size() < 2 || !std::isfinite(gradient.radius) || gradient.radius < 0
+        || (gradient.radius == 0 && gradient.start == gradient.end))
+    {
+        throw std::invalid_argument("Invalid gradient");
+    }
+
+    std::vector<D2D1_GRADIENT_STOP> native;
+    native.reserve(gradient.stops.size());
+    float previous = 0;
+    for (const auto& stop : gradient.stops)
+    {
+        if (!(stop.position >= previous && stop.position <= 1))
+        {
+            throw std::invalid_argument("Invalid gradient position");
+        }
+
+        previous = stop.position;
+        native.push_back({stop.position, D2D1::ColorF(stop.color.rgb(), stop.color.alpha() / 255.f)});
+    }
+
+    detail::ComPtr<ID2D1GradientStopCollection> stops;
+    detail::checkResult(d->target->CreateGradientStopCollection(native.data(),
+                                                                static_cast<UINT32>(native.size()),
+                                                                stops.GetAddressOf()),
+                        "Gradient stops");
+    const auto start = detail::point(gradient.start);
+    if (gradient.radius > 0)
+    {
+        detail::ComPtr<ID2D1RadialGradientBrush> radial;
+        const auto                               props = D2D1::RadialGradientBrushProperties(start,
+                                                                                             D2D1::Point2F(),
+                                                                                             gradient.radius,
+                                                                                             gradient.radius);
+        detail::checkResult(d->target->CreateRadialGradientBrush(props, stops.Get(), radial.GetAddressOf()),
+                            "Radial gradient");
+        d->target->FillGeometry(path.d->native(), radial.Get());
+    }
+    else
+    {
+        detail::ComPtr<ID2D1LinearGradientBrush> linear;
+        const auto props = D2D1::LinearGradientBrushProperties(start, detail::point(gradient.end));
+        detail::checkResult(d->target->CreateLinearGradientBrush(props, stops.Get(), linear.GetAddressOf()),
+                            "Linear gradient");
+        d->target->FillGeometry(path.d->native(), linear.Get());
+    }
 }
 } // namespace qotik

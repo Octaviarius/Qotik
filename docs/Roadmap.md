@@ -65,7 +65,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 |---|---|
 | IMAGE-013 вњ“ | Load images through WIC, store them in `Image`, scale them and draw them. |
 | TRANSFORM-014 вњ“ | Rotate, scale, shear and map coordinates with affine transformations. |
-| GRADIENT-015 | Fill shapes with linear and radial gradients. |
+| GRADIENT-015 вњ“ | Fill shapes with linear and radial gradients. |
 | DPI-016 | Scale windows and drawing when the display or monitor DPI changes. |
 | CURSOR-017 | Select and apply system cursors. |
 | OFFSCREEN-018 | Adapt `Image` to `PaintTarget` for painting without a visible window. |
