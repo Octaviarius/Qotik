@@ -32,6 +32,10 @@ Widget::~Widget()
     try
     {
         update();
+        if (m_parent && m_parent->m_layout)
+        {
+            m_parent->updateGeometry();
+        }
     }
     catch (const std::system_error&)
     {
@@ -89,8 +93,18 @@ void Widget::setParent(Widget* parent)
         parent->m_children.push_back(this);
     }
 
+    if (m_parent && m_parent->m_layout)
+    {
+        m_parent->updateGeometry();
+    }
+
     detach();
     m_parent = parent;
+    if (parent && parent->m_layout)
+    {
+        parent->updateGeometry();
+    }
+
     update();
 }
 
@@ -118,6 +132,10 @@ void Widget::setGeometry(Rect bounds)
     if (previous != size())
     {
         resizeEvent({size()});
+        if (m_layout)
+        {
+            updateGeometry();
+        }
     }
 }
 
@@ -156,6 +174,11 @@ void Widget::setState(State flag, bool on)
     }
 
     m_states.setFlag(flag, on);
+    if (flag == State::Visible && m_parent && m_parent->m_layout)
+    {
+        m_parent->updateGeometry();
+    }
+
     if (!on && (flag == State::Visible || flag == State::Enabled))
     {
         if (auto* host = window())
@@ -234,6 +257,11 @@ void Widget::raise()
     auto& list = m_parent->m_children;
     auto  it   = std::find(list.begin(), list.end(), this);
     std::rotate(it, it + 1, list.end());
+    if (m_parent->m_layout)
+    {
+        m_parent->updateGeometry();
+    }
+
     update();
 }
 
@@ -247,6 +275,11 @@ void Widget::lower()
     auto& list = m_parent->m_children;
     auto  it   = std::find(list.begin(), list.end(), this);
     std::rotate(list.begin(), it, it + 1);
+    if (m_parent->m_layout)
+    {
+        m_parent->updateGeometry();
+    }
+
     update();
 }
 
@@ -367,5 +400,32 @@ void Widget::setSizePolicy(const SizePolicy& value)
 
     m_policy = value;
     updateGeometry();
+}
+
+Size Widget::sizeHint() const
+{
+    return m_layout ? m_layout->sizeHint(*this) : Size();
+}
+
+void Widget::setLayout(std::unique_ptr<Layout> layout)
+{
+    m_layout = std::move(layout);
+    updateGeometry();
+}
+
+void Widget::activateLayout()
+{
+    if (m_layout)
+    {
+        m_layout->apply(*this);
+    }
+
+    for (auto* child : m_children)
+    {
+        if (child->isVisible())
+        {
+            child->activateLayout();
+        }
+    }
 }
 } // namespace qotik

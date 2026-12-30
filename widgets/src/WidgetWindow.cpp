@@ -33,6 +33,7 @@ void WidgetWindow::resizeEvent(const ResizeEvent&)
     m_root.setGeometry(rect());
     m_layoutPending = false;
     layoutWidgets();
+    m_root.activateLayout();
 }
 
 void WidgetWindow::paintEvent(const PaintEvent&)
@@ -41,6 +42,7 @@ void WidgetWindow::paintEvent(const PaintEvent&)
     {
         m_layoutPending = false;
         layoutWidgets();
+        m_root.activateLayout();
     }
 
     Painter painter(*this);

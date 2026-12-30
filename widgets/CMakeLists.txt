@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/Layout.cpp
     src/BuiltInStyles.cpp
     src/Button.cpp
     src/CheckBox.cpp
@@ -37,6 +38,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            Layout
             SizePolicy
             Module Tree Bounds State Host Render Clip Damage Picking Input Capture Focus Keyboard
             Palette Style StyleRegistry Metrics Outline Primitives Label Pressable Button CheckBox)

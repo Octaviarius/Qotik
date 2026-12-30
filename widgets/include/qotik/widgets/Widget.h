@@ -3,12 +3,15 @@
  * \brief Lightweight nodes in a widget tree.
  */
 #pragma once
+#include <memory>
 #include <qotik/core/ClassMacros.h>
+#include <qotik/widgets/Layout.h>
 #include <qotik/widgets/SizePolicy.h>
 #include <qotik/widgets/State.h>
 #include <qotik/widgets/Style.h>
 #include <qotik/widgets/WidgetEvents.h>
 #include <qotik/widgets/Widgets.h>
+#include <utility>
 #include <vector>
 
 namespace qotik
@@ -205,11 +208,21 @@ public:
      */
     QOTIK_WIDGETS_EXPORT static void setDefaultStyle(const Style* style);
 
-    /** \brief Returns the preferred extent in client pixels. The base preference is empty. */
-    virtual Size sizeHint() const
+    /** \brief Returns the preferred extent from the installed layout or an empty size. */
+    QOTIK_WIDGETS_EXPORT virtual Size sizeHint() const;
+    /** \brief Installs an owned layout for all direct children. \param layout New layout or null for manual placement.
+     */
+    QOTIK_WIDGETS_EXPORT void setLayout(std::unique_ptr<Layout> layout);
+    /** \brief Constructs and installs a layout. \tparam T Concrete layout.
+     * \tparam Args Constructor parameter types. \param args Constructor arguments. */
+    template <class T, class... Args>
+    void setLayout(Args&&... args)
     {
-        return {};
+        setLayout(std::unique_ptr<Layout>(new T(std::forward<Args>(args)...)));
     }
+
+    /** \brief Immediately arranges this subtree. Attached windows also do this before painting. */
+    QOTIK_WIDGETS_EXPORT void activateLayout();
 
     /** \brief Requests a layout pass and repaint when the size hint may have changed. */
     QOTIK_WIDGETS_EXPORT void updateGeometry() const;
@@ -332,6 +345,8 @@ private:
     const Style* m_style = nullptr;
 
     SizePolicy m_policy;
+
+    std::unique_ptr<Layout> m_layout;
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };
