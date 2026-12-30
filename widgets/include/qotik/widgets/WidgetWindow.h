@@ -101,8 +101,11 @@ private:
     struct Traversal;
     void visit(Widget& node, Traversal& order);
 
-    static thread_local WidgetWindow* first;
-    WidgetWindow*                     m_next = nullptr;
+    static WidgetWindow*& firstWindow() noexcept;
+    WidgetWindow*         m_next = nullptr;
+
+    bool m_layoutPending = true;
+    void requestLayout();
 
     Widget m_root;
 };

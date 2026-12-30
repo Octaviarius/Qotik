@@ -3,19 +3,23 @@
 
 namespace qotik
 {
-thread_local WidgetWindow* WidgetWindow::first = nullptr;
+WidgetWindow*& WidgetWindow::firstWindow() noexcept
+{
+    static thread_local WidgetWindow* first = nullptr;
+    return first;
+}
 
 WidgetWindow::WidgetWindow()
 {
     m_root.m_host = this;
     m_root.setGeometry(rect());
-    m_next = first;
-    first  = this;
+    m_next        = firstWindow();
+    firstWindow() = this;
 }
 
 WidgetWindow::~WidgetWindow()
 {
-    auto** link = &first;
+    auto** link = &firstWindow();
     while (*link != this)
     {
         link = &(*link)->m_next;
@@ -27,11 +31,18 @@ WidgetWindow::~WidgetWindow()
 void WidgetWindow::resizeEvent(const ResizeEvent&)
 {
     m_root.setGeometry(rect());
+    m_layoutPending = false;
     layoutWidgets();
 }
 
 void WidgetWindow::paintEvent(const PaintEvent&)
 {
+    if (m_layoutPending)
+    {
+        m_layoutPending = false;
+        layoutWidgets();
+    }
+
     Painter painter(*this);
     painter.clear(m_root.style().palette.window);
     m_root.render(painter);
@@ -299,5 +310,11 @@ void WidgetWindow::keyReleaseEvent(const KeyEvent& event)
     {
         m_focus->keyReleaseEvent(event);
     }
+}
+
+void WidgetWindow::requestLayout()
+{
+    m_layoutPending = true;
+    update();
 }
 } // namespace qotik

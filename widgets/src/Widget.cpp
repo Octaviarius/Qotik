@@ -336,15 +336,23 @@ const Style& Widget::style() const
 void Widget::setStyle(const Style* style)
 {
     m_style = style;
-    update();
+    updateGeometry();
 }
 
 void Widget::setDefaultStyle(const Style* style)
 {
     applicationStyle = style;
-    for (auto* host = WidgetWindow::first; host; host = host->m_next)
+    for (auto* host = WidgetWindow::firstWindow(); host; host = host->m_next)
     {
-        host->update();
+        host->requestLayout();
+    }
+}
+
+void Widget::updateGeometry() const
+{
+    if (auto* host = window())
+    {
+        host->requestLayout();
     }
 }
 } // namespace qotik

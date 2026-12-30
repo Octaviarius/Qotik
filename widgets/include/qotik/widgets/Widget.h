@@ -205,6 +205,15 @@ public:
      */
     static void setDefaultStyle(const Style* style);
 
+    /** \brief Returns the preferred extent in client pixels. The base preference is empty. */
+    virtual Size sizeHint() const
+    {
+        return {};
+    }
+
+    /** \brief Requests a layout pass and repaint when the size hint may have changed. */
+    void updateGeometry() const;
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
