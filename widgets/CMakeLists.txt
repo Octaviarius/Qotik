@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/TreeView.cpp
     src/TableView.cpp
     src/ListView.cpp
     src/ItemDelegate.cpp
@@ -54,6 +55,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            TreeView
             TableView
             ListView
             Delegate

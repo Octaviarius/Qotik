@@ -181,4 +181,4 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | DELEGATE-071 вњ“ | Draw and edit individual items. |
 | LISTVIEW-072 вњ“ | Display lists. |
 | TABLEVIEW-073 вњ“ | Display tables. |
-| TREEVIEW-074 | Display trees. |
+| TREEVIEW-074 вњ“ | Display trees. |

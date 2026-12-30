@@ -1,0 +1,155 @@
+#include <qotik/widgets/TreeView.h>
+
+namespace qotik
+{
+ModelIndex TreeView::cell(int row, int column) const
+{
+    return row >= 0 && row < rowCount() && column == 0 ? rows[row].index : ModelIndex();
+}
+
+int TreeView::rowFor(ModelIndex index) const
+{
+    const auto found = positions.find(index.id);
+    return found == positions.end() || rows[found->second].index != index ? -1 : found->second;
+}
+
+void TreeView::refresh(bool reset)
+{
+    if (reset)
+    {
+        expanded.clear();
+    }
+
+    if (editor())
+    {
+        editor()->setVisible(false);
+    }
+
+    rows.clear();
+    positions.clear();
+    if (model())
+    {
+        struct Level
+        {
+            ModelIndex parent;
+            int        next;
+            int        count;
+        };
+
+        std::vector<Level> stack {
+            {{}, 0, model()->rowCount()}
+        };
+
+        while (!stack.empty())
+        {
+            auto& level = stack.back();
+            if (level.next >= level.count)
+            {
+                stack.pop_back();
+                continue;
+            }
+
+            const auto index = model()->index(level.next++, 0, level.parent);
+            if (!index.isValid() || !positions.emplace(index.id, rowCount()).second)
+            {
+                continue;
+            }
+
+            rows.push_back({index, static_cast<int>(stack.size() - 1)});
+            if (isExpanded(index))
+            {
+                stack.push_back({index, 0, model()->rowCount(index)});
+            }
+        }
+    }
+
+    ItemView::refresh(reset);
+}
+
+void TreeView::setExpanded(ModelIndex index, bool open)
+{
+    if (rowFor(index) < 0 || isExpanded(index) == open || !model()->rowCount(index))
+    {
+        return;
+    }
+
+    if (open)
+    {
+        expanded.insert(index.id);
+    }
+    else
+    {
+        expanded.erase(index.id);
+    }
+
+    refresh(false);
+    if (currentIndex().isValid() && rowFor(currentIndex()) < 0)
+    {
+        setCurrentIndex(index);
+    }
+}
+
+Rect TreeView::arrow(int row) const
+{
+    const int side = (std::min)(rowHeight(), style().metrics.indicatorSize);
+    return {rows[row].depth * side, (row - firstRow()) * rowHeight() + (rowHeight() - side) / 2, side, side};
+}
+
+void TreeView::drawCell(Painter& p, Rect area, ModelIndex index) const
+{
+    const auto mark = arrow(rowFor(index));
+    if (model()->rowCount(index))
+    {
+        style().drawArrow(p, mark, states(), isExpanded(index) ? Direction::Down : Direction::Right);
+    }
+
+    const auto text = area.adjusted(mark.right(), 0, 0, 0);
+    if (!text.isEmpty())
+    {
+        ItemView::drawCell(p, text, index);
+    }
+}
+
+void TreeView::mousePressEvent(const WidgetMouseEvent& event)
+{
+    const auto item   = indexAt(event.position);
+    const int  row    = rowFor(item);
+    const bool toggle = event.button == MouseButton::Left && row >= 0 && arrow(row).contains(event.position);
+    ItemView::mousePressEvent(event);
+    if (toggle)
+    {
+        setExpanded(item, !isExpanded(item));
+    }
+}
+
+void TreeView::keyPressEvent(const KeyEvent& event)
+{
+    const auto item = currentIndex();
+    if (item.isValid() && event.key == KeyEvent::Right)
+    {
+        if (!isExpanded(item))
+        {
+            setExpanded(item, true);
+        }
+        else
+        {
+            setCurrentIndex(model()->index(0, 0, item));
+        }
+    }
+    else if (item.isValid() && event.key == KeyEvent::Left)
+    {
+        if (isExpanded(item))
+        {
+            setExpanded(item, false);
+        }
+        else if (model()->parent(item).isValid())
+        {
+            setCurrentIndex(model()->parent(item));
+        }
+    }
+    else
+    {
+        ItemView::keyPressEvent(event);
+    }
+}
+} // namespace qotik
