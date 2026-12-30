@@ -1,11 +1,11 @@
 PROJECT_NAME           = Qotik
 PROJECT_BRIEF          = "C++11 signals, slots and event loops"
 OUTPUT_DIRECTORY       = build/docs
-INPUT                  = docs/Groups.dox core/include/qotik/core
+INPUT                  = docs/Groups.dox core/include/qotik/core gui/include/qotik/gui
 FILE_PATTERNS          = *.h *.dox
 EXAMPLE_PATH           = examples
 STRIP_FROM_PATH        = core/include
-STRIP_FROM_INC_PATH    = core/include
+STRIP_FROM_INC_PATH    = core/include gui/include
 SHOW_GROUPED_MEMB_INC  = YES
 GROUP_NESTED_COMPOUNDS = YES
 EXCLUDE_SYMBOLS        = qotik::Signal::Entry qotik::Signal::State qotik::Connection::Record qotik::Object::Metadata qotik::Object::Family qotik::Object::Route qotik::Object::Reservation qotik::EventLoop::Delivery qotik::detail::* qotik::Task::Dispatch qotik::Task::Subscription qotik::Task::Empty qotik::Task::State qotik::Task::AwaitResult qotik::Task::Promise qotik::Task::ValuePromise qotik::Task::VoidPromise
@@ -19,4 +19,4 @@ WARN_AS_ERROR          = FAIL_ON_WARNINGS
 WARN_IF_UNDOC_ENUM_VAL = YES
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES
-PREDEFINED             = QOTIK_DOXYGEN "QOTIK_EXPORT="
+PREDEFINED             = QOTIK_DOXYGEN "QOTIK_EXPORT=" "QOTIK_GUI_EXPORT="

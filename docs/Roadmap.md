@@ -7,7 +7,7 @@ text and custom shapes. **M4 completes the minimum API for starting
 Qotik::Widgets.** Widget trees, MVC, styles, layouts and controls belong
 in that separate library.
 
-All 30 features below are planned. Follow the tables in order. P0 covers
+Follow the tables in order. A check mark identifies a completed feature. P0 covers
 the Windows minimum, P1 extends drawing and adds Linux support, and P2
 covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#features).
 
@@ -28,7 +28,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 
 | Feature | Deliverable |
 |---|---|
-| GUI-001 | Provide an installable `Qotik::Gui` target with automatic module registration, startup, shutdown and symbol exports. |
+| GUI-001 ✓ | Provide an installable `Qotik::Gui` target with automatic module registration, startup, shutdown and symbol exports. |
 | GEOMETRY-002 | Implement `BasicPoint<T>`, `BasicSize<T>`, `BasicRect<T>` and `BasicMargins<T>` with integer and floating-point aliases, arithmetic and explicit narrowing conversions. |
 
 ### M2 · Interactive native window · P0

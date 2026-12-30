@@ -1,0 +1,38 @@
+add_library(QotikGui src/Gui.cpp)
+add_library(Qotik::Gui ALIAS QotikGui)
+target_link_libraries(QotikGui PUBLIC Qotik::Core)
+target_include_directories(QotikGui PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+set_target_properties(QotikGui PROPERTIES EXPORT_NAME Gui CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(BUILD_SHARED_LIBS)
+    target_compile_definitions(QotikGui PRIVATE QOTIK_BUILD_GUI_LIBRARY)
+    set_target_properties(QotikGui PROPERTIES VERSION "${PROJECT_VERSION}" SOVERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
+endif()
+qotik_split_debug_symbols(QotikGui)
+
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    install(TARGETS QotikGui EXPORT QotikTargets
+        ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(DIRECTORY include/ DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+endif()
+
+if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    set(portableTests Module)
+    set(windowsTests)
+    if(WIN32)
+        list(APPEND portableTests ${windowsTests})
+    endif()
+    foreach(name IN LISTS portableTests)
+        add_executable(Gui${name}Test tests/${name}Test.cpp)
+        target_link_libraries(Gui${name}Test PRIVATE Qotik::Gui)
+        set_target_properties(Gui${name}Test PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+        add_test(NAME gui.${name} COMMAND Gui${name}Test)
+        set_tests_properties(gui.${name} PROPERTIES TIMEOUT 15)
+        if(WIN32 AND BUILD_SHARED_LIBS)
+            set_tests_properties(gui.${name} PROPERTIES WORKING_DIRECTORY "$<TARGET_FILE_DIR:QotikCore>")
+        endif()
+    endforeach()
+endif()

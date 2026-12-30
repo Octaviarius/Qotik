@@ -89,3 +89,9 @@
  *  system, including cross builds. The reference lists all supported
  *  targets together. Each compilation selects one OS and one architecture.
  */
+
+
+/** \defgroup gui Graphical user interface
+ *  \brief Link Qotik::Gui and create an Application before using GUI services.
+ *  Native objects belong to the thread that constructs the application.
+ */

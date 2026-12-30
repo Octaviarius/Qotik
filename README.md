@@ -130,6 +130,13 @@ A timer uses milliseconds. Pass `true` for one shot. A repeating interval
 must be positive. See the [architecture](docs/Architecture.md) for ordering,
 lifetime and shutdown rules.
 
+## Gui module
+
+Link `Qotik::Gui` and include the public headers for the types you use.
+They import the Gui module. Create a regular `qotik::Application` in main
+and keep all native GUI objects on that thread within its lifetime.
+Use `-DQOTIK_BUILD_GUI=OFF` to build Core alone.
+
 ## Application modules
 
 Include a module's public header and link its library normally. Even an
