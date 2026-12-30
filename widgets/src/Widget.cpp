@@ -225,4 +225,25 @@ void Widget::lower()
     std::rotate(list.begin(), it, it + 1);
     update();
 }
+
+HitResult Widget::pick(Point local)
+{
+    if (!m_states.testFlag(State::Visible) || !m_states.testFlag(State::Enabled) || !rect().contains(local))
+    {
+        return {nullptr, None};
+    }
+
+    for (auto it = m_children.rbegin(); it != m_children.rend(); ++it)
+    {
+        auto*      child = *it;
+        const auto hit   = child->pick(local - child->geometry().topLeft());
+        if (hit.widget)
+        {
+            return hit;
+        }
+    }
+
+    const PartId part = hitTest(local);
+    return {part == None ? nullptr : this, part};
+}
 } // namespace qotik

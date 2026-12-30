@@ -31,6 +31,14 @@ public:
         return m_root;
     }
 
+    /** \brief Picks the uppermost visible and enabled target from front to back.
+     * \param point Position in client pixels. \return Borrowed widget and local part, or a null hit.
+     */
+    HitResult widgetAt(Point point)
+    {
+        return m_root.pick(point);
+    }
+
 protected:
     /** \brief Places children after the root has been resized. */
     virtual void layoutWidgets()

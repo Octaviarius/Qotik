@@ -5,8 +5,8 @@
 #pragma once
 
 #include <qotik/core/ClassMacros.h>
-#include <qotik/gui/WindowEvents.h>
 #include <qotik/widgets/State.h>
+#include <qotik/widgets/WidgetEvents.h>
 #include <qotik/widgets/Widgets.h>
 #include <vector>
 
@@ -145,6 +145,19 @@ public:
     /** \brief Moves this node below all siblings and invalidates its area. */
     void lower();
 
+    /** \brief Standard regions. Custom widgets can assign values above Body. */
+    enum Part : PartId
+    {
+        None = 0, /**< Outside the input area. */
+        Body = 1  /**< Default interactive region. */
+    };
+
+    /** \brief Returns a region or None. \param point Local point, possibly outside the bounds during capture. */
+    virtual PartId hitTest(Point point) const
+    {
+        return rect().contains(point) ? Body : None;
+    }
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
@@ -176,6 +189,8 @@ private:
     WidgetWindow* m_host = nullptr;
 
     void render(Painter& painter);
+
+    HitResult pick(Point local);
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };
