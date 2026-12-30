@@ -63,7 +63,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 
 | Feature | Deliverable |
 |---|---|
-| IMAGE-013 | Load images through WIC, store them in `Image`, scale them and draw them. |
+| IMAGE-013 вњ“ | Load images through WIC, store them in `Image`, scale them and draw them. |
 | TRANSFORM-014 | Rotate, scale, shear and map coordinates with affine transformations. |
 | GRADIENT-015 | Fill shapes with linear and radial gradients. |
 | DPI-016 | Scale windows and drawing when the display or monitor DPI changes. |

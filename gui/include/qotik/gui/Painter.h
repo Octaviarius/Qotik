@@ -19,6 +19,7 @@ namespace qotik
 /** \{ */
 
 class PainterPath;
+class Image;
 
 /**
  * \brief Draws on a borrowed PaintTarget in pixel coordinates.
@@ -45,6 +46,11 @@ public:
     {
         return PaintTarget(d);
     }
+
+    /** \brief Scales the complete bitmap into a local rectangle using linear interpolation.
+     * \param destination Local extent. \param image Source borrowed during this call.
+     * \throws std::system_error If the target cannot upload the image. */
+    QOTIK_GUI_EXPORT void drawImage(RectF destination, const Image& image);
 
     /** \brief Clears the current clip. \param color Replacement color. */
     QOTIK_GUI_EXPORT void clear(Color color);
