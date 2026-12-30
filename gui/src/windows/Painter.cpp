@@ -1,5 +1,7 @@
 #include "WindowState.h"
 
+#include <algorithm>
+
 namespace qotik
 {
 namespace detail
@@ -202,4 +204,106 @@ void Painter::fillRect(RectF rect, Color color)
         d->target->FillRectangle(detail::bounds(rect), d->ink(color));
     }
 }
+
+void Painter::drawLine(PointF from, PointF to)
+{
+    if (pen().isEnabled())
+    {
+        d->target->DrawLine(detail::point(from), detail::point(to), d->ink(pen().color()), pen().width());
+    }
+}
+
+void detail::Surface::drawGeometry(ID2D1Geometry* geometry)
+{
+    if (state.brush.isEnabled())
+    {
+        target->FillGeometry(geometry, ink(state.brush.color()));
+    }
+
+    if (state.pen.isEnabled())
+    {
+        target->DrawGeometry(geometry, ink(state.pen.color()), state.pen.width());
+    }
+}
+
+void Painter::drawPolygon(const std::vector<PointF>& points)
+{
+    if (points.size() < 3)
+    {
+        return;
+    }
+
+    detail::ComPtr<ID2D1PathGeometry> geometry;
+    detail::ComPtr<ID2D1GeometrySink> sink;
+    detail::checkResult(detail::factory()->CreatePathGeometry(geometry.GetAddressOf()), "CreatePathGeometry");
+    detail::checkResult(geometry->Open(sink.GetAddressOf()), "Open");
+    sink->BeginFigure(detail::point(points.front()), D2D1_FIGURE_BEGIN_FILLED);
+    for (std::size_t i = 1; i < points.size(); ++i)
+    {
+        sink->AddLine(detail::point(points[i]));
+    }
+
+    sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+    detail::checkResult(sink->Close(), "Close");
+    d->drawGeometry(geometry.Get());
+}
+
+void Painter::drawRect(RectF rect)
+{
+    if (rect.isEmpty())
+    {
+        return;
+    }
+
+    const auto shape = detail::bounds(rect);
+    if (brush().isEnabled())
+    {
+        d->target->FillRectangle(shape, d->ink(brush().color()));
+    }
+
+    if (pen().isEnabled())
+    {
+        d->target->DrawRectangle(shape, d->ink(pen().color()), pen().width());
+    }
+}
+
+void Painter::drawRoundedRect(RectF rect, float radius)
+{
+    if (rect.isEmpty())
+    {
+        return;
+    }
+
+    const float r     = (std::max)(0.f, (std::min)(radius, (std::min)(rect.width(), rect.height()) / 2));
+    const auto  shape = D2D1::RoundedRect(detail::bounds(rect), r, r);
+    if (brush().isEnabled())
+    {
+        d->target->FillRoundedRectangle(shape, d->ink(brush().color()));
+    }
+
+    if (pen().isEnabled())
+    {
+        d->target->DrawRoundedRectangle(shape, d->ink(pen().color()), pen().width());
+    }
+}
+
+void Painter::drawEllipse(RectF rect)
+{
+    if (rect.isEmpty())
+    {
+        return;
+    }
+
+    const auto shape = D2D1::Ellipse(detail::point(rect.center()), rect.width() / 2, rect.height() / 2);
+    if (brush().isEnabled())
+    {
+        d->target->FillEllipse(shape, d->ink(brush().color()));
+    }
+
+    if (pen().isEnabled())
+    {
+        d->target->DrawEllipse(shape, d->ink(pen().color()), pen().width());
+    }
+}
+
 } // namespace qotik

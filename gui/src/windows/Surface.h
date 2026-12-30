@@ -27,6 +27,11 @@ namespace detail
         return D2D1::RectF(rect.left(), rect.top(), rect.right(), rect.bottom());
     }
 
+    inline D2D1_POINT_2F point(PointF value)
+    {
+        return D2D1::Point2F(value.x(), value.y());
+    }
+
     struct DrawingState
     {
         Pen    pen;
@@ -41,6 +46,8 @@ namespace detail
         void        apply();
         ID2D1Brush* ink(Color color);
         void        checkFrame(HWND window);
+
+        void drawGeometry(ID2D1Geometry* geometry);
 
         ComPtr<ID2D1HwndRenderTarget> target;
         ComPtr<ID2D1SolidColorBrush>  solid;

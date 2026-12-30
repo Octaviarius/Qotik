@@ -25,6 +25,28 @@ struct Probe : Window
         }
 
         p.restore();
+        p.setBrush(Color(10, 20, 30, 128));
+        p.setPen(Pen(Color::Green, 2));
+        p.save();
+        p.drawLine({0, 0}, {15, 15});
+        p.drawEllipse({20, 20, 40, 30});
+        p.drawRect(Rect(40, 40, 20, 20));
+        p.drawRoundedRect({60, 60, 30, 30}, 50);
+        p.drawPolygon({
+            {120, 10},
+            {170, 10},
+            {150, 35},
+            {100, 35}
+        });
+
+        p.restore();
+        if (p.pen().width() != 2 || p.brush().color().alpha() != 128)
+        {
+            return;
+        }
+
+        p.setPen(Pen());
+        p.setBrush(Brush());
         valid = p.clipRect() == initial && initial == RectF(event.rect) && p.origin() == PointF()
              && !p.brush().isEnabled() && p.pen().color() == Color::Black;
     }

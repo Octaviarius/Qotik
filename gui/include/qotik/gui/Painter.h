@@ -9,6 +9,7 @@
 #include <qotik/gui/Gui.h>
 #include <qotik/gui/Pen.h>
 #include <qotik/gui/Rect.h>
+#include <vector>
 namespace qotik
 {
 /** \addtogroup gui */
@@ -109,6 +110,69 @@ public:
      * \param rect Local bounds. \param color Solid color.
      */
     QOTIK_GUI_EXPORT void fillRect(RectF rect, Color color);
+
+    /** \brief Strokes a line using the current pen.
+     * \param from Local start. \param to Local end.
+     */
+    QOTIK_GUI_EXPORT void drawLine(PointF from, PointF to);
+
+    /** \brief Strokes a line with arbitrary coordinate precision.
+     * \tparam T Coordinate type. \param from Local start. \param to Local end.
+     */
+    template <typename T>
+    void drawLine(BasicPoint<T> from, BasicPoint<T> to)
+    {
+        drawLine(PointF(from), PointF(to));
+    }
+
+    /** \brief Fills and strokes a closed polygon using the even-odd rule.
+     * \param points Ordered local vertices. Fewer than three are ignored.
+     * \throws std::system_error On native geometry failure.
+     */
+    QOTIK_GUI_EXPORT void drawPolygon(const std::vector<PointF>& points);
+
+    /** \brief Fills and strokes a rectangle. Empty bounds are ignored.
+     * \param rect Local bounds.
+     */
+    QOTIK_GUI_EXPORT void drawRect(RectF rect);
+
+    /** \brief Draws a rectangle with arbitrary coordinate precision.
+     * \tparam T Coordinate type. \param rect Local bounds.
+     */
+    template <typename T>
+    void drawRect(BasicRect<T> rect)
+    {
+        drawRect(RectF(rect));
+    }
+
+    /** \brief Fills and strokes a rounded rectangle. Empty bounds are ignored.
+     * \param rect Local bounds. \param radius Corner radius clamped to half the shorter side.
+     */
+    QOTIK_GUI_EXPORT void drawRoundedRect(RectF rect, float radius);
+
+    /** \brief Draws a rounded rectangle with arbitrary coordinate precision.
+     * \tparam T Coordinate type. \param rect Local bounds. \param radius Corner radius clamped to half the shorter
+     * side.
+     */
+    template <typename T>
+    void drawRoundedRect(BasicRect<T> rect, float radius)
+    {
+        drawRoundedRect(RectF(rect), radius);
+    }
+
+    /** \brief Fills and strokes a ellipse. Empty bounds are ignored.
+     * \param rect Local bounds.
+     */
+    QOTIK_GUI_EXPORT void drawEllipse(RectF rect);
+
+    /** \brief Draws a ellipse with arbitrary coordinate precision.
+     * \tparam T Coordinate type. \param rect Local bounds.
+     */
+    template <typename T>
+    void drawEllipse(BasicRect<T> rect)
+    {
+        drawEllipse(RectF(rect));
+    }
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Painter)
