@@ -69,9 +69,10 @@ A bound receiver defaults to `Auto`. A free handler without a context defaults
 to `Direct`. Each emission evaluates `Auto` using the actual calling thread.
 Applications must synchronize access when forcing `Direct` across threads.
 
-1. Under a lock, the signal snapshots references to its connections in
-   subscription order. It releases the lock before dispatch. New subscriptions
-   take effect on the next emission.
+1. Under a lock, the signal shares an immutable snapshot in subscription
+   order. Only changes to the subscription list invalidate the cache. The
+   next emission rebuilds it. Dispatch runs outside the lock and checks
+   each subscription for disconnection before delivery.
 2. The signal selects a delivery mode for each active connection. The core
    releases internal locks before calling user code.
 3. A queued task owns copies of its arguments. The first version requires
@@ -174,6 +175,15 @@ false if the destination has not started, has stopped or cancels pending work.
 A blocking signal skips such a call. A wait on the current thread or a cycle
 formed entirely by Qotik blocking calls throws `std::logic_error`. Application
 locks and arbitrary external waits are outside this check.
+
+## Signal benchmark
+
+Build the optional benchmark with `cmake --build --preset release --target SignalBenchmark`
+after configuring the release preset. Run `build/release/core/SignalBenchmark`
+to measure direct and queued delivery. The CSV reports elapsed nanoseconds
+divided by total emissions across producers. This measures throughput.
+The queued case includes draining the destination queue. Direct callbacks
+use thread-local counters to keep contention in the signal itself.
 
 ## Verification
 

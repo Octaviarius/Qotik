@@ -290,6 +290,7 @@ public:
         {
             std::lock_guard<std::mutex> lock(m_state->mutex);
             retired.swap(m_state->entries);
+            m_state->snapshot.reset();
 
             for (const auto& entry : retired)
             {
@@ -326,15 +327,25 @@ public:
             return;
         }
 
-        Entries current;
+        std::shared_ptr<const Entries> current;
 
         {
             std::lock_guard<std::mutex> lock(m_state->mutex);
-            current = m_state->entries;
+            if (m_state->entries.empty())
+            {
+                return;
+            }
+
+            if (!m_state->snapshot)
+            {
+                m_state->snapshot = std::make_shared<const Entries>(m_state->entries);
+            }
+
+            current = m_state->snapshot;
         }
 
         // Keep the snapshot alive even if a callback destroys the signal.
-        for (const auto& entry : current)
+        for (const auto& entry : *current)
         {
             if (!entry->isActive())
             {
@@ -384,9 +395,10 @@ private:
 
     struct State
     {
-        std::mutex            mutex;
-        Entries               entries;
-        std::atomic<unsigned> blocks {0};
+        std::mutex                     mutex;
+        Entries                        entries;
+        std::shared_ptr<const Entries> snapshot;
+        std::atomic<unsigned>          blocks {0};
     };
 
     std::shared_ptr<State> m_state;
@@ -500,12 +512,14 @@ private:
                 if (it != list.end())
                 {
                     list.erase(it);
+                    state->snapshot.reset();
                 }
             }
         };
 
         std::lock_guard<std::mutex> lock(m_state->mutex);
         m_state->entries.push_back(entry);
+        m_state->snapshot.reset();
 
         return Connection(entry);
     }
