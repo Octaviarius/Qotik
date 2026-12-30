@@ -1,0 +1,253 @@
+#include "Surface.h"
+
+#include <algorithm>
+#include <cmath>
+#include <qotik/gui/PainterPath.h>
+
+namespace qotik
+{
+struct PainterPath::Private
+{
+    enum class Kind
+    {
+        Move,
+        Line,
+        Quadratic,
+        Cubic,
+        Arc,
+        Close
+    };
+
+    struct Command
+    {
+        Kind   kind;
+        PointF end;
+        PointF first;
+        PointF second;
+    };
+
+    std::vector<Command>              commands;
+    detail::ComPtr<ID2D1PathGeometry> geometry;
+    PointF                            start;
+    bool                              open        = false;
+    bool                              hasSegments = false;
+
+    void move(PointF position)
+    {
+        commands.push_back({Kind::Move, position, {}, {}});
+        open  = true;
+        start = position;
+    }
+
+    void append(Kind kind, PointF end, PointF first = {}, PointF second = {})
+    {
+        if (!open)
+        {
+            move(start);
+        }
+
+        commands.push_back({kind, end, first, second});
+        hasSegments = true;
+    }
+
+    ID2D1PathGeometry* native()
+    {
+        detail::application();
+        if (geometry)
+        {
+            return geometry.Get();
+        }
+
+        detail::ComPtr<ID2D1PathGeometry> path;
+        detail::ComPtr<ID2D1GeometrySink> sink;
+        detail::checkResult(detail::factory()->CreatePathGeometry(path.GetAddressOf()), "CreatePathGeometry");
+        detail::checkResult(path->Open(sink.GetAddressOf()), "Open");
+        sink->SetFillMode(D2D1_FILL_MODE_ALTERNATE);
+
+        bool inFigure = false;
+        for (const auto& item : commands)
+        {
+            const auto end = detail::point(item.end);
+            switch (item.kind)
+            {
+                case Kind::Move:
+                    if (inFigure)
+                    {
+                        sink->EndFigure(D2D1_FIGURE_END_OPEN);
+                    }
+
+                    sink->BeginFigure(end, D2D1_FIGURE_BEGIN_FILLED);
+                    inFigure = true;
+                    break;
+                case Kind::Line:
+                    sink->AddLine(end);
+                    break;
+                case Kind::Quadratic:
+                    sink->AddQuadraticBezier(D2D1::QuadraticBezierSegment(detail::point(item.first), end));
+                    break;
+                case Kind::Cubic:
+                    sink->AddBezier(D2D1::BezierSegment(detail::point(item.first), detail::point(item.second), end));
+                    break;
+                case Kind::Arc:
+                    sink->AddArc(D2D1::ArcSegment(end,
+                                                  D2D1::SizeF(item.first.x(), item.first.y()),
+                                                  0,
+                                                  item.second.x() > 0 ? D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE :
+                                                                        D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                                                  D2D1_ARC_SIZE_SMALL));
+                    break;
+                case Kind::Close:
+                    sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+                    inFigure = false;
+                    break;
+            }
+        }
+
+        if (inFigure)
+        {
+            sink->EndFigure(D2D1_FIGURE_END_OPEN);
+        }
+
+        detail::checkResult(sink->Close(), "Close");
+        geometry = std::move(path);
+        return geometry.Get();
+    }
+};
+
+PainterPath::PainterPath()
+    : d(std::make_shared<Private>())
+{
+}
+
+void PainterPath::detach()
+{
+    if (d.use_count() > 1)
+    {
+        d = std::make_shared<Private>(*d);
+    }
+
+    d->geometry.Reset();
+}
+
+bool PainterPath::isEmpty() const noexcept
+{
+    return !d->hasSegments;
+}
+
+void PainterPath::clear()
+{
+    d = std::make_shared<Private>();
+}
+
+void PainterPath::moveTo(PointF point)
+{
+    detach();
+    d->move(point);
+}
+
+void PainterPath::lineTo(PointF end)
+{
+    detach();
+    d->append(Private::Kind::Line, end);
+}
+
+void PainterPath::quadTo(PointF control, PointF end)
+{
+    detach();
+    d->append(Private::Kind::Quadratic, end, control);
+}
+
+void PainterPath::cubicTo(PointF first, PointF second, PointF end)
+{
+    detach();
+    d->append(Private::Kind::Cubic, end, first, second);
+}
+
+void PainterPath::arcTo(RectF bounds, float start, float sweep)
+{
+    if (!std::isfinite(start) || !std::isfinite(sweep))
+    {
+        throw std::invalid_argument("Nonfinite arc angle");
+    }
+
+    if (bounds.isEmpty() || sweep == 0)
+    {
+        return;
+    }
+
+    detach();
+    const PointF radius(bounds.width() / 2, bounds.height() / 2);
+    const auto   at = [&](float angle) {
+        const double radians = angle * 3.141592653589793 / 180.0;
+        return bounds.center()
+             + PointF(static_cast<float>(std::cos(radians) * radius.x()),
+                      static_cast<float>(-std::sin(radians) * radius.y()));
+    };
+
+    start            = std::fmod(start, 360.f);
+    sweep            = (std::max)(-360.f, (std::min)(360.f, sweep));
+    const auto begin = at(start);
+    if (d->open)
+    {
+        d->append(Private::Kind::Line, begin);
+    }
+    else
+    {
+        d->move(begin);
+    }
+
+    // Native endpoints alone cannot describe a complete turn.
+    const int segments = std::abs(sweep) > 180 ? 2 : 1;
+    for (int i = 1; i <= segments; ++i)
+    {
+        const auto end = (i == segments && std::abs(sweep) == 360) ? begin : at(start + sweep * i / segments);
+        d->append(Private::Kind::Arc, end, radius, {sweep, 0});
+    }
+}
+
+void PainterPath::closeSubpath()
+{
+    if (d->open)
+    {
+        detach();
+        d->commands.push_back({Private::Kind::Close, {}, {}, {}});
+        d->open = false;
+    }
+}
+
+bool PainterPath::contains(PointF point) const
+{
+    if (isEmpty())
+    {
+        return false;
+    }
+
+    BOOL inside = FALSE;
+    detail::checkResult(d->native()->FillContainsPoint(detail::point(point), nullptr, &inside), "FillContainsPoint");
+    return inside != FALSE;
+}
+
+void Painter::drawPath(const PainterPath& path)
+{
+    if (!path.isEmpty())
+    {
+        d->drawGeometry(path.d->native());
+    }
+}
+
+void Painter::fillPath(const PainterPath& path, Brush brush)
+{
+    if (!path.isEmpty() && brush.isEnabled())
+    {
+        d->target->FillGeometry(path.d->native(), d->ink(brush.color()));
+    }
+}
+
+void Painter::strokePath(const PainterPath& path, Pen pen)
+{
+    if (!path.isEmpty() && pen.isEnabled())
+    {
+        d->target->DrawGeometry(path.d->native(), d->ink(pen.color()), pen.width());
+    }
+}
+} // namespace qotik

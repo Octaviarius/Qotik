@@ -16,6 +16,7 @@ namespace qotik
 /** \{ */
 
 class Window;
+class PainterPath;
 namespace detail
 {
     struct Surface;
@@ -173,6 +174,23 @@ public:
     {
         drawEllipse(RectF(rect));
     }
+
+    /** \brief Fills and outlines a path with current settings.
+     * \param path Local contours. \throws std::system_error On native geometry failure.
+     */
+    QOTIK_GUI_EXPORT void drawPath(const PainterPath& path);
+
+    /** \brief Fills a path without changing state.
+     * \param path Local contours. \param brush Fill to use.
+     * \throws std::system_error On native geometry failure.
+     */
+    QOTIK_GUI_EXPORT void fillPath(const PainterPath& path, Brush brush);
+
+    /** \brief Strokes a path without changing state.
+     * \param path Local contours. \param pen Stroke to use.
+     * \throws std::system_error On native geometry failure.
+     */
+    QOTIK_GUI_EXPORT void strokePath(const PainterPath& path, Pen pen);
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Painter)

@@ -1,5 +1,6 @@
 #include <qotik/core/Application.h>
 #include <qotik/gui/Painter.h>
+#include <qotik/gui/PainterPath.h>
 #include <qotik/gui/Window.h>
 #include <stdexcept>
 using namespace qotik;
@@ -28,6 +29,10 @@ struct Probe : Window
         p.setBrush(Color(10, 20, 30, 128));
         p.setPen(Pen(Color::Green, 2));
         p.save();
+        PainterPath circle;
+        circle.arcTo({100, 70, 50, 50}, 0, 360);
+        p.fillPath(circle, Brush(Color::Green));
+        p.strokePath(circle, Pen(Color::Blue, 3));
         p.drawLine({0, 0}, {15, 15});
         p.drawEllipse({20, 20, 40, 30});
         p.drawRect(Rect(40, 40, 20, 20));

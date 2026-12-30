@@ -1,6 +1,7 @@
 #include "WindowState.h"
 
 #include <algorithm>
+#include <qotik/gui/PainterPath.h>
 
 namespace qotik
 {
@@ -233,19 +234,15 @@ void Painter::drawPolygon(const std::vector<PointF>& points)
         return;
     }
 
-    detail::ComPtr<ID2D1PathGeometry> geometry;
-    detail::ComPtr<ID2D1GeometrySink> sink;
-    detail::checkResult(detail::factory()->CreatePathGeometry(geometry.GetAddressOf()), "CreatePathGeometry");
-    detail::checkResult(geometry->Open(sink.GetAddressOf()), "Open");
-    sink->BeginFigure(detail::point(points.front()), D2D1_FIGURE_BEGIN_FILLED);
+    PainterPath path;
+    path.moveTo(points.front());
     for (std::size_t i = 1; i < points.size(); ++i)
     {
-        sink->AddLine(detail::point(points[i]));
+        path.lineTo(points[i]);
     }
 
-    sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-    detail::checkResult(sink->Close(), "Close");
-    d->drawGeometry(geometry.Get());
+    path.closeSubpath();
+    drawPath(path);
 }
 
 void Painter::drawRect(RectF rect)

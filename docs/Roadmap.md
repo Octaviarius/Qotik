@@ -53,7 +53,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 
 | Feature | Deliverable |
 |---|---|
-| PATH-011 | Build, fill and stroke arbitrary `PainterPath` contours with arcs and Bézier curves. Test whether a point lies inside a path. |
+| PATH-011 ✓ | Build, fill and stroke arbitrary `PainterPath` contours with arcs and Bézier curves. Test whether a point lies inside a path. |
 | FONT-012 | Select system fonts, measure text with `FontMetrics` and draw aligned UTF-8 text through DirectWrite. |
 
 ### M5 · Extended drawing · P1
