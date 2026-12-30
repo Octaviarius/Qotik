@@ -126,6 +126,10 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
             return 0;
         }
 
+        case WM_MOUSELEAVE:
+            owner.mouseLeaveEvent();
+            return 0;
+
         case WM_MOUSEMOVE:
         case WM_MOUSEWHEEL:
         case WM_LBUTTONDOWN:
@@ -154,6 +158,8 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
             }
             else if (message == WM_MOUSEMOVE)
             {
+                TRACKMOUSEEVENT tracking = {sizeof(TRACKMOUSEEVENT), TME_LEAVE, handle, 0};
+                TrackMouseEvent(&tracking);
                 owner.mouseMoveEvent(event);
             }
             else

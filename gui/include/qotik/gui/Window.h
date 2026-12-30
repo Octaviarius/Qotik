@@ -139,6 +139,11 @@ protected:
         (void)event;
     }
 
+    /** \brief Called when a tracked pointer leaves the client area. */
+    virtual void mouseLeaveEvent()
+    {
+    }
+
 private:
     QOTIK_DISABLE_COPY_MOVE(Window)
     friend class PaintTarget;

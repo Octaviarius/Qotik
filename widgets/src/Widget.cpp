@@ -19,6 +19,11 @@ Widget::Widget(Widget* parent)
 
 Widget::~Widget()
 {
+    if (auto* host = window())
+    {
+        host->forget(*this, false);
+    }
+
     try
     {
         update();
@@ -66,6 +71,11 @@ void Widget::setParent(Widget* parent)
         {
             throw std::invalid_argument("Widget parent cycle");
         }
+    }
+
+    if (auto* host = window())
+    {
+        host->forget(*this, true);
     }
 
     update();
@@ -141,6 +151,14 @@ void Widget::setState(State flag, bool on)
     }
 
     m_states.setFlag(flag, on);
+    if (!on && (flag == State::Visible || flag == State::Enabled))
+    {
+        if (auto* host = window())
+        {
+            host->forget(*this, true);
+        }
+    }
+
     update();
 }
 
@@ -245,5 +263,18 @@ HitResult Widget::pick(Point local)
 
     const PartId part = hitTest(local);
     return {part == None ? nullptr : this, part};
+}
+
+bool Widget::includes(const Widget* node) const noexcept
+{
+    for (; node; node = node->m_parent)
+    {
+        if (node == this)
+        {
+            return true;
+        }
+    }
+
+    return false;
 }
 } // namespace qotik

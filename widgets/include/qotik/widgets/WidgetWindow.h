@@ -48,8 +48,26 @@ protected:
     /** \brief Paints the damaged part of the tree. \param event Window damage. */
     void paintEvent(const PaintEvent& event) override final;
 
+    /** \brief Routes a press. \param event Window input. */
+    void mousePressEvent(const MouseEvent& event) override;
+    /** \brief Routes a release. \param event Window input. */
+    void mouseReleaseEvent(const MouseEvent& event) override;
+    /** \brief Routes motion. \param event Window input. */
+    void mouseMoveEvent(const MouseEvent& event) override;
+    /** \brief Routes scrolling. \param event Window input. */
+    void wheelEvent(const MouseEvent& event) override;
+    /** \brief Clears pointer feedback on leaving the host. */
+    void mouseLeaveEvent() override;
+
 private:
-    void   resizeEvent(const ResizeEvent& event) override final;
+    void resizeEvent(const ResizeEvent& event) override final;
+    friend class Widget;
+    using MouseHandler = void (Widget::*)(const WidgetMouseEvent&);
+    void    route(const MouseEvent& event, MouseHandler handler);
+    void    hover(HitResult hit);
+    void    forget(Widget& branch, bool notify);
+    Widget* m_hover = nullptr;
+
     Widget m_root;
 };
 

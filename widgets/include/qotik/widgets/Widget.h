@@ -158,6 +158,18 @@ public:
         return rect().contains(point) ? Body : None;
     }
 
+    /** \brief Returns true for the current pointer target. */
+    bool isHovered() const noexcept
+    {
+        return m_hovered != None;
+    }
+
+    /** \brief Returns the current pointer region, or None. */
+    PartId hoveredPart() const noexcept
+    {
+        return m_hovered;
+    }
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
@@ -173,6 +185,40 @@ protected:
     virtual void paintEvent(Painter& painter)
     {
         (void)painter;
+    }
+
+    /** \brief Handles a press. \param event Borrowed until return. */
+    virtual void mousePressEvent(const WidgetMouseEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles a release. \param event Borrowed until return. */
+    virtual void mouseReleaseEvent(const WidgetMouseEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles motion. \param event Borrowed until return. */
+    virtual void mouseMoveEvent(const WidgetMouseEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles scrolling. \param event Borrowed until return. */
+    virtual void wheelEvent(const WidgetMouseEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief The pointer entered this widget. */
+    virtual void enterEvent()
+    {
+    }
+
+    /** \brief The pointer left this widget. */
+    virtual void leaveEvent()
+    {
     }
 
 private:
@@ -191,6 +237,9 @@ private:
     void render(Painter& painter);
 
     HitResult pick(Point local);
+
+    PartId m_hovered = None;
+    bool   includes(const Widget* node) const noexcept;
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };

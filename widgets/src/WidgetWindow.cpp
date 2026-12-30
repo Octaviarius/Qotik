@@ -26,4 +26,82 @@ void WidgetWindow::paintEvent(const PaintEvent&)
     painter.clear(Color::White);
     m_root.render(painter);
 }
+
+void WidgetWindow::forget(Widget& branch, bool notify)
+{
+    if (branch.includes(m_hover))
+    {
+        if (notify)
+        {
+            hover({nullptr, Widget::None});
+        }
+        else
+        {
+            m_hover = nullptr;
+        }
+    }
+}
+
+void WidgetWindow::hover(HitResult hit)
+{
+    auto* old = m_hover;
+    if (old && old != hit.widget)
+    {
+        m_hover        = nullptr;
+        old->m_hovered = Widget::None;
+        old->setState(State::Hovered, false);
+        old->leaveEvent();
+    }
+
+    m_hover = hit.widget;
+    if (m_hover && m_hover->m_hovered != hit.part)
+    {
+        m_hover->m_hovered = hit.part;
+        if (old == m_hover)
+        {
+            m_hover->update();
+        }
+        else
+        {
+            m_hover->setState(State::Hovered, true);
+            m_hover->enterEvent();
+        }
+    }
+}
+
+void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
+{
+    const auto hit = widgetAt(event.position);
+    hover(hit);
+    auto* target = hit.widget;
+    if (target && m_hover == target)
+    {
+        (target->*handler)({target->mapFromWindow(event.position), event.button, event.wheelDelta, hit.part});
+    }
+}
+
+void WidgetWindow::mouseLeaveEvent()
+{
+    hover({nullptr, Widget::None});
+}
+
+void WidgetWindow::mouseMoveEvent(const MouseEvent& event)
+{
+    route(event, &Widget::mouseMoveEvent);
+}
+
+void WidgetWindow::mousePressEvent(const MouseEvent& event)
+{
+    route(event, &Widget::mousePressEvent);
+}
+
+void WidgetWindow::mouseReleaseEvent(const MouseEvent& event)
+{
+    route(event, &Widget::mouseReleaseEvent);
+}
+
+void WidgetWindow::wheelEvent(const MouseEvent& event)
+{
+    route(event, &Widget::wheelEvent);
+}
 } // namespace qotik

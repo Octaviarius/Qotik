@@ -26,4 +26,13 @@ struct HitResult
 };
 
 /** \} */
+
+/** \brief Mouse input translated into widget coordinates during dispatch. */
+struct WidgetMouseEvent
+{
+    Point       position;   /**< Local position. */
+    MouseButton button;     /**< Changed button, or None for motion and scrolling. */
+    int         wheelDelta; /**< Signed wheel units. */
+    PartId      part;       /**< Hit region, or zero outside a captured widget. */
+};
 } // namespace qotik
