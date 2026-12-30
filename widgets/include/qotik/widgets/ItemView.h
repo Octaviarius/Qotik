@@ -61,6 +61,18 @@ public:
         return model() ? model()->rowCount() : 0;
     }
 
+    /** \brief Returns the single selected cell, or an invalid index. */
+    ModelIndex currentIndex() const noexcept
+    {
+        return current;
+    }
+
+    /** \brief Selects and reveals a displayed cell. \param index Cell or root to clear.
+     * \return False for a foreign or hidden index. */
+    QOTIK_WIDGETS_EXPORT bool setCurrentIndex(ModelIndex index);
+    Signal<ModelIndex>        currentChanged; /**< Selection changed or cleared. */
+    Signal<ModelIndex>        activated;      /**< User pressed Enter on the selected cell. */
+
 protected:
     /** \brief Returns the number of displayed columns. */
     virtual int columnCount() const
@@ -95,7 +107,13 @@ protected:
         setFirstRow(first);
     }
 
+    /** \brief Selects the cell under the pointer. \param event Pointer input. */
+    QOTIK_WIDGETS_EXPORT void mousePressEvent(const WidgetMouseEvent& event) override;
+    /** \brief Navigates rows and columns. \param event Key input. */
+    QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
+
 private:
+    ModelIndex                 current;
     Rect                       bounds(int row, int column) const;
     int                        first     = 0;
     int                        remainder = 0;

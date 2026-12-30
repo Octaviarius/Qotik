@@ -32,6 +32,11 @@ void ItemView::setModel(std::shared_ptr<ItemModel> next)
 
 void ItemView::refresh(bool reset)
 {
+    if (reset)
+    {
+        setCurrentIndex({});
+    }
+
     setFirstRow(reset ? 0 : first);
     update();
 }
@@ -111,6 +116,112 @@ void ItemView::paintEvent(Painter& p)
 
 void ItemView::drawCell(Painter& p, Rect area, ModelIndex index) const
 {
-    style().drawText(p, area.adjusted(style().metrics.padding, 0, 0, 0), states(), model()->data(index));
+
+    auto flags = states();
+    flags.setFlag(State::Selected, current == index);
+    if (current == index)
+    {
+        p.fillRect(area, style().palette.accent.normal);
+        style().drawFocus(p, area, flags, Primitive::Panel);
+    }
+
+    style().drawText(p,
+                     area.adjusted(style().metrics.padding, 0, 0, 0),
+                     flags,
+                     model()->data(index),
+                     Alignment::Left,
+                     current == index ? TextRole::OnAccent : TextRole::Normal);
+}
+
+bool ItemView::setCurrentIndex(ModelIndex index)
+{
+    if (index != ModelIndex())
+    {
+        if (!index.isValid() || index.model != model() || index.column >= columnCount())
+        {
+            return false;
+        }
+
+        const int row = rowFor(index);
+        if (row < 0 || row >= rowCount() || cell(row, index.column) != index)
+        {
+            return false;
+        }
+
+        const int page = (std::max)(1, size().height() / rowHeight());
+        if (row < first)
+        {
+            setFirstRow(row);
+        }
+        else if (row - first >= page)
+        {
+            setFirstRow(row - page + 1);
+        }
+    }
+
+    if (current != index)
+    {
+        current = index;
+        update();
+        currentChanged(current);
+    }
+
+    return true;
+}
+
+void ItemView::mousePressEvent(const WidgetMouseEvent& event)
+{
+    if (event.button == MouseButton::Left)
+    {
+        setCurrentIndex(indexAt(event.position));
+    }
+}
+
+void ItemView::keyPressEvent(const KeyEvent& event)
+{
+    if (!rowCount() || !columnCount())
+    {
+        return;
+    }
+
+    int row    = current.isValid() ? rowFor(current) : 0;
+    int column = current.isValid() ? current.column : 0;
+    switch (event.key)
+    {
+        case KeyEvent::Up:
+            --row;
+            break;
+        case KeyEvent::Down:
+            if (current.isValid())
+            {
+                ++row;
+            }
+
+            break;
+        case KeyEvent::Left:
+            --column;
+            break;
+        case KeyEvent::Right:
+            ++column;
+            break;
+        case KeyEvent::Home:
+            row = 0;
+            break;
+        case KeyEvent::End:
+            row = rowCount() - 1;
+            break;
+        case KeyEvent::Enter:
+            if (current.isValid())
+            {
+                activated(current);
+            }
+
+            return;
+        default:
+            return;
+    }
+
+    setCurrentIndex(
+        cell((std::max)(0, (std::min)(row, rowCount() - 1)), (std::max)(0, (std::min)(column, columnCount() - 1))));
 }
 } // namespace qotik
