@@ -6,22 +6,22 @@
 
 namespace qotik
 {
-class QOTIK_EXPORT Thread
+class Thread
 {
 public:
-    Thread();
-    ~Thread();
+    QOTIK_EXPORT Thread();
+    QOTIK_EXPORT ~Thread();
     EventLoop& eventLoop()
     {
         return *m_loop;
     }
-    void start();
-    void stop()
+    QOTIK_EXPORT void start();
+    void              stop()
     {
         m_loop->stop();
     }
-    void join();
-    bool isRunning() const
+    QOTIK_EXPORT void join();
+    bool              isRunning() const
     {
         return m_loop->isRunning();
     }

@@ -4,6 +4,58 @@ Qotik is a small C++11 event core inspired by Qt signals and slots. It provides
 an event loop, timers and cross-thread calls using the standard library,
 without Qt or code generators.
 
+## Build and test
+
+The presets use CMake 3.21 or later, Ninja and a C++11 compiler. Run these
+commands from the repository root with the compiler on your path.
+
+```sh
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+cmake --build --preset check-format
+```
+
+The format check requires clang-format. Tests use the standard library and
+CTest. The package test installs into the build tree and builds the
+[standalone example](examples/TimerExample.cpp) against the installed package.
+
+## Install and consume
+
+```sh
+cmake --preset release
+cmake --build --preset release
+ctest --preset release
+cmake --install build/release --prefix ./install
+```
+
+Pass the absolute installation prefix to the consuming project through
+`CMAKE_PREFIX_PATH`. In its CMakeLists.txt, after creating the application target, use
+
+```cmake
+find_package(Qotik 0.1 CONFIG REQUIRED COMPONENTS Core)
+target_link_libraries(myapp PRIVATE Qotik::Core)
+```
+
+You can also use `add_subdirectory` and link the same target. Static builds are
+the default. For a shared build set `BUILD_SHARED_LIBS=ON` and use compatible
+compiler and C++ runtime versions in the application and library.
+
+## Measure executable size
+
+```sh
+cmake --preset size
+cmake --build --preset check-size
+```
+
+The target reports the size of an empty executable, an executable that delivers
+a timer signal through the queue, their difference and the library file size.
+With MinGW the static size examples also link the runtime statically. Other
+applications choose their own runtime linkage. The size check measures files
+on disk, excluding any separately shipped shared libraries. Set
+`QOTIK_SIZE_LIMIT` at configure time to enforce a maximum example size in bytes.
+The default of zero reports sizes without enforcing a limit.
+
 ## First event loop
 
 ```cpp
@@ -63,8 +115,7 @@ and update with `setFlag()`. A zero flag matches only an empty set.
 
 ## Core module
 
-Add Qotik to your CMake build with `add_subdirectory` and link your target
-with `target_link_libraries(myapp PRIVATE Qotik::Core)`. The default library is static.
+Use `ClassMacros.h` to disable specific special member functions.
 
 ```cpp
 #include <qotik/core/ClassMacros.h>

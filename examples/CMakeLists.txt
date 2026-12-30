@@ -1,0 +1,37 @@
+cmake_minimum_required(VERSION 3.14)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(QotikExample LANGUAGES CXX)
+    find_package(Qotik 0.1 CONFIG REQUIRED COMPONENTS Core)
+    enable_testing()
+    add_executable(TimerExample TimerExample.cpp)
+    target_link_libraries(TimerExample PRIVATE Qotik::Core)
+    set_target_properties(TimerExample PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    add_test(NAME TimerExample COMMAND TimerExample)
+    set_tests_properties(TimerExample PROPERTIES TIMEOUT 10)
+    return()
+endif()
+
+set(QOTIK_SIZE_LIMIT 0 CACHE STRING "Maximum TimerExample executable size in bytes (0 disables the limit)")
+add_executable(Baseline EXCLUDE_FROM_ALL Baseline.cpp)
+add_executable(TimerExample EXCLUDE_FROM_ALL TimerExample.cpp)
+target_link_libraries(TimerExample PRIVATE Qotik::Core)
+foreach(example IN ITEMS Baseline TimerExample)
+    set_target_properties(${example} PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    if(MINGW AND NOT BUILD_SHARED_LIBS)
+        target_link_options(${example} PRIVATE -static)
+    endif()
+    if(MINGW)
+        target_link_options(${example} PRIVATE "$<$<CONFIG:MinSizeRel>:-s>" "$<$<CONFIG:MinSizeRel>:-Wl,--gc-sections>")
+    endif()
+endforeach()
+
+add_custom_target(check-size
+    COMMAND "${CMAKE_COMMAND}"
+        "-Dbaseline=$<TARGET_FILE:Baseline>"
+        "-Dexample=$<TARGET_FILE:TimerExample>"
+        "-Dlibrary=$<TARGET_FILE:QotikCore>"
+        "-Dlimit=${QOTIK_SIZE_LIMIT}"
+        -P "${PROJECT_SOURCE_DIR}/cmake/CheckSize.cmake"
+    DEPENDS Baseline TimerExample
+    VERBATIM)

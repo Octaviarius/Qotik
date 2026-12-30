@@ -1,0 +1,10 @@
+/build/
+/out/
+/install/
+/CMakeUserPresets.json
+/CMakeCache.txt
+/CMakeFiles/
+/Testing/
+/compile_commands.json
+/.vs/
+/.cache/

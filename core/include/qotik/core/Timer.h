@@ -6,25 +6,25 @@
 
 namespace qotik
 {
-class QOTIK_EXPORT Timer
+class Timer
 {
     struct Data;
     std::shared_ptr<Data> m_data;
 
 public:
-    explicit Timer(EventLoop& loop);
-    ~Timer();
+    explicit QOTIK_EXPORT Timer(EventLoop& loop);
+    QOTIK_EXPORT ~Timer();
 
-    Signal<>& timeout;
-    bool      start(std::chrono::milliseconds interval, bool singleShot = false);
-    bool      start(int milliseconds, bool singleShot = false)
+    Signal<>&         timeout;
+    QOTIK_EXPORT bool start(std::chrono::milliseconds interval, bool singleShot = false);
+    bool              start(int milliseconds, bool singleShot = false)
     {
         return start(std::chrono::milliseconds(milliseconds), singleShot);
     }
-    void                      stop();
-    bool                      isActive() const;
-    bool                      isSingleShot() const;
-    std::chrono::milliseconds interval() const;
+    QOTIK_EXPORT void stop();
+    QOTIK_EXPORT bool isActive() const;
+    QOTIK_EXPORT bool isSingleShot() const;
+    QOTIK_EXPORT std::chrono::milliseconds interval() const;
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Timer)

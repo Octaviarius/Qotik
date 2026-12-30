@@ -11,7 +11,7 @@
 
 namespace qotik
 {
-class QOTIK_EXPORT EventLoop
+class EventLoop
 {
     struct State;
     using Clock = std::chrono::steady_clock;
@@ -20,14 +20,14 @@ public:
     using Task = std::function<void()>;
 
     // A non-owning endpoint can outlive the loop that created it.
-    class QOTIK_EXPORT Handle
+    class Handle
     {
     public:
-        bool post(Task task) const;
-        bool invokeBlocking(Task task) const;
-        bool isCurrentThread() const;
-        bool isRunning() const;
-        bool isStopped() const;
+        QOTIK_EXPORT bool post(Task task) const;
+        QOTIK_EXPORT bool invokeBlocking(Task task) const;
+        QOTIK_EXPORT bool isCurrentThread() const;
+        QOTIK_EXPORT bool isRunning() const;
+        QOTIK_EXPORT bool isStopped() const;
 
     private:
         friend class EventLoop;
@@ -41,8 +41,8 @@ public:
         std::weak_ptr<State> m_state;
     };
 
-    EventLoop();
-    ~EventLoop();
+    QOTIK_EXPORT EventLoop();
+    QOTIK_EXPORT ~EventLoop();
     Handle handle() const
     {
         return Handle(m_state);
@@ -59,9 +59,9 @@ public:
     {
         return handle().isCurrentThread();
     }
-    bool hasPendingEvents() const;
-    int  run();
-    void stop(int exitCode = 0);
+    QOTIK_EXPORT bool hasPendingEvents() const;
+    QOTIK_EXPORT int  run();
+    QOTIK_EXPORT void stop(int exitCode = 0);
 
 private:
     QOTIK_DISABLE_COPY_MOVE(EventLoop)

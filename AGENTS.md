@@ -54,6 +54,9 @@ Use the commit subject format `what: action description`.
 ## Branches
 
 Work on `dev` by default. Keep `main` and `dev` as permanent branches.
+Close each temporary branch automatically once its implementation and checks
+are complete, unless the user asks to keep it open. For sequential tasks,
+close the current branch before opening the next one from the same parent.
 The following commands apply to temporary branches, including nested branches.
 
 ### Open a branch

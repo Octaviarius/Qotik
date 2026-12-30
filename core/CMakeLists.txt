@@ -1,11 +1,26 @@
 find_package(Threads REQUIRED)
-add_library(QotikCore STATIC src/EventLoop.cpp src/Thread.cpp src/Timer.cpp)
+add_library(QotikCore src/EventLoop.cpp src/Thread.cpp src/Timer.cpp)
 add_library(Qotik::Core ALIAS QotikCore)
 
-target_include_directories(QotikCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(QotikCore PUBLIC
+    "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_compile_features(QotikCore PUBLIC cxx_std_11)
 target_link_libraries(QotikCore PUBLIC Threads::Threads)
 set_target_properties(QotikCore PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+
+set_target_properties(QotikCore PROPERTIES EXPORT_NAME Core)
+if(BUILD_SHARED_LIBS)
+    target_compile_definitions(QotikCore PUBLIC QOTIK_SHARED PRIVATE QOTIK_BUILD_CORE)
+endif()
+
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    install(TARGETS QotikCore EXPORT QotikTargets
+        ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(DIRECTORY include/ DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     foreach(name IN ITEMS ClassMacros Foundations Signal Delivery Timer)
