@@ -14,7 +14,7 @@ The core uses C++11 and the standard library. All C++ types live in the
 definitions in public headers. Applications can ship without a separate Qotik
 DLL and choose how to link the C++ runtime.
 
-The initial scope excludes GUI components, reflection, network protocols and
+The core excludes GUI components, reflection, network protocols and
 device drivers. Socket and serial port readiness depend on platform APIs.
 Adapters can use those APIs and post tasks to an event loop.
 
@@ -106,6 +106,26 @@ Destroy the application on the same thread. Destruction stops the loop
 and runs the same cleanup even when `exec()` was skipped. With modules
 registered, shutdown operates on shared resources, so only one application
 can be active. A later application starts the modules again.
+
+## Widget design
+
+The planned `Qotik::Widgets` library will share one native `Window` and one
+Core event loop across a widget tree. Simple controls keep MVC responsibilities
+in the widget without requiring separate model and controller classes.
+
+| Responsibility | How a control handles it |
+|---|---|
+| Model | Store values such as `text` and `checked` in `Property<T>`. Connect external data through signals and slots. |
+| View | Request a repaint when visible state changes. Delegate drawing to `Style` using the current `Painter&`. |
+| Controller | Handle input in widget event handlers, update properties and emit signals such as `clicked`. |
+
+`Label` derives directly from `Widget` and exposes text and alignment.
+`Button` and `CheckBox` share mouse and keyboard activation through
+`AbstractButton`. A `CheckBox` also tracks its checked state. For a shaped
+control, drawing and hit testing use the same style-defined contour.
+
+Reserve separate model interfaces for structured data in list, table and
+tree views.
 
 ## Signal delivery
 

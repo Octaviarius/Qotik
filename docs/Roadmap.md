@@ -4,8 +4,9 @@
 
 The first release target is a Windows window that accepts input and draws
 text and custom shapes. **M4 completes the minimum API for starting
-Qotik::Widgets.** Widget trees, MVC, styles, layouts and controls belong
-in that separate library.
+Qotik::Widgets.** The planned library covers widget trees, styles, layouts
+and controls. See the [widget design](Architecture.md#widget-design) for
+how simple controls share the same MVC approach.
 
 Follow the tables in order. A check mark identifies a completed feature. P0 covers
 the Windows minimum, P1 extends drawing and adds Linux support, and P2
