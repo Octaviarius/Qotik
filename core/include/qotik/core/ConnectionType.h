@@ -3,8 +3,7 @@
  * \brief Delivery policies for signal connections.
  */
 
-#ifndef QOTIK_CORE_CONNECTION_TYPE_H
-#define QOTIK_CORE_CONNECTION_TYPE_H
+#pragma once
 
 namespace qotik
 {
@@ -63,5 +62,3 @@ enum class ConnectionType
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_CONNECTION_TYPE_H

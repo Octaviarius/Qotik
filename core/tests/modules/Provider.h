@@ -1,5 +1,4 @@
-#ifndef QOTIK_TESTS_MODULES_PROVIDER_H
-#define QOTIK_TESTS_MODULES_PROVIDER_H
+#pragma once
 
 #include <qotik/core/Module.h>
 
@@ -14,5 +13,3 @@
 #endif
 
 QOTIK_DECLARE_MODULE(Provider, QOTIK_PROVIDER_EXPORT)
-
-#endif // QOTIK_TESTS_MODULES_PROVIDER_H

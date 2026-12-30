@@ -3,8 +3,7 @@
  * \brief Compile-time version comparisons.
  */
 
-#ifndef QOTIK_CORE_VERSION_H
-#define QOTIK_CORE_VERSION_H
+#pragma once
 
 /** \addtogroup environment */
 /** \{ */
@@ -62,5 +61,3 @@
     "." QOTIK_INTERNAL_STRINGIFY(QOTIK_VERSION_MINOR) "." QOTIK_INTERNAL_STRINGIFY(QOTIK_VERSION_PATCH)
 
 /** \} */
-
-#endif // QOTIK_CORE_VERSION_H

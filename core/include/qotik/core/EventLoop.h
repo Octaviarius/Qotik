@@ -3,8 +3,7 @@
  * \brief Task queues and cross-thread calls.
  */
 
-#ifndef QOTIK_CORE_EVENT_LOOP_H
-#define QOTIK_CORE_EVENT_LOOP_H
+#pragma once
 
 #include <chrono>
 #include <functional>
@@ -259,5 +258,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_EVENT_LOOP_H

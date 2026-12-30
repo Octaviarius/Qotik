@@ -3,8 +3,7 @@
  * \brief Explicit subscription lifetime control.
  */
 
-#ifndef QOTIK_CORE_CONNECTION_H
-#define QOTIK_CORE_CONNECTION_H
+#pragma once
 
 #include <atomic>
 #include <functional>
@@ -105,5 +104,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_CONNECTION_H

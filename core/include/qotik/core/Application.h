@@ -3,8 +3,7 @@
  * \brief Main event loop and application exit status.
  */
 
-#ifndef QOTIK_CORE_APPLICATION_H
-#define QOTIK_CORE_APPLICATION_H
+#pragma once
 
 #include <memory>
 #include <qotik/core/EventLoop.h>
@@ -100,5 +99,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_APPLICATION_H

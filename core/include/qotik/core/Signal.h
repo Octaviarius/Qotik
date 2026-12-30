@@ -3,8 +3,7 @@
  * \brief Typed signals with direct and queued delivery.
  */
 
-#ifndef QOTIK_CORE_SIGNAL_H
-#define QOTIK_CORE_SIGNAL_H
+#pragma once
 
 #include <algorithm>
 #include <cstddef>
@@ -587,5 +586,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_SIGNAL_H

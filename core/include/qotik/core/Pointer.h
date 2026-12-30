@@ -3,8 +3,7 @@
  * \brief Weak references to shared Qotik objects.
  */
 
-#ifndef QOTIK_CORE_POINTER_H
-#define QOTIK_CORE_POINTER_H
+#pragma once
 
 #include <memory>
 #include <qotik/core/Object.h>
@@ -75,5 +74,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_POINTER_H

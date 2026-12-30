@@ -3,8 +3,7 @@
  * \brief Temporary value changes.
  */
 
-#ifndef QOTIK_CORE_SCOPED_VALUE_ROLLBACK_H
-#define QOTIK_CORE_SCOPED_VALUE_ROLLBACK_H
+#pragma once
 
 #include <qotik/core/ClassMacros.h>
 #include <utility>
@@ -67,5 +66,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_SCOPED_VALUE_ROLLBACK_H

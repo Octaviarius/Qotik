@@ -3,8 +3,7 @@
  * \brief Scoped suppression of signal emissions.
  */
 
-#ifndef QOTIK_CORE_SIGNAL_BLOCKER_H
-#define QOTIK_CORE_SIGNAL_BLOCKER_H
+#pragma once
 
 #include <qotik/core/Signal.h>
 
@@ -69,5 +68,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_SIGNAL_BLOCKER_H

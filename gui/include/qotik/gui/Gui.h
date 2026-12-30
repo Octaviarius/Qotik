@@ -2,8 +2,7 @@
  * \file
  * \brief Registration and symbol visibility for the Gui module.
  */
-#ifndef QOTIK_GUI_GUI_H
-#define QOTIK_GUI_GUI_H
+#pragma once
 
 #include <qotik/core/Module.h>
 
@@ -39,4 +38,3 @@ QOTIK_GUI_EXPORT bool isGuiThread() noexcept;
 } // namespace qotik
 
 /** \} */
-#endif // QOTIK_GUI_GUI_H

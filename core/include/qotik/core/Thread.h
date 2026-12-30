@@ -3,8 +3,7 @@
  * \brief Worker thread ownership and shutdown.
  */
 
-#ifndef QOTIK_CORE_THREAD_H
-#define QOTIK_CORE_THREAD_H
+#pragma once
 
 #include <qotik/core/EventLoop.h>
 #include <thread>
@@ -116,5 +115,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_THREAD_H

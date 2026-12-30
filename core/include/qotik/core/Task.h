@@ -3,8 +3,7 @@
  * \brief C++20 coroutines that resume through Qotik event loops.
  */
 
-#ifndef QOTIK_CORE_TASK_H
-#define QOTIK_CORE_TASK_H
+#pragma once
 
 #include <qotik/core/Compiler.h>
 
@@ -958,5 +957,3 @@ auto timeout(Task<T> task, std::chrono::milliseconds delay)
 } // namespace qotik
 
 #endif // QOTIK_HAS_COROUTINES
-
-#endif // QOTIK_CORE_TASK_H

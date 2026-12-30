@@ -3,8 +3,7 @@
  * \brief One-shot and periodic timers.
  */
 
-#ifndef QOTIK_CORE_TIMER_H
-#define QOTIK_CORE_TIMER_H
+#pragma once
 
 #include <chrono>
 #include <qotik/core/Signal.h>
@@ -190,5 +189,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_TIMER_H

@@ -13,8 +13,7 @@
  * compatibility macros.
  */
 
-#ifndef QOTIK_CORE_PLATFORM_H
-#define QOTIK_CORE_PLATFORM_H
+#pragma once
 
 /** \addtogroup environment */
 /** \{ */
@@ -90,5 +89,3 @@
 #endif // QOTIK_DOXYGEN
 
 /** \} */
-
-#endif // QOTIK_CORE_PLATFORM_H

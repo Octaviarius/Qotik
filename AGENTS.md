@@ -45,6 +45,7 @@ Follow the [feature workflow](#features) and [commit rules](#commits) below.
 - Name functions for their effect. Use `interval()`, `setInterval()` and
   `intervalChanged` for a property and its notification. Use predicates such
   as `isActive()` and `hasPendingEvents()` for boolean queries.
+- Use `#pragma once` in every C++ header.
 - Use `UpperCamelCase` file stems for headers, sources, tests and documentation.
   Choose the shortest clear name using complete words. Avoid abbreviations,
   redundant qualifiers and module names already present in the path.

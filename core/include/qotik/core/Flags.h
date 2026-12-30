@@ -3,8 +3,7 @@
  * \brief Type-safe combinations of enum flags.
  */
 
-#ifndef QOTIK_CORE_FLAGS_H
-#define QOTIK_CORE_FLAGS_H
+#pragma once
 
 #include <type_traits>
 
@@ -193,5 +192,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_FLAGS_H

@@ -3,8 +3,7 @@
  * \brief Scope-bound subscription ownership.
  */
 
-#ifndef QOTIK_CORE_SCOPED_CONNECTION_H
-#define QOTIK_CORE_SCOPED_CONNECTION_H
+#pragma once
 
 #include <qotik/core/ClassMacros.h>
 #include <qotik/core/Connection.h>
@@ -104,5 +103,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_SCOPED_CONNECTION_H

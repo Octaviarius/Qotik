@@ -3,8 +3,7 @@
  * \brief Fixed-size workers for queued computations.
  */
 
-#ifndef QOTIK_CORE_THREAD_POOL_H
-#define QOTIK_CORE_THREAD_POOL_H
+#pragma once
 
 #include <functional>
 #include <memory>
@@ -168,5 +167,3 @@ auto ThreadPool::run(Function function) -> Task<decltype(function())>
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_THREAD_POOL_H

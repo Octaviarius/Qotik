@@ -3,8 +3,7 @@
  * \brief Importing application modules through their public headers.
  */
 
-#ifndef QOTIK_CORE_MODULE_H
-#define QOTIK_CORE_MODULE_H
+#pragma once
 
 #include <qotik/core/Export.h>
 
@@ -116,5 +115,3 @@ namespace detail
         return registered;                                                                                             \
     }
 #endif
-
-#endif // QOTIK_CORE_MODULE_H

@@ -3,8 +3,7 @@
  * \brief Disabling construction and assignment operations.
  */
 
-#ifndef QOTIK_CORE_CLASSHELPERMACROS_H
-#define QOTIK_CORE_CLASSHELPERMACROS_H
+#pragma once
 
 /** \addtogroup values */
 /** \{ */
@@ -60,5 +59,3 @@
     QOTIK_DISABLE_MOVE(Class)
 
 /** \} */
-
-#endif // QOTIK_CORE_CLASSHELPERMACROS_H

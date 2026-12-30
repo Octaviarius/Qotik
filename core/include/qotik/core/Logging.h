@@ -3,8 +3,7 @@
  * \brief Stream diagnostics and message filtering.
  */
 
-#ifndef QOTIK_CORE_LOGGING_H
-#define QOTIK_CORE_LOGGING_H
+#pragma once
 
 #include <atomic>
 #include <qotik/core/Export.h>
@@ -256,5 +255,3 @@ inline Debug critical(const LoggingCategory& category = LoggingCategory())
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_LOGGING_H

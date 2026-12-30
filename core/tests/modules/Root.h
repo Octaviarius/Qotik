@@ -1,5 +1,4 @@
-#ifndef QOTIK_TESTS_MODULES_ROOT_H
-#define QOTIK_TESTS_MODULES_ROOT_H
+#pragma once
 
 #include "Provider.h"
 
@@ -9,5 +8,3 @@ namespace test
 {
 extern int stage;
 } // namespace test
-
-#endif // QOTIK_TESTS_MODULES_ROOT_H

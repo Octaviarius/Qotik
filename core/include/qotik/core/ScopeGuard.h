@@ -3,8 +3,7 @@
  * \brief Scope exit actions.
  */
 
-#ifndef QOTIK_CORE_SCOPE_GUARD_H
-#define QOTIK_CORE_SCOPE_GUARD_H
+#pragma once
 
 #include <functional>
 #include <qotik/core/ClassMacros.h>
@@ -65,5 +64,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_SCOPE_GUARD_H

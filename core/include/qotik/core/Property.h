@@ -3,8 +3,7 @@
  * \brief Observable values with change notifications.
  */
 
-#ifndef QOTIK_CORE_PROPERTY_H
-#define QOTIK_CORE_PROPERTY_H
+#pragma once
 
 #include <qotik/core/Signal.h>
 #include <utility>
@@ -108,5 +107,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_PROPERTY_H

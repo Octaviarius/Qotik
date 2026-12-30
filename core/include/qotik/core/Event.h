@@ -3,8 +3,7 @@
  * \brief Base type for application-defined events.
  */
 
-#ifndef QOTIK_CORE_EVENT_H
-#define QOTIK_CORE_EVENT_H
+#pragma once
 
 namespace qotik
 {
@@ -51,5 +50,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_EVENT_H

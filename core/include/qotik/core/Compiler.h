@@ -12,8 +12,7 @@
  * \endcode
  */
 
-#ifndef QOTIK_CORE_COMPILER_H
-#define QOTIK_CORE_COMPILER_H
+#pragma once
 
 /** \addtogroup environment */
 /** \{ */
@@ -109,5 +108,3 @@
 #endif // QOTIK_DOXYGEN
 
 /** \} */
-
-#endif // QOTIK_CORE_COMPILER_H

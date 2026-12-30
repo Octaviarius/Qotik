@@ -3,8 +3,7 @@
  * \brief Monotonic timeout budgets.
  */
 
-#ifndef QOTIK_CORE_DEADLINE_TIMER_H
-#define QOTIK_CORE_DEADLINE_TIMER_H
+#pragma once
 
 #include <chrono>
 #include <limits>
@@ -81,5 +80,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_DEADLINE_TIMER_H

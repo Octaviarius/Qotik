@@ -52,15 +52,12 @@ types. This example assumes that Display.h imports the Display module.
 
 ```cpp
 // Panel.h
-#ifndef PANEL_H
-#define PANEL_H
+#pragma once
 
 #include "Display.h"
 #include <qotik/core/Module.h>
 
 QOTIK_DECLARE_MODULE(Panel)
-
-#endif
 ```
 
 Define the module at global scope in one translation unit. Its name must

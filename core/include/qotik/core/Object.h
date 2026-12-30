@@ -3,8 +3,7 @@
  * \brief Receivers bound to an event loop.
  */
 
-#ifndef QOTIK_CORE_OBJECT_H
-#define QOTIK_CORE_OBJECT_H
+#pragma once
 
 #include <atomic>
 #include <cstddef>
@@ -283,5 +282,3 @@ private:
 
 // Complete the notification type for users including Object.h alone.
 #include <qotik/core/Signal.h>
-
-#endif // QOTIK_CORE_OBJECT_H

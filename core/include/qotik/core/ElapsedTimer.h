@@ -3,8 +3,7 @@
  * \brief Monotonic interval measurement.
  */
 
-#ifndef QOTIK_CORE_ELAPSED_TIMER_H
-#define QOTIK_CORE_ELAPSED_TIMER_H
+#pragma once
 
 #include <chrono>
 
@@ -72,5 +71,3 @@ private:
 
 /** \} */
 } // namespace qotik
-
-#endif // QOTIK_CORE_ELAPSED_TIMER_H

@@ -3,8 +3,7 @@
  * \brief Symbol visibility for static and shared builds.
  */
 
-#ifndef QOTIK_CORE_EXPORT_H
-#define QOTIK_CORE_EXPORT_H
+#pragma once
 
 #include <qotik/core/Platform.h>
 
@@ -39,5 +38,3 @@
 #endif
 
 /** \} */
-
-#endif // QOTIK_CORE_EXPORT_H

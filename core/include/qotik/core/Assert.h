@@ -3,8 +3,7 @@
  * \brief Debug assertions for runtime invariants.
  */
 
-#ifndef QOTIK_CORE_ASSERT_H
-#define QOTIK_CORE_ASSERT_H
+#pragma once
 
 #include <cassert>
 
@@ -45,5 +44,3 @@
 #define QOTIK_ASSERT_X(condition, message) assert((condition) && (message))
 
 /** \} */
-
-#endif // QOTIK_CORE_ASSERT_H
