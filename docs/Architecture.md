@@ -140,9 +140,14 @@ that has not been taken.
 
 One thread runs each loop. An increasing ticket records the admission
 order of ready jobs. A min-heap of queue heads preserves FIFO order across
-receivers and a shared queue for ordinary posts. The loop retains one
-empty deque for reuse. Separate deques trade some memory per active
-receiver for fast transfers and amortized allocation of queue entries.
+receivers and a shared queue for ordinary posts.
+
+A fresh queue reserves one job. When the last block fills, the queue
+requests space for as many jobs as are still pending, up to 32. A burst
+therefore grows in blocks of 1, 1, 2, 4, 8, 16 and then 32 jobs. Appending
+a block leaves existing jobs in place. Dispatch advances a cursor in the
+first block and releases exhausted blocks. Each loop keeps one empty queue
+with its last block for reuse.
 
 A queued signal stores its weak connection separately from the callable
 that owns the arguments. Small captures can use inline function storage.

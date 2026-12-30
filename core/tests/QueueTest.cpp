@@ -168,6 +168,48 @@ void checkBacklog()
     }
 }
 
+// Posting from a slot leaves a partially consumed block for the next loop.
+void checkRefill()
+{
+    EventLoop   first;
+    EventLoop   second;
+    auto        receiver = std::make_shared<Object>(first);
+    Signal<int> signal;
+    int         next   = 0;
+    int         refill = 0;
+
+    signal.connect(
+        receiver,
+        [&](int value) {
+            check(value == next++);
+
+            if (refill)
+            {
+                signal(value + refill);
+            }
+        },
+        ConnectionType::Queued);
+
+    for (int depth : {1, 2, 3, 31, 32, 33, 65, 257, 1})
+    {
+        const int start = next;
+        refill          = depth;
+
+        for (int i = 0; i < depth; ++i)
+        {
+            signal(start + i);
+        }
+
+        check(first.processEvents() && next == start + depth);
+        check(receiver->moveToThread(second));
+        check(!first.hasPendingEvents());
+        refill = 0;
+        check(second.processEvents() && next == start + depth * 2);
+        check(!second.hasPendingEvents());
+        check(receiver->moveToThread(first));
+    }
+}
+
 void checkPayload()
 {
     EventLoop                       first;
@@ -213,6 +255,7 @@ void checkPayload()
 int main()
 {
     checkOrder();
+    checkRefill();
     checkPayload();
     checkBacklog();
 

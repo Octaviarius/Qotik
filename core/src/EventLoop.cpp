@@ -1,6 +1,7 @@
+#include <algorithm>
 #include <condition_variable>
 #include <cstdint>
-#include <deque>
+#include <list>
 #include <map>
 #include <mutex>
 #include <qotik/core/EventLoop.h>
@@ -162,18 +163,60 @@ struct EventLoop::State
     // jobs share a queue. Only the loop mutex protects positions and tickets.
     struct Batch
     {
-        std::deque<Job> jobs;
-        std::size_t     transferred = 0;
-        std::uint64_t   arrival     = 0;
+        // A sparse receiver starts with one slot. Grow in bounded blocks so
+        // a long queue never has to relocate jobs or retain its peak capacity.
+        using Block = std::vector<Job>;
+
+        std::list<Block> blocks;
+        std::size_t      offset      = 0;
+        std::size_t      count       = 0;
+        std::size_t      transferred = 0;
+        std::uint64_t    arrival     = 0;
+
+        void push(Job&& job)
+        {
+            if (blocks.empty() || blocks.back().size() == blocks.back().capacity())
+            {
+                Block block;
+                block.reserve(count ? std::min<std::size_t>(count, 32) : 1);
+                blocks.push_back(std::move(block));
+            }
+
+            blocks.back().push_back(std::move(job));
+            ++count;
+        }
+
+        Job take()
+        {
+            auto& block = blocks.front();
+            auto  job   = std::move(block[offset++]);
+            --count;
+
+            if (offset == block.size())
+            {
+                offset = 0;
+
+                if (count)
+                {
+                    blocks.pop_front();
+                }
+                else
+                {
+                    block.clear();
+                }
+            }
+
+            return job;
+        }
 
         std::uint64_t first() const
         {
-            return transferred ? arrival : jobs.front().ticket;
+            return transferred ? arrival : blocks.front()[offset].ticket;
         }
 
         const std::shared_ptr<Object::Route>& owner() const
         {
-            return jobs.front().route;
+            return blocks.front()[offset].route;
         }
     };
 
@@ -301,7 +344,7 @@ struct EventLoop::State
 
         if (slot)
         {
-            ready.groups[slot - 1]->jobs.push_back(std::move(job));
+            ready.groups[slot - 1]->push(std::move(job));
         }
         else
         {
@@ -312,7 +355,7 @@ struct EventLoop::State
 
             // A new ticket always sorts after every current head.
             ready.reserveOne();
-            spare->jobs.push_back(std::move(job));
+            spare->push(std::move(job));
             ready.append(std::move(spare));
         }
 
@@ -322,8 +365,7 @@ struct EventLoop::State
     Job pop()
     {
         auto& batch = *ready.groups.front();
-        auto  job   = std::move(batch.jobs.front());
-        batch.jobs.pop_front();
+        auto  job   = batch.take();
         --pendingCount;
 
         if (batch.transferred)
@@ -331,7 +373,7 @@ struct EventLoop::State
             --batch.transferred;
         }
 
-        if (batch.jobs.empty())
+        if (!batch.count)
         {
             ready.position(job.route) = 0;
             spare                     = ready.detach(0);
@@ -367,7 +409,7 @@ struct EventLoop::State
 
         // Treat all existing jobs as a single arrival. Later posts retain
         // their individual tickets and can interleave with other receivers.
-        batch->transferred   = batch->jobs.size();
+        batch->transferred   = batch->count;
         batch->arrival       = ++target.nextTicket;
         pendingCount        -= batch->transferred;
         target.pendingCount += batch->transferred;
@@ -407,11 +449,14 @@ struct EventLoop::State
 
         for (auto& batch : cancelled)
         {
-            for (auto& job : batch->jobs)
+            for (auto& block : batch->blocks)
             {
-                if (job.completion)
+                for (auto& job : block)
                 {
-                    job.completion->finish(false);
+                    if (job.completion)
+                    {
+                        job.completion->finish(false);
+                    }
                 }
             }
         }
