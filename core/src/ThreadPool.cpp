@@ -4,6 +4,7 @@
 #include <mutex>
 #include <qotik/core/ThreadPool.h>
 #include <stdexcept>
+#include <utility>
 
 namespace qotik
 {
@@ -158,7 +159,7 @@ void ThreadPool::waitForDone()
     {
         std::unique_lock<std::mutex> lock(state->mutex);
         state->idle.wait(lock, [&] { return state->queue.empty() && !state->active; });
-        error.swap(state->error);
+        std::swap(error, state->error);
     }
 
     if (error)
