@@ -29,7 +29,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 | Feature | Deliverable |
 |---|---|
 | GUI-001 ✓ | Provide an installable `Qotik::Gui` target with automatic module registration, startup, shutdown and symbol exports. |
-| GEOMETRY-002 | Implement `BasicPoint<T>`, `BasicSize<T>`, `BasicRect<T>` and `BasicMargins<T>` with integer and floating-point aliases, arithmetic and explicit narrowing conversions. |
+| GEOMETRY-002 ✓ | Implement `BasicPoint<T>`, `BasicSize<T>`, `BasicRect<T>` and `BasicMargins<T>` with integer and floating-point aliases, arithmetic and explicit narrowing conversions. |
 
 ### M2 · Interactive native window · P0
 
