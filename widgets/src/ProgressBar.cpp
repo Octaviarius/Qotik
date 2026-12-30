@@ -9,4 +9,11 @@ void ProgressBar::paintEvent(Painter& painter)
     fill.setWidth(static_cast<int>(std::round(fill.width() * fraction())));
     style().drawProgress(painter, fill, states());
 }
+
+ProgressBar::ProgressBar(Widget* parent)
+    : RangeWidget(parent)
+{
+}
+
+ProgressBar::~ProgressBar() = default;
 } // namespace qotik

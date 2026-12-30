@@ -45,4 +45,6 @@ void BoxLayout::arrange(const std::vector<Widget*>& items, Rect area) const
                            Rect(area.x(), area.y() + t.offset, area.width(), t.extent));
     }
 }
+
+BoxLayout::~BoxLayout() = default;
 } // namespace qotik

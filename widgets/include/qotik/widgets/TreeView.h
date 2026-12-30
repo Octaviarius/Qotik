@@ -19,7 +19,12 @@ namespace qotik
 class TreeView : public ItemView
 {
 public:
-    using ItemView::ItemView;
+    /** \brief Creates an empty control. \param parent Optional owner. */
+    QOTIK_WIDGETS_EXPORT explicit TreeView(Widget* parent = nullptr);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~TreeView() override;
+
     /** \brief Returns visible hierarchy row count including offscreen rows. */
     int rowCount() const override
     {

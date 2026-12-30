@@ -66,4 +66,6 @@ void ScrollArea::arrange()
     m_vertical.setRange(0, (std::max)(0, content.height() - h));
     reposition();
 }
+
+ScrollArea::~ScrollArea() = default;
 } // namespace qotik

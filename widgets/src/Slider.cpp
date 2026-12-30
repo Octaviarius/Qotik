@@ -133,4 +133,6 @@ void Slider::keyPressEvent(const KeyEvent& event)
             break;
     }
 }
+
+Slider::~Slider() = default;
 } // namespace qotik

@@ -12,4 +12,11 @@ void TableView::drawCell(Painter& painter, Rect area, ModelIndex index) const
         s.drawSeparator(painter, {area.right() - 1, area.top(), 1, area.height()}, states());
     }
 }
+
+TableView::TableView(Widget* parent)
+    : ItemView(parent)
+{
+}
+
+TableView::~TableView() = default;
 } // namespace qotik

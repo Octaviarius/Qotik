@@ -19,6 +19,10 @@ class ScrollArea : public Widget
 public:
     /** \brief Creates an empty area. \param parent Optional owner. */
     QOTIK_WIDGETS_EXPORT explicit ScrollArea(Widget* parent = nullptr);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~ScrollArea() override;
+
     /** \brief Returns the owned scrollable container. */
     Widget& content() noexcept
     {

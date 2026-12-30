@@ -16,7 +16,12 @@ namespace qotik
 class ProgressBar : public RangeWidget
 {
 public:
-    using RangeWidget::RangeWidget;
+    /** \brief Creates an empty control. \param parent Optional owner. */
+    QOTIK_WIDGETS_EXPORT explicit ProgressBar(Widget* parent = nullptr);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~ProgressBar() override;
+
     /** \brief Returns a preferred track size. */
     Size sizeHint() const override
     {

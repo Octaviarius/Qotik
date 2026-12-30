@@ -17,10 +17,10 @@ class ScrollBar : public Slider
 {
 public:
     /** \brief Creates a scroll bar. \param parent Owner. \param direction Axis. */
-    explicit ScrollBar(Widget* parent = nullptr, Orientation direction = Orientation::Vertical)
-        : Slider(parent, direction)
-    {
-    }
+    QOTIK_WIDGETS_EXPORT explicit ScrollBar(Widget* parent = nullptr, Orientation direction = Orientation::Vertical);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~ScrollBar() override;
 
     /** \brief Sets the visible page length in value units. \param page Nonnegative length. */
     void setPageSize(int page)

@@ -17,4 +17,6 @@ void Frame::paintEvent(Painter& painter)
         painter.strokePathInside(s.outline(Primitive::Panel, rect()), Pen(s.palette.border, s.metrics.borderWidth));
     }
 }
+
+Frame::~Frame() = default;
 } // namespace qotik

@@ -20,4 +20,11 @@ void ScrollBar::scroll(int delta)
     const long long next   = value() - amount / 120;
     setValue(static_cast<int>((std::min<long long>)(maximum(), (std::max<long long>)(minimum(), next))));
 }
+
+ScrollBar::ScrollBar(Widget* parent, Orientation direction)
+    : Slider(parent, direction)
+{
+}
+
+ScrollBar::~ScrollBar() = default;
 } // namespace qotik

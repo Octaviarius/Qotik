@@ -152,4 +152,11 @@ void TreeView::keyPressEvent(const KeyEvent& event)
         ItemView::keyPressEvent(event);
     }
 }
+
+TreeView::TreeView(Widget* parent)
+    : ItemView(parent)
+{
+}
+
+TreeView::~TreeView() = default;
 } // namespace qotik

@@ -46,4 +46,11 @@ void ListView::textInputEvent(const std::string& text)
         }
     }
 }
+
+ListView::ListView(Widget* parent)
+    : ItemView(parent)
+{
+}
+
+ListView::~ListView() = default;
 } // namespace qotik

@@ -16,7 +16,12 @@ namespace qotik
 class ListView : public ItemView
 {
 public:
-    using ItemView::ItemView;
+    /** \brief Creates an empty control. \param parent Optional owner. */
+    QOTIK_WIDGETS_EXPORT explicit ListView(Widget* parent = nullptr);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~ListView() override;
+
     /** \brief Shows the children of a row. \param parent Column zero or root.
      * \return False for a foreign index or column. */
     QOTIK_WIDGETS_EXPORT bool setRootIndex(ModelIndex parent);

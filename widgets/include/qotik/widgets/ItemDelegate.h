@@ -17,8 +17,11 @@ namespace qotik
 class ItemDelegate
 {
 public:
+    /** \brief Creates the standard text delegate. */
+    QOTIK_WIDGETS_EXPORT ItemDelegate();
+
     /** \brief Releases the delegate. */
-    virtual ~ItemDelegate() = default;
+    QOTIK_WIDGETS_EXPORT virtual ~ItemDelegate();
     /** \brief Paints one cell. Preserve the borrowed painter.
      * \param painter Local painter. \param area Cell bounds. \param style Inherited style.
      * \param flags Effective item state. \param index Valid model cell. */

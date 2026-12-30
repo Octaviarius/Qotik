@@ -20,6 +20,10 @@ class LineEdit : public Widget
 public:
     /** \brief Creates an empty editor. \param parent Optional owner. */
     QOTIK_WIDGETS_EXPORT explicit LineEdit(Widget* parent = nullptr);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~LineEdit() override;
+
     /** \brief Returns current UTF-8 text until the next edit. */
     const std::string& text() const noexcept
     {

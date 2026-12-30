@@ -205,4 +205,6 @@ void LineEdit::paintEvent(Painter& p)
 
     p.restore();
 }
+
+LineEdit::~LineEdit() = default;
 } // namespace qotik

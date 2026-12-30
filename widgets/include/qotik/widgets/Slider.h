@@ -25,6 +25,10 @@ public:
 
     /** \brief Creates a focusable slider. \param parent Owner. \param direction Movement axis. */
     QOTIK_WIDGETS_EXPORT explicit Slider(Widget* parent = nullptr, Orientation direction = Orientation::Horizontal);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~Slider() override;
+
     /** \brief Returns the movement axis. */
     Orientation orientation() const noexcept
     {

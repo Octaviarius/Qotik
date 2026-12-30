@@ -20,6 +20,10 @@ class Frame : public Widget
 public:
     /** \brief Creates a bordered panel. \param parent Optional owner. */
     QOTIK_WIDGETS_EXPORT explicit Frame(Widget* parent = nullptr);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~Frame() override;
+
     Property<bool> bordered {true}; /**< Whether to draw the outline. */
 protected:
     /** \brief Paints the panel and border. \param painter Local painter. */

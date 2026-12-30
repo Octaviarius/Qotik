@@ -23,6 +23,9 @@ public:
      * \param margins Outer padding. \throws std::invalid_argument For negative spacing or margins. */
     QOTIK_WIDGETS_EXPORT explicit BoxLayout(Orientation direction, int spacing = 0, Margins margins = {});
 
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~BoxLayout() override;
+
 protected:
     /** \brief Measures one line. \param items Visible children. \return Preferred inner size. */
     QOTIK_WIDGETS_EXPORT Size measure(const std::vector<Widget*>& items) const override;

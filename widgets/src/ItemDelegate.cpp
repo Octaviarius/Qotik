@@ -21,4 +21,8 @@ void ItemDelegate::paint(Painter& p, Rect area, const Style& s, States flags, Mo
         s.drawFocus(p, area, flags, Primitive::Panel);
     }
 }
+
+ItemDelegate::ItemDelegate() = default;
+
+ItemDelegate::~ItemDelegate() = default;
 } // namespace qotik

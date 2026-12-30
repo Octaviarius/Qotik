@@ -99,4 +99,6 @@ bool StringModel::setData(ModelIndex cell, const std::string& text)
 
     return true;
 }
+
+StringModel::~StringModel() = default;
 } // namespace qotik

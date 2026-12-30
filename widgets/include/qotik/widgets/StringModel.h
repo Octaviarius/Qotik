@@ -19,6 +19,10 @@ class StringModel : public ItemModel
 public:
     /** \brief Creates an empty model. \param columns Positive column count. */
     QOTIK_WIDGETS_EXPORT explicit StringModel(int columns = 1);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~StringModel() override;
+
     /** \brief Adds a row and signals insertion. \param values Initial cells, padded with empty strings.
      * \param parent Parent in column zero. \return First cell. \throws std::invalid_argument For invalid rows. */
     QOTIK_WIDGETS_EXPORT ModelIndex appendRow(std::vector<std::string> values, ModelIndex parent = {});

@@ -50,4 +50,6 @@ void GridLayout::arrange(const std::vector<Widget*>& items, Rect area) const
         place(*items[i], {area.x() + column.offset, area.y() + row.offset, column.extent, row.extent});
     }
 }
+
+GridLayout::~GridLayout() = default;
 } // namespace qotik

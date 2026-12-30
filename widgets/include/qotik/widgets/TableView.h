@@ -17,7 +17,12 @@ namespace qotik
 class TableView : public ItemView
 {
 public:
-    using ItemView::ItemView;
+    /** \brief Creates an empty control. \param parent Optional owner. */
+    QOTIK_WIDGETS_EXPORT explicit TableView(Widget* parent = nullptr);
+
+    /** \brief Releases this object's resources. */
+    QOTIK_WIDGETS_EXPORT ~TableView() override;
+
     /** \brief Returns all root columns. */
     int columnCount() const override
     {
