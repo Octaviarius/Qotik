@@ -127,6 +127,18 @@ public:
     /** \brief Returns the hosting window or null for a detached tree. */
     WidgetWindow* window() const noexcept;
 
+    /** \brief Requests a deferred repaint of all visible pixels of this subtree. */
+    void update() const
+    {
+        update(rect());
+    }
+
+    /** \brief Maps local damage into the host. Overlapping requests coalesce before painting.
+     * \param area Local rectangle to invalidate. Hidden and detached nodes do nothing.
+     * \throws std::system_error If the native window cannot be invalidated.
+     */
+    void update(Rect area) const;
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)

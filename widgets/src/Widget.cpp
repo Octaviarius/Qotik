@@ -3,6 +3,7 @@
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/WidgetWindow.h>
 #include <stdexcept>
+#include <system_error>
 
 namespace qotik
 {
@@ -18,6 +19,15 @@ Widget::Widget(Widget* parent)
 
 Widget::~Widget()
 {
+    try
+    {
+        update();
+    }
+    catch (const std::system_error&)
+    {
+        // Destruction must still detach the node if the native host is unavailable.
+    }
+
     detach();
     while (!m_children.empty())
     {
@@ -58,6 +68,7 @@ void Widget::setParent(Widget* parent)
         }
     }
 
+    update();
     if (parent)
     {
         parent->m_children.push_back(this);
@@ -65,6 +76,7 @@ void Widget::setParent(Widget* parent)
 
     detach();
     m_parent = parent;
+    update();
 }
 
 void Widget::setGeometry(Rect bounds)
@@ -84,8 +96,10 @@ void Widget::setGeometry(Rect bounds)
         return;
     }
 
+    update();
     const auto previous = size();
     m_bounds            = bounds;
+    update();
     if (previous != size())
     {
         resizeEvent({size()});
@@ -121,7 +135,13 @@ void Widget::setState(State flag, bool on)
         return;
     }
 
+    if (flag == State::Visible && !on)
+    {
+        update();
+    }
+
     m_states.setFlag(flag, on);
+    update();
 }
 
 WidgetWindow* Widget::window() const noexcept
@@ -155,5 +175,28 @@ void Widget::render(Painter& painter)
     }
 
     painter.restore();
+}
+
+void Widget::update(Rect area) const
+{
+    for (auto* p = this; p; p = p->m_parent)
+    {
+        if (!p->m_states.testFlag(State::Visible))
+        {
+            return;
+        }
+
+        area = area.intersected(p->rect());
+        if (area.isEmpty())
+        {
+            return;
+        }
+
+        area.translate(p->m_bounds.x(), p->m_bounds.y());
+        if (p->m_host)
+        {
+            p->m_host->update(area);
+        }
+    }
 }
 } // namespace qotik
