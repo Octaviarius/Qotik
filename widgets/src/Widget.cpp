@@ -428,4 +428,13 @@ void Widget::activateLayout()
         }
     }
 }
+
+void Widget::wheelEvent(const WidgetMouseEvent& event)
+{
+    if (m_parent)
+    {
+        const auto point = event.position + geometry().topLeft();
+        m_parent->wheelEvent({point, event.button, event.wheelDelta, m_parent->hitTest(point)});
+    }
+}
 } // namespace qotik

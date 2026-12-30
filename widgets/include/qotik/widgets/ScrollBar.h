@@ -1,0 +1,62 @@
+/**
+ * \file
+ * \brief Proportional scroll thumbs.
+ */
+#pragma once
+
+#include <qotik/widgets/Slider.h>
+#include <qotik/widgets/Widgets.h>
+
+namespace qotik
+{
+/** \addtogroup widgets */
+/** \{ */
+
+/** \brief A slider whose thumb reflects the visible fraction of the content. */
+class ScrollBar : public Slider
+{
+public:
+    /** \brief Creates a scroll bar. \param parent Owner. \param direction Axis. */
+    explicit ScrollBar(Widget* parent = nullptr, Orientation direction = Orientation::Vertical)
+        : Slider(parent, direction)
+    {
+    }
+
+    /** \brief Sets the visible page length in value units. \param page Nonnegative length. */
+    void setPageSize(int page)
+    {
+        m_page = (std::max)(0, page);
+        update();
+    }
+
+    /** \brief Returns visible units. */
+    int pageSize() const noexcept
+    {
+        return m_page;
+    }
+
+    /** \brief Scrolls by wheel units. \param delta Signed rotation, 120 per notch. */
+    QOTIK_WIDGETS_EXPORT void scroll(int delta);
+
+protected:
+    /** \brief Returns the proportional thumb size. */
+    QOTIK_WIDGETS_EXPORT int handleLength() const override;
+    /** \brief Returns the full scroll channel. */
+    Rect trackRect() const override
+    {
+        return rect();
+    }
+
+    /** \brief Scrolls by wheel. \param event Wheel input. */
+    void wheelEvent(const WidgetMouseEvent& event) override
+    {
+        scroll(event.wheelDelta);
+    }
+
+private:
+    int m_page      = 10;
+    int m_remainder = 0;
+};
+
+/** \} */
+} // namespace qotik

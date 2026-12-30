@@ -277,11 +277,8 @@ protected:
         (void)event;
     }
 
-    /** \brief Handles scrolling. \param event Borrowed until return. */
-    virtual void wheelEvent(const WidgetMouseEvent& event)
-    {
-        (void)event;
-    }
+    /** \brief Forwards unhandled scrolling to the parent. \param event Borrowed until return. */
+    QOTIK_WIDGETS_EXPORT virtual void wheelEvent(const WidgetMouseEvent& event);
 
     /** \brief The pointer entered this widget. */
     virtual void enterEvent()

@@ -1,4 +1,6 @@
 add_library(QotikWidgets
+    src/ScrollArea.cpp
+    src/ScrollBar.cpp
     src/Slider.cpp
     src/ProgressBar.cpp
     src/RangeWidget.cpp
@@ -45,6 +47,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            Scroll
             Slider
             ProgressBar
             Frame
