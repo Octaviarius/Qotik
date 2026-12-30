@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/GridLayout.cpp
     src/BoxLayout.cpp
     src/Layout.cpp
     src/BuiltInStyles.cpp
@@ -39,6 +40,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            GridLayout
             Spacer
             BoxLayout
             Layout

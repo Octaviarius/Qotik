@@ -157,7 +157,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | LAYOUT-057 вњ“ | Arrange widgets automatically. |
 | BOXLAYOUT-058 вњ“ | Share horizontal and vertical box layout logic. |
 | SPACER-059 вњ“ | Support stretch and spacing. |
-| GRIDLAYOUT-060 | Arrange widgets in a grid. |
+| GRIDLAYOUT-060 вњ“ | Arrange widgets in a grid. |
 
 ### M7 · More controls · P1
 
