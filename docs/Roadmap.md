@@ -135,7 +135,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | STYLE-047 ✓ | Inherit application and subtree styles. |
 | METRICS-048 ✓ | Define spacing and size hints. |
 | OUTLINE-049 ✓ | Share primitive outlines between painting and hit testing. |
-| PRIMITIVES-050 | Draw panels, buttons, fields, text, indicators, tracks, handles, progress, arrows, focus and separators. |
+| PRIMITIVES-050 ✓ | Draw panels, buttons, fields, text, indicators, tracks, handles, progress, arrows, focus and separators. |
 
 ### M5 · Controls · P0
 

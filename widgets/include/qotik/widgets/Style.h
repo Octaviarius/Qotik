@@ -8,6 +8,7 @@
 #include <qotik/gui/PainterPath.h>
 #include <qotik/widgets/Metrics.h>
 #include <qotik/widgets/Palette.h>
+#include <qotik/widgets/State.h>
 #include <qotik/widgets/Widgets.h>
 
 namespace qotik
@@ -27,8 +28,35 @@ enum class Primitive
     Progress   /**< Filled range. */
 };
 
+class Painter;
+
+/** \brief Shape of a toggle mark. */
+enum class IndicatorType
+{
+    Check, /**< Check mark. */
+    Radio  /**< Round mark. */
+};
+
+/** \brief Direction of a navigation arrow. */
+enum class Direction
+{
+    Left,  /**< Left. */
+    Right, /**< Right. */
+    Up,    /**< Up. */
+    Down   /**< Down. */
+};
+
+/** \brief Selects text contrast. */
+enum class TextRole
+{
+    Normal,  /**< On a panel or field. */
+    OnAccent /**< On a filled action. */
+};
+
 /** \brief Shared GUI-thread settings. Configure before installation.
  * The application owns installed styles. Reinstall after an in-place change.
+ * Draw methods borrow a local painter on the GUI thread. Preserve its state
+ * when overriding a primitive. Geometry and text errors propagate from Gui.
  */
 class QOTIK_WIDGETS_EXPORT Style
 {
@@ -46,6 +74,70 @@ public:
      * \param element Shape role. \param bounds Local bounds. \param point Local position.
      */
     bool contains(Primitive element, Rect bounds, Point point) const;
+
+    /** \brief Fills a container.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     */
+    virtual void drawPanel(Painter& p, Rect r, States states) const;
+
+    /** \brief Fills an action surface.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     */
+    virtual void drawButton(Painter& p, Rect r, States states) const;
+
+    /** \brief Fills the full channel.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     */
+    virtual void drawTrack(Painter& p, Rect r, States states) const;
+
+    /** \brief Draws a draggable thumb.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     */
+    virtual void drawHandle(Painter& p, Rect r, States states) const;
+
+    /** \brief Fills the completed part of a range.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     */
+    virtual void drawProgress(Painter& p, Rect r, States states) const;
+
+    /** \brief Draws a field with a state-dependent border.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     */
+    virtual void drawField(Painter& p, Rect r, States states) const;
+
+    /** \brief Draws one line of aligned UTF-8 text.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     * \param text UTF-8 text. \param alignment Horizontal alignment. \param role Contrast role.
+     */
+    virtual void drawText(Painter&           p,
+                          Rect               r,
+                          States             states,
+                          const std::string& text,
+                          Alignment          alignment = Alignment::Left,
+                          TextRole           role      = TextRole::Normal) const;
+
+    /** \brief Draws a ring following the specified element when focused.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     * \param element Shape to follow.
+     */
+    virtual void drawFocus(Painter& p, Rect r, States states, Primitive element = Primitive::Panel) const;
+
+    /** \brief Draws a line along the longer axis.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     */
+    virtual void drawSeparator(Painter& p, Rect r, States states) const;
+
+    /** \brief Draws a toggle box or radio mark.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     * \param type Mark shape.
+     */
+    virtual void drawIndicator(Painter& p, Rect r, States states, IndicatorType type = IndicatorType::Check) const;
+
+    /** \brief Draws a directional chevron.
+     * \param p Borrowed painter. \param r Local pixel bounds. \param states Effective flags.
+     * \param direction Direction to point.
+     */
+    virtual void drawArrow(Painter& p, Rect r, States states, Direction direction) const;
 
     Metrics metrics; /**< Geometry shared by controls and primitives. */
 
