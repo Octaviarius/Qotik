@@ -56,8 +56,11 @@ Closing the last visible window exits the event loop.
 
 Run `build/debug/examples/GuiExample.exe` after the debug build. Click the
 shape or press Space to cycle through three contours. The
-[example](examples/GuiExample.cpp) uses the same `PainterPath` for drawing
-and hit testing, with Direct2D for geometry and DirectWrite for UTF-8 text.
+[example](examples/GuiExample.cpp) passes the window to `draw(PaintTarget)`
+and uses the same `PainterPath` for drawing and hit testing. `PaintTarget`
+borrows the destination and tracks its current size. Pass it by value to
+start a drawing session. Pass `Painter&` to helpers that share the active
+session, clip and translation.
 
 Geometry, colors, pens and brushes are portable. Native windows, painting
 and font metrics currently require Windows. Set `QOTIK_BUILD_GUI=OFF`

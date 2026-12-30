@@ -50,9 +50,9 @@ private:
         m_path.closeSubpath();
     }
 
-    PointF origin() const
+    static PointF origin(Rect bounds)
     {
-        return RectF(rect()).center() - PointF(116, 34);
+        return RectF(bounds).center() - PointF(116, 34);
     }
 
     void advance()
@@ -64,7 +64,7 @@ private:
 
     void mousePressEvent(const MouseEvent& event) override
     {
-        if (event.button == MouseButton::Left && m_path.contains(PointF(event.position) - origin()))
+        if (event.button == MouseButton::Left && m_path.contains(PointF(event.position) - origin(rect())))
         {
             m_pressed = true;
             update();
@@ -76,7 +76,7 @@ private:
         if (event.button == MouseButton::Left && m_pressed)
         {
             m_pressed = false;
-            if (m_path.contains(PointF(event.position) - origin()))
+            if (m_path.contains(PointF(event.position) - origin(rect())))
             {
                 advance();
             }
@@ -97,12 +97,18 @@ private:
 
     void paintEvent(const PaintEvent&) override
     {
+        draw(*this);
+        painted = true;
+    }
+
+    void draw(PaintTarget target) const
+    {
         const Color ink     = Color::fromRgb(0x152642);
         const Color accent  = Color::fromRgb(0x3054d8);
         const char* names[] = {"Slanted", "Rounded", "Curved"};
-        Painter     painter(*this);
+        Painter     painter(target);
         painter.clear(Color::fromRgb(0xf5f7fc));
-        const PointF offset = origin();
+        const PointF offset = origin(target.rect());
         painter.translate(offset.x(), offset.y());
 
         Font title("Segoe UI", 30);
@@ -131,7 +137,6 @@ private:
         painter.setPen(ink);
         const float h = FontMetrics(caption).height();
         painter.drawText({-40, 126, 312, h + 4}, Alignment::Center, "Click the shape or press Space");
-        painted = true;
     }
 
     PainterPath m_path;

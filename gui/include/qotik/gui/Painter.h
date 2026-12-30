@@ -1,6 +1,6 @@
 /**
  * \file
- * \brief Scoped drawing on a window.
+ * \brief Scoped drawing on a paint target.
  */
 #pragma once
 
@@ -8,40 +8,43 @@
 #include <qotik/gui/Brush.h>
 #include <qotik/gui/Font.h>
 #include <qotik/gui/Gui.h>
+#include <qotik/gui/PaintTarget.h>
 #include <qotik/gui/Pen.h>
 #include <qotik/gui/Rect.h>
 #include <vector>
+
 namespace qotik
 {
 /** \addtogroup gui */
 /** \{ */
 
-class Window;
 class PainterPath;
-namespace detail
-{
-    struct Surface;
-} // namespace detail
 
 /**
- * \brief Draws in client pixels within a Window::paintEvent() callback.
+ * \brief Draws on a borrowed PaintTarget in pixel coordinates.
  *
- * Create one local painter inside the callback and destroy it before returning.
- * The window owns the target. Each painter starts with a black pen, no fill,
- * zero translation and a clip limited to the damaged area. The default
- * antialiasing and alpha blending are supplied by the platform.
+ * Use one painter at a time per surface on the GUI thread. For a Window,
+ * create the painter inside Window::paintEvent() and destroy it before returning.
+ * Each painter starts with a black pen, no fill, zero translation and a clip
+ * limited to the damaged area. The platform supplies antialiasing and blending.
  */
 class Painter
 {
 public:
-    /** \brief Starts drawing. \param window Window currently repainting on the GUI thread.
+    /** \brief Starts drawing. \param target Borrowed destination. Its owner must outlive the painter.
      * \throws std::logic_error Outside painting or when a painter is active.
      * \throws std::system_error If native resources cannot be created.
      */
-    QOTIK_GUI_EXPORT explicit Painter(Window& window);
+    QOTIK_GUI_EXPORT explicit Painter(PaintTarget target);
 
     /** \brief Presents the drawing and discards any saved states. */
     QOTIK_GUI_EXPORT ~Painter() noexcept;
+
+    /** \brief Returns a borrowed view of the current destination. */
+    PaintTarget target() const noexcept
+    {
+        return PaintTarget(d);
+    }
 
     /** \brief Clears the current clip. \param color Replacement color. */
     QOTIK_GUI_EXPORT void clear(Color color);

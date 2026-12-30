@@ -5,7 +5,7 @@
 
 namespace qotik
 {
-struct Window::Private
+struct Window::Private final : detail::Surface
 {
     explicit Private(Window& window)
         : owner(window)
@@ -14,9 +14,15 @@ struct Window::Private
 
     static LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM key, LPARAM data) noexcept;
     LRESULT                 dispatch(UINT message, WPARAM key, LPARAM data);
-    detail::Surface         surface;
-    Window&                 owner;
-    bool                    painting = false;
-    HWND                    handle   = nullptr;
+
+    Size               size() const override;
+    ID2D1RenderTarget* prepare() override;
+    void               checkFrame();
+    void               releaseTarget() noexcept;
+
+    detail::ComPtr<ID2D1HwndRenderTarget> windowTarget;
+    Window&                               owner;
+    bool                                  painting = false;
+    HWND                                  handle   = nullptr;
 };
 } // namespace qotik

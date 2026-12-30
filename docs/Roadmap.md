@@ -55,6 +55,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 |---|---|
 | PATH-011 ✓ | Build, fill and stroke arbitrary `PainterPath` contours with arcs and Bézier curves. Test whether a point lies inside a path. |
 | FONT-012 ✓ | Select system fonts, measure text with `FontMetrics` and draw aligned UTF-8 text through DirectWrite. |
+| TARGET-031 ✓ | Let `Painter` draw through a borrowed `PaintTarget` adapter, starting with `Window`. |
 
 ### M5 · Extended drawing · P1
 
@@ -65,7 +66,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 | GRADIENT-015 | Fill shapes with linear and radial gradients. |
 | DPI-016 | Scale windows and drawing when the display or monitor DPI changes. |
 | CURSOR-017 | Select and apply system cursors. |
-| OFFSCREEN-018 | Paint into an `Image` without creating a visible window. |
+| OFFSCREEN-018 | Adapt `Image` to `PaintTarget` for painting without a visible window. |
 
 ### M6 · Linux with X11 · P1
 

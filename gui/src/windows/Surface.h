@@ -45,20 +45,23 @@ namespace detail
 
     struct Surface
     {
-        void        prepare(HWND window, Size size);
+        virtual Size               size() const = 0;
+        virtual ID2D1RenderTarget* prepare()    = 0;
+
         void        apply();
         ID2D1Brush* ink(Color color);
-        void        checkFrame(HWND window);
+        void        drawGeometry(ID2D1Geometry* geometry);
 
-        void drawGeometry(ID2D1Geometry* geometry);
+        // Borrowed from the owner while a painter is active.
+        ID2D1RenderTarget*           target = nullptr;
+        ComPtr<ID2D1SolidColorBrush> solid;
+        DrawingState                 state;
+        std::vector<DrawingState>    stack;
+        Rect                         damage;
+        HRESULT                      result = S_OK;
 
-        ComPtr<ID2D1HwndRenderTarget> target;
-        ComPtr<ID2D1SolidColorBrush>  solid;
-        DrawingState                  state;
-        std::vector<DrawingState>     stack;
-        Rect                          damage;
-        HRESULT                       result = S_OK;
-        bool                          active = false;
+    protected:
+        ~Surface() = default;
     };
 } // namespace detail
 } // namespace qotik

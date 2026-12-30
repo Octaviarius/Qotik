@@ -11,6 +11,7 @@ if(WIN32)
         src/windows/Font.cpp
         src/windows/Painter.cpp
         src/windows/PainterPath.cpp
+        src/windows/PaintTarget.cpp
         src/windows/Window.cpp)
     target_link_libraries(QotikGui PRIVATE user32 d2d1 dwrite)
     target_compile_definitions(QotikGui PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
@@ -32,7 +33,7 @@ endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set(portableTests Paint Color Geometry Module)
-    set(windowsTests Font Path Painter Repaint Events Window Dispatcher)
+    set(windowsTests PaintTarget Font Path Painter Repaint Events Window Dispatcher)
     if(WIN32)
         list(APPEND portableTests ${windowsTests})
     endif()

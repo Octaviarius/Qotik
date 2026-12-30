@@ -9,6 +9,7 @@
 #include <qotik/gui/Gui.h>
 #include <qotik/gui/WindowEvents.h>
 #include <string>
+
 namespace qotik
 {
 /** \addtogroup gui */
@@ -140,7 +141,7 @@ protected:
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Window)
-    friend class Painter;
+    friend class PaintTarget;
     struct Private;
     std::unique_ptr<Private> d;
 };

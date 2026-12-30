@@ -1,4 +1,4 @@
-#include "WindowState.h"
+#include "Surface.h"
 
 #include <algorithm>
 #include <qotik/gui/PainterPath.h>
@@ -34,48 +34,6 @@ namespace detail
         drawingFactory.Reset();
     }
 
-    void Surface::prepare(HWND window, Size size)
-    {
-        const auto pixels = D2D1::SizeU(size.width(), size.height());
-        if (target)
-        {
-            const auto old = target->GetPixelSize();
-            if (old.width != pixels.width || old.height != pixels.height)
-            {
-                const HRESULT resized = target->Resize(pixels);
-                if (resized == D2DERR_RECREATE_TARGET)
-                {
-                    solid.Reset();
-                    target.Reset();
-                }
-                else
-                {
-                    checkResult(resized, "Resize");
-                }
-            }
-        }
-
-        if (!target)
-        {
-            auto props = D2D1::RenderTargetProperties();
-            props.dpiX = props.dpiY = 96;
-            const auto flags        = D2D1_PRESENT_OPTIONS_RETAIN_CONTENTS | D2D1_PRESENT_OPTIONS_IMMEDIATELY;
-            const auto windowProps  = D2D1::HwndRenderTargetProperties(window, pixels, flags);
-            checkResult(factory()->CreateHwndRenderTarget(props, windowProps, target.GetAddressOf()),
-                        "CreateHwndRenderTarget");
-            if (damage != Rect(Point(), size))
-            {
-                InvalidateRect(window, nullptr, FALSE);
-            }
-        }
-
-        if (!solid)
-        {
-            checkResult(target->CreateSolidColorBrush(nativeColor(Color::Black), solid.GetAddressOf()),
-                        "CreateSolidColorBrush");
-        }
-    }
-
     void Surface::apply()
     {
         target->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -88,37 +46,28 @@ namespace detail
         solid->SetColor(nativeColor(color));
         return solid.Get();
     }
-
-    void Surface::checkFrame(HWND window)
-    {
-        const HRESULT status = result;
-        result               = S_OK;
-        if (status == D2DERR_RECREATE_TARGET)
-        {
-            solid.Reset();
-            target.Reset();
-            InvalidateRect(window, nullptr, FALSE);
-            return;
-        }
-
-        checkResult(status, "EndDraw");
-    }
 } // namespace detail
 
-Painter::Painter(Window& window)
-    : d(&window.d->surface)
+Painter::Painter(PaintTarget target)
+    : d(target.d)
 {
-    if (!isGuiThread() || !window.d->painting || d->active)
+    if (!isGuiThread() || d->target)
     {
-        throw std::logic_error("Painter requires an exclusive window paint callback");
+        throw std::logic_error("Painter requires exclusive access on the GUI thread");
     }
 
-    d->prepare(window.d->handle, window.size());
+    auto* native = d->prepare();
+    if (!d->solid)
+    {
+        detail::checkResult(native->CreateSolidColorBrush(detail::nativeColor(Color::Black), d->solid.GetAddressOf()),
+                            "CreateSolidColorBrush");
+    }
+
     d->state      = detail::DrawingState();
+    d->target     = native;
     d->state.clip = RectF(d->damage);
     d->target->BeginDraw();
     d->apply();
-    d->active = true;
 }
 
 Painter::~Painter() noexcept
@@ -126,7 +75,7 @@ Painter::~Painter() noexcept
     d->target->PopAxisAlignedClip();
     d->result = d->target->EndDraw();
     d->stack.clear();
-    d->active = false;
+    d->target = nullptr;
 }
 
 void Painter::clear(Color color)
