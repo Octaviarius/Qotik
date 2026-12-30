@@ -1,3 +1,4 @@
+#include <qotik/widgets/Widget.h>
 #include <qotik/widgets/Widgets.h>
 #include <stdexcept>
 
@@ -17,6 +18,7 @@ void startup(qotik::Application&)
 
 void shutdown() noexcept
 {
+    qotik::Widget::setDefaultStyle(nullptr);
     active = false;
 }
 } // namespace

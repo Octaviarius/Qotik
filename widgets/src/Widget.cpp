@@ -7,6 +7,11 @@
 
 namespace qotik
 {
+namespace
+{
+    thread_local const Style* applicationStyle = nullptr;
+} // namespace
+
 Widget::Widget(Widget* parent)
 {
     if (!widgetsAvailable())
@@ -306,6 +311,40 @@ void Widget::clearFocus()
         {
             host->changeFocus(nullptr);
         }
+    }
+}
+
+const Style& Widget::style() const
+{
+    for (auto* p = this; p; p = p->m_parent)
+    {
+        if (p->m_style)
+        {
+            return *p->m_style;
+        }
+    }
+
+    if (applicationStyle)
+    {
+        return *applicationStyle;
+    }
+
+    static thread_local const Style fallback;
+    return fallback;
+}
+
+void Widget::setStyle(const Style* style)
+{
+    m_style = style;
+    update();
+}
+
+void Widget::setDefaultStyle(const Style* style)
+{
+    applicationStyle = style;
+    for (auto* host = WidgetWindow::first; host; host = host->m_next)
+    {
+        host->update();
     }
 }
 } // namespace qotik

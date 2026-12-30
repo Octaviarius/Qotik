@@ -3,14 +3,24 @@
 
 namespace qotik
 {
+thread_local WidgetWindow* WidgetWindow::first = nullptr;
+
 WidgetWindow::WidgetWindow()
 {
     m_root.m_host = this;
     m_root.setGeometry(rect());
+    m_next = first;
+    first  = this;
 }
 
 WidgetWindow::~WidgetWindow()
 {
+    auto** link = &first;
+    while (*link != this)
+    {
+        link = &(*link)->m_next;
+    }
+    *link         = m_next;
     m_root.m_host = nullptr;
 }
 
@@ -23,7 +33,7 @@ void WidgetWindow::resizeEvent(const ResizeEvent&)
 void WidgetWindow::paintEvent(const PaintEvent&)
 {
     Painter painter(*this);
-    painter.clear(Color::White);
+    painter.clear(m_root.style().palette.window);
     m_root.render(painter);
 }
 

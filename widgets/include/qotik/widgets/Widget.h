@@ -6,6 +6,7 @@
 
 #include <qotik/core/ClassMacros.h>
 #include <qotik/widgets/State.h>
+#include <qotik/widgets/Style.h>
 #include <qotik/widgets/WidgetEvents.h>
 #include <qotik/widgets/Widgets.h>
 #include <vector>
@@ -191,6 +192,19 @@ public:
     /** \brief Releases focus if held by this node. */
     void clearFocus();
 
+    /** \brief Returns the nearest local override or the application default. */
+    const Style& style() const;
+
+    /** \brief Sets a borrowed subtree style and schedules a repaint.
+     * \param style Style that outlives its use, or null to resume inheritance.
+     */
+    void setStyle(const Style* style);
+
+    /** \brief Sets the GUI thread default and refreshes all windows.
+     * \param style Borrowed until replaced or application shutdown. Null restores the built-in style.
+     */
+    static void setDefaultStyle(const Style* style);
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
@@ -290,6 +304,8 @@ private:
     bool   includes(const Widget* node) const noexcept;
 
     bool m_focusable = false;
+
+    const Style* m_style = nullptr;
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };

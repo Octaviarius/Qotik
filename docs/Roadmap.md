@@ -132,7 +132,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | Feature | Deliverable |
 |---|---|
 | PALETTE-046 ✓ | Define color roles and state-dependent colors. |
-| STYLE-047 | Inherit application and subtree styles. |
+| STYLE-047 ✓ | Inherit application and subtree styles. |
 | METRICS-048 | Define spacing and size hints. |
 | OUTLINE-049 | Share primitive outlines between painting and hit testing. |
 | PRIMITIVES-050 | Draw panels, buttons, fields, text, indicators, tracks, handles, progress, arrows, focus and separators. |
