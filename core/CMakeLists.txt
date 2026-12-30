@@ -120,3 +120,24 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         EXPECTED_MAJOR=${PROJECT_VERSION_MAJOR} EXPECTED_MINOR=${PROJECT_VERSION_MINOR}
         EXPECTED_PATCH=${PROJECT_VERSION_PATCH} EXPECTED_VERSION="${PROJECT_VERSION}")
 endif()
+
+get_property(coreTargets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(target IN LISTS coreTargets)
+    qotik_split_debug_symbols("${target}")
+endforeach()
+
+if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    if(CMAKE_CONFIGURATION_TYPES)
+        set(symbolConfigs CONFIGURATIONS Release MinSizeRel)
+    endif()
+
+    foreach(target IN ITEMS TimerTest QotikCore)
+        get_target_property(symbols "${target}" QOTIK_DEBUG_FILE)
+        if(symbols)
+            add_test(NAME symbols.${target} COMMAND "${CMAKE_COMMAND}"
+                "-Dbinary=$<TARGET_FILE:${target}>" "-Dsymbols=${symbols}"
+                "-Dobjdump=${CMAKE_OBJDUMP}" -P "${PROJECT_SOURCE_DIR}/cmake/CheckSymbols.cmake"
+                ${symbolConfigs})
+        endif()
+    endforeach()
+endif()

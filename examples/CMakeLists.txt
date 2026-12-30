@@ -7,12 +7,14 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_executable(TimerExample TimerExample.cpp)
     target_link_libraries(TimerExample PRIVATE Qotik::Core)
     set_target_properties(TimerExample PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    qotik_split_debug_symbols(TimerExample)
     add_test(NAME TimerExample COMMAND TimerExample)
     set_tests_properties(TimerExample PROPERTIES TIMEOUT 10)
     if(QOTIK_TEST_COROUTINES)
         add_executable(TaskExample TaskExample.cpp)
         target_link_libraries(TaskExample PRIVATE Qotik::Core)
         set_target_properties(TaskExample PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+        qotik_split_debug_symbols(TaskExample)
         add_test(NAME TaskExample COMMAND TaskExample)
         set_tests_properties(TaskExample PROPERTIES TIMEOUT 10 PASS_REGULAR_EXPRESSION "42")
     endif()
@@ -27,19 +29,25 @@ add_executable(TimerExample EXCLUDE_FROM_ALL TimerExample.cpp)
 target_link_libraries(TimerExample PRIVATE Qotik::Core)
 foreach(example IN ITEMS Baseline TimerExample)
     set_target_properties(${example} PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    qotik_split_debug_symbols(${example})
     if(MINGW AND NOT BUILD_SHARED_LIBS)
         target_link_options(${example} PRIVATE -static)
     endif()
     if(MINGW)
-        target_link_options(${example} PRIVATE "$<$<CONFIG:MinSizeRel>:-s>" "$<$<CONFIG:MinSizeRel>:-Wl,--gc-sections>")
+        target_link_options(${example} PRIVATE "$<$<CONFIG:MinSizeRel>:-Wl,--gc-sections>")
     endif()
 endforeach()
+
+get_target_property(sizeFile QotikCore QOTIK_SIZE_FILE)
+if(NOT sizeFile)
+    set(sizeFile "$<TARGET_FILE:QotikCore>")
+endif()
 
 add_custom_target(check-size
     COMMAND "${CMAKE_COMMAND}"
         "-Dbaseline=$<TARGET_FILE:Baseline>"
         "-Dexample=$<TARGET_FILE:TimerExample>"
-        "-Dlibrary=$<TARGET_FILE:QotikCore>"
+        "-Dlibrary=${sizeFile}"
         "-DlibraryLimit=${QOTIK_LIBRARY_LIMIT}"
         "-Dlimit=${QOTIK_SIZE_LIMIT}"
         -P "${PROJECT_SOURCE_DIR}/cmake/CheckSize.cmake"

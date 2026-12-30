@@ -23,6 +23,7 @@ endif()
 run("${CMAKE_COMMAND}" --install "${binary}" --prefix "${prefix}" ${options})
 run("${CMAKE_COMMAND}" -S "${source}/examples" -B "${consumer}" ${generatorOptions}
     "-DCMAKE_CXX_COMPILER=${compiler}" "-DCMAKE_BUILD_TYPE=${config}"
+    "-DQOTIK_SPLIT_DEBUG_SYMBOLS=${splitSymbols}"
     "-DQOTIK_TEST_COROUTINES=${coroutines}"
     "-DQotik_DIR=${prefix}/${packageDir}")
 run("${CMAKE_COMMAND}" --build "${consumer}" ${options})

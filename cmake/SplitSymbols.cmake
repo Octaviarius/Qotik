@@ -1,0 +1,32 @@
+if(NOT enabled)
+    return()
+endif()
+
+function(run)
+    execute_process(COMMAND ${ARGV} RESULT_VARIABLE status)
+    if(NOT status STREQUAL "0")
+        message(FATAL_ERROR "Failed to separate symbols for ${file} (${status}): ${ARGV}")
+    endif()
+endfunction()
+
+if(kind STREQUAL "STATIC_LIBRARY")
+    get_filename_component(directory "${output}" DIRECTORY)
+    file(MAKE_DIRECTORY "${directory}")
+    if(apple)
+        run("${strip}" -S -o "${output}" "${file}")
+    else()
+        run("${objcopy}" --strip-debug "${file}" "${output}")
+    endif()
+    return()
+endif()
+
+# Replace the linker's output only after saving symbols and creating a valid copy.
+if(apple)
+    run("${dsymutil}" "${file}" -o "${output}")
+    run("${strip}" -S -x -o "${file}.stripped" "${file}")
+else()
+    run("${objcopy}" --only-keep-debug "${file}" "${output}")
+    run("${objcopy}" --strip-all "--add-gnu-debuglink=${output}" "${file}" "${file}.stripped")
+endif()
+
+file(RENAME "${file}.stripped" "${file}")

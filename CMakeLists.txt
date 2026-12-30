@@ -19,6 +19,8 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     option(BUILD_SHARED_LIBS "Build Qotik as a shared library" OFF)
 endif()
 
+option(QOTIK_SPLIT_DEBUG_SYMBOLS "Separate symbols in Release and MinSizeRel binaries" ON)
+include(cmake/QotikSymbols.cmake)
 add_subdirectory(core)
 
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
@@ -30,7 +32,8 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/QotikConfigVersion.cmake"
         VERSION "${PROJECT_VERSION}" COMPATIBILITY SameMinorVersion)
     install(EXPORT QotikTargets NAMESPACE Qotik:: DESTINATION "${packageDir}")
-    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/QotikConfig.cmake"
+    install(FILES cmake/QotikSymbols.cmake cmake/SplitSymbols.cmake
+                  "${CMAKE_CURRENT_BINARY_DIR}/QotikConfig.cmake"
                   "${CMAKE_CURRENT_BINARY_DIR}/QotikConfigVersion.cmake"
             DESTINATION "${packageDir}")
 
@@ -55,6 +58,7 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
                 "-Dtoolset=${CMAKE_GENERATOR_TOOLSET}"
                 "-Dcompiler=${CMAKE_CXX_COMPILER}"
                 "-Dconfig=$<CONFIG>"
+                "-DsplitSymbols=${QOTIK_SPLIT_DEBUG_SYMBOLS}"
                 "-Dcoroutines=${QOTIK_TEST_COROUTINES}"
                 "-DpackageDir=${packageDir}"
                 "-DbinDir=${CMAKE_INSTALL_BINDIR}"

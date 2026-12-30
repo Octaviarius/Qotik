@@ -1,0 +1,22 @@
+file(SIZE "${symbols}" symbolSize)
+if(symbolSize EQUAL 0)
+    message(FATAL_ERROR "Empty symbol file for ${binary}")
+endif()
+
+if(objdump AND symbols MATCHES "[.]debug$")
+    foreach(path IN ITEMS "${binary}" "${symbols}")
+        execute_process(COMMAND "${objdump}" -h "${path}"
+            OUTPUT_VARIABLE sections RESULT_VARIABLE status)
+        if(NOT status STREQUAL "0")
+            message(FATAL_ERROR "Cannot inspect ${path}")
+        endif()
+
+        if(path STREQUAL binary)
+            if(sections MATCHES "[.]debug_info" OR NOT sections MATCHES "[.]gnu_debuglink")
+                message(FATAL_ERROR "Expected a stripped binary with a debug link in ${path}")
+            endif()
+        elseif(NOT sections MATCHES "[.]debug_info")
+            message(FATAL_ERROR "Missing debug information in ${path}")
+        endif()
+    endforeach()
+endif()

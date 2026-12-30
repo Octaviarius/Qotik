@@ -66,6 +66,33 @@ You can also use `add_subdirectory` and link the same target. Static builds are
 the default. For a shared build set `BUILD_SHARED_LIBS=ON` and use compatible
 compiler and C++ runtime versions in the application and library.
 
+## Release symbols
+
+Qotik separates debug symbols from its executables and shared libraries in
+`Release` and `MinSizeRel` by default. Keep the matching symbols from the build
+tree for each release. The install step leaves these files out of the package.
+
+- On Linux and MinGW, `objcopy` writes `<binary>.debug` and strips the binary.
+  GDB finds the file next to the binary through its GNU debug link.
+- MSVC writes a linker `.pdb` with full debug information.
+- On macOS, `dsymutil` produces a `.dSYM` bundle before `strip` runs.
+
+Static libraries keep debug information for the final link, including in the
+installed archive. On Linux, MinGW and macOS, the `stripped/` directory next
+to the archive also contains a compact copy without source-level debug data.
+The size check measures this copy when available.
+
+To split symbols for your own application, call the following in the same
+directory as `add_executable(myapp ...)` after loading Qotik.
+
+```cmake
+qotik_split_debug_symbols(myapp)
+```
+
+Avoid passing `-s` to the linker because it removes symbols before extraction.
+Configure with `-DQOTIK_SPLIT_DEBUG_SYMBOLS=OFF` to disable the feature.
+`Debug` and `RelWithDebInfo` keep their usual settings.
+
 ## Measure executable size
 
 ```sh
