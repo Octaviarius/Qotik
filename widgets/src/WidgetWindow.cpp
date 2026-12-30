@@ -29,6 +29,18 @@ void WidgetWindow::paintEvent(const PaintEvent&)
 
 void WidgetWindow::forget(Widget& branch, bool notify)
 {
+    if (branch.includes(m_focus))
+    {
+        if (notify)
+        {
+            changeFocus(nullptr);
+        }
+        else
+        {
+            m_focus = nullptr;
+        }
+    }
+
     if (branch.includes(m_capture))
     {
         if (notify)
@@ -83,7 +95,6 @@ void WidgetWindow::hover(HitResult hit)
 
 void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
 {
-
     if (m_capture && handler != &Widget::wheelEvent)
     {
         auto*       target = m_capture;
@@ -129,6 +140,16 @@ void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
     {
         if (handler == &Widget::mousePressEvent)
         {
+            if (target->isFocusable())
+            {
+                target->setFocus();
+            }
+
+            if (m_hover != target)
+            {
+                return;
+            }
+
             m_capture = target;
             m_button  = event.button;
         }
@@ -169,6 +190,40 @@ void WidgetWindow::mouseCaptureLostEvent()
     if (target)
     {
         target->mouseCancelEvent();
+    }
+}
+
+void WidgetWindow::changeFocus(Widget* target)
+{
+    if (target == m_focus)
+    {
+        return;
+    }
+
+    auto* previous = m_focus;
+    m_focus        = nullptr;
+    if (previous)
+    {
+        previous->setState(State::Focused, false);
+        previous->focusOutEvent();
+    }
+
+    if (!m_focus && target && target->window() == this && target->isFocusable() && target->isEnabled()
+        && target->isVisible())
+    {
+        m_focus = target;
+        target->setState(State::Focused, true);
+        target->focusInEvent();
+    }
+}
+
+void WidgetWindow::focusEvent(const FocusEvent& event)
+{
+    if (!event.focused)
+    {
+        mouseCaptureLostEvent();
+        changeFocus(nullptr);
+        mouseLeaveEvent();
     }
 }
 } // namespace qotik

@@ -45,6 +45,12 @@ public:
         return m_capture;
     }
 
+    /** \brief Returns the borrowed keyboard target or null. */
+    Widget* focusWidget() const noexcept
+    {
+        return m_focus;
+    }
+
 protected:
     /** \brief Places children after the root has been resized. */
     virtual void layoutWidgets()
@@ -68,6 +74,9 @@ protected:
     /** \brief Cancels the current drag after losing the native grab. */
     void mouseCaptureLostEvent() override;
 
+    /** \brief Cancels pending input on deactivation. \param event Window focus transition. */
+    void focusEvent(const FocusEvent& event) override;
+
 private:
     void resizeEvent(const ResizeEvent& event) override final;
     friend class Widget;
@@ -79,6 +88,9 @@ private:
 
     Widget*     m_capture = nullptr;
     MouseButton m_button  = MouseButton::None;
+
+    void    changeFocus(Widget* target);
+    Widget* m_focus = nullptr;
 
     Widget m_root;
 };

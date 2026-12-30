@@ -124,7 +124,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | HITTEST-041 ✓ | Find the topmost widget and its `PartId` in one traversal. |
 | MOUSE-042 ✓ | Route local mouse and wheel events and track hovered parts. |
 | CAPTURE-043 ✓ | Route drags and releases to the original target and handle cancellation. |
-| FOCUS-044 | Manage keyboard focus within a window. |
+| FOCUS-044 ✓ | Manage keyboard focus within a window. |
 | KEYBOARD-045 | Deliver key events and traverse focus with Tab and Shift+Tab. |
 
 ### M4 · Styles · P0

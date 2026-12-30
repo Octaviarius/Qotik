@@ -170,6 +170,27 @@ public:
         return m_hovered;
     }
 
+    /** \brief Returns true for the keyboard target in this tree. */
+    bool hasFocus() const noexcept
+    {
+        return m_states.testFlag(State::Focused);
+    }
+
+    /** \brief Returns whether this node accepts keyboard focus. */
+    bool isFocusable() const noexcept
+    {
+        return m_focusable;
+    }
+
+    /** \brief Opts into keyboard focus. \param enabled Whether focus is allowed. */
+    void setFocusable(bool enabled);
+
+    /** \brief Requests focus if attached, visible, enabled and focusable. */
+    void setFocus();
+
+    /** \brief Releases focus if held by this node. */
+    void clearFocus();
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
@@ -226,6 +247,16 @@ protected:
     {
     }
 
+    /** \brief The node received keyboard focus. */
+    virtual void focusInEvent()
+    {
+    }
+
+    /** \brief The node lost keyboard focus. */
+    virtual void focusOutEvent()
+    {
+    }
+
 private:
     void detach() noexcept;
 
@@ -245,6 +276,8 @@ private:
 
     PartId m_hovered = None;
     bool   includes(const Widget* node) const noexcept;
+
+    bool m_focusable = false;
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };

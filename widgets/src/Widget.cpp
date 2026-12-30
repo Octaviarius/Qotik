@@ -277,4 +277,35 @@ bool Widget::includes(const Widget* node) const noexcept
 
     return false;
 }
+
+void Widget::setFocusable(bool enabled)
+{
+    m_focusable = enabled;
+    if (!enabled)
+    {
+        clearFocus();
+    }
+}
+
+void Widget::setFocus()
+{
+    if (isFocusable() && isVisible() && isEnabled())
+    {
+        if (auto* host = window())
+        {
+            host->changeFocus(this);
+        }
+    }
+}
+
+void Widget::clearFocus()
+{
+    if (hasFocus())
+    {
+        if (auto* host = window())
+        {
+            host->changeFocus(nullptr);
+        }
+    }
+}
 } // namespace qotik
