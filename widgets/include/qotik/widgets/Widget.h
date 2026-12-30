@@ -323,6 +323,18 @@ protected:
         (void)event;
     }
 
+    /** \brief Returns the focused control's temporary overlay bounds in window coordinates. */
+    virtual Rect popupRect() const
+    {
+        return {};
+    }
+
+    /** \brief Draws the focused overlay after the widget tree. \param painter Painter in window coordinates. */
+    virtual void paintPopup(Painter& painter)
+    {
+        (void)painter;
+    }
+
 private:
     void detach() noexcept;
 

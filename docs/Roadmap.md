@@ -169,7 +169,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | SLIDER-064 вњ“ | Drag a slider handle. |
 | SCROLL-065 вњ“ | Scroll bars and viewports. |
 | LINEEDIT-066 вњ“ | Edit single-line text. |
-| COMBOBOX-067 | Select from a drop-down list. |
+| COMBOBOX-067 вњ“ | Select from a drop-down list. |
 
 ### M8 · Model and view · P2
 

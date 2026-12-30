@@ -48,10 +48,24 @@ void WidgetWindow::paintEvent(const PaintEvent&)
     Painter painter(*this);
     painter.clear(m_root.style().palette.window);
     m_root.render(painter);
+    if (m_focus)
+    {
+        const auto popup = m_focus->popupRect();
+        if (!popup.isEmpty())
+        {
+            painter.intersectClipRect(popup);
+            m_focus->paintPopup(painter);
+        }
+    }
 }
 
 HitResult WidgetWindow::widgetAt(Point point)
 {
+    if (m_focus && m_focus->popupRect().contains(point))
+    {
+        return {m_focus, Widget::Body};
+    }
+
     return m_root.pick(point);
 }
 
@@ -162,6 +176,11 @@ void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
     }
 
     const auto hit = widgetAt(event.position);
+    if (handler == &Widget::mousePressEvent && m_focus && hit.widget != m_focus && !m_focus->popupRect().isEmpty())
+    {
+        changeFocus(nullptr);
+    }
+
     hover(hit);
     auto* target = hit.widget;
     if (target && m_hover == target)

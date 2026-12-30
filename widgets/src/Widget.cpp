@@ -125,6 +125,14 @@ void Widget::setGeometry(Rect bounds)
         return;
     }
 
+    if (auto* host = window())
+    {
+        if (includes(host->focusWidget()) && !host->focusWidget()->popupRect().isEmpty())
+        {
+            host->update();
+        }
+    }
+
     update();
     const auto previous = size();
     m_bounds            = bounds;
