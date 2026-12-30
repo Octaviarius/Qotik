@@ -7,6 +7,17 @@ standard library, without external dependencies or code generators.
 The `core` module provides macros for controlling special member functions.
 Signals, timers and event delivery are still at the [design stage](docs/Architecture.md).
 
+## Core headers
+
+Use `<qotik/core/Version.h>` for `QOTIK_VERSION` and `QOTIK_VERSION_CHECK(major, minor, patch)`.
+`Compiler.h` reports compiler, language, RTTI and exception support. `Platform.h`
+identifies the OS and CPU. `Export.h` defines `QOTIK_EXPORT` for static and shared builds.
+`Assert.h` provides `QOTIK_ASSERT` and `QOTIK_ASSERT_X`, both disabled by `NDEBUG`.
+
+Use `Flags.h` to combine enum values, for example
+`qotik::Flags<Access>(Access::Read) | Access::Write`. Check with `testFlag()`
+and update with `setFlag()`. A zero flag matches only an empty set.
+
 ## Core module
 
 Add Qotik to your CMake build with `add_subdirectory` and link your target
