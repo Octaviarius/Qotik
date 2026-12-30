@@ -34,6 +34,17 @@ struct KeyEvent
     /** \brief Common key values shared across backends. */
     enum Code : unsigned
     {
+        Backspace = 8,  /**< Delete the preceding character. */
+        Enter     = 13, /**< Confirm input. */
+        Escape    = 27, /**< Cancel input. */
+        End       = 35, /**< Move to the end. */
+        Home      = 36, /**< Move to the beginning. */
+        Left      = 37, /**< Move left. */
+        Up        = 38, /**< Move up. */
+        Right     = 39, /**< Move right. */
+        Down      = 40, /**< Move down. */
+        Delete    = 46, /**< Delete the following character. */
+
         Tab   = 9, /**< Traverse focus. */
         Space = 32 /**< Activate the focused control. */
     };

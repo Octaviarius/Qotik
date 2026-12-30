@@ -1,0 +1,79 @@
+/**
+ * \file
+ * \brief Draggable integer slider.
+ */
+#pragma once
+
+#include <qotik/widgets/RangeWidget.h>
+#include <qotik/widgets/Widgets.h>
+
+namespace qotik
+{
+/** \addtogroup widgets */
+/** \{ */
+
+/** \brief Bounded slider increasing rightward or downward. Supports arrow keys and Home/End. */
+class Slider : public RangeWidget
+{
+public:
+    /** \brief Identifies the track and draggable thumb. */
+    enum Region : PartId
+    {
+        Track = Body + 1, /**< Track. */
+        Handle            /**< Thumb. */
+    };
+
+    /** \brief Creates a focusable slider. \param parent Owner. \param direction Movement axis. */
+    QOTIK_WIDGETS_EXPORT explicit Slider(Widget* parent = nullptr, Orientation direction = Orientation::Horizontal);
+    /** \brief Returns the movement axis. */
+    Orientation orientation() const noexcept
+    {
+        return m_direction;
+    }
+
+    /** \brief Returns the local thumb rectangle. */
+    QOTIK_WIDGETS_EXPORT Rect handleRect() const;
+    /** \brief Returns the thumb or track. \param point Local position. */
+    QOTIK_WIDGETS_EXPORT PartId hitTest(Point point) const override;
+    /** \brief Returns preferred dimensions. */
+    QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
+
+protected:
+    /** \brief Returns the length of the thumb in pixels. */
+    QOTIK_WIDGETS_EXPORT virtual int handleLength() const;
+    /** \brief Returns the local track bounds. */
+    QOTIK_WIDGETS_EXPORT virtual Rect trackRect() const;
+    /** \brief Draws the track and thumb. \param painter Local painter. */
+    QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
+    /** \brief Starts dragging. \param event Pointer input. */
+    QOTIK_WIDGETS_EXPORT void mousePressEvent(const WidgetMouseEvent& event) override;
+    /** \brief Tracks the pointer. \param event Pointer input. */
+    QOTIK_WIDGETS_EXPORT void mouseMoveEvent(const WidgetMouseEvent& event) override;
+    /** \brief Ends dragging. \param event Pointer input. */
+    QOTIK_WIDGETS_EXPORT void mouseReleaseEvent(const WidgetMouseEvent& event) override;
+    /** \brief Cancels the active gesture. */
+    void mouseCancelEvent() override
+    {
+        setState(State::Pressed, false);
+    }
+
+    /** \brief Moves by keyboard. \param event Key input. */
+    QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
+    /** \brief Returns the usable axis length. */
+    int length() const noexcept
+    {
+        return m_direction == Orientation::Horizontal ? size().width() : size().height();
+    }
+
+private:
+    int axis(Point p) const
+    {
+        return m_direction == Orientation::Horizontal ? p.x() : p.y();
+    }
+
+    Orientation m_direction;
+    int         m_offset = 0;
+};
+
+/** \} */
+} // namespace qotik

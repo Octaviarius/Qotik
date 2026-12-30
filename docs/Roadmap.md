@@ -166,7 +166,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | RADIO-061 вњ“ | Group exclusive radio buttons. |
 | FRAME-062 вњ“ | Style framed containers. |
 | PROGRESS-063 вњ“ | Show progress. |
-| SLIDER-064 | Drag a slider handle. |
+| SLIDER-064 вњ“ | Drag a slider handle. |
 | SCROLL-065 | Scroll bars and viewports. |
 | LINEEDIT-066 | Edit single-line text. |
 | COMBOBOX-067 | Select from a drop-down list. |
