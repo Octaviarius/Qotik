@@ -7,6 +7,7 @@
 #define QOTIK_CORE_OBJECT_H
 
 #include <atomic>
+#include <cstddef>
 #include <mutex>
 #include <qotik/core/Event.h>
 #include <qotik/core/EventLoop.h>
@@ -161,6 +162,10 @@ private:
         mutable std::mutex    mutex;
         EventLoop::Handle     loop;
         std::atomic<unsigned> active {0};
+
+        // Protected by the owning event loop's queue mutex.
+        std::size_t position  = 0;
+        std::size_t scheduled = 0;
     };
 
     // The reservation covers synchronous calls without holding a lock across user code.
@@ -180,6 +185,7 @@ private:
         std::atomic<unsigned>& active;
     };
 
+    static QOTIK_EXPORT bool enqueue(const std::shared_ptr<Route>& route, EventLoop::Delivery delivery);
     static QOTIK_EXPORT bool enqueue(const std::shared_ptr<Route>& route, EventLoop::Task task);
     QOTIK_EXPORT bool        schedule(std::chrono::steady_clock::time_point   deadline,
                                       const std::shared_ptr<EventLoop::Task>& task);

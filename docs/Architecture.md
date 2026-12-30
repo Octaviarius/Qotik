@@ -6,8 +6,8 @@ The public API is still subject to change.
 ## Scope
 
 Qotik connects objects through typed signals and slots. A signal can call a
-slot immediately or post a task to the receiver's event loop. Each loop uses
-one ready queue for posted tasks and timer callbacks.
+slot immediately or post a task to the receiver's event loop. Each loop merges
+receiver queues and ordinary posts into one FIFO dispatch order.
 
 The core uses C++11 and the standard library. All C++ types live in the
 `qotik` namespace. The default build creates a static library with template
@@ -117,11 +117,17 @@ lasts through the callback, including exception unwinding. Synchronous Auto
 and BlockingQueued deliveries reserve the route before releasing its lock.
 No queue lock is held during user code.
 
-A move scans the source queue and splices the receiver's pending jobs onto
-the destination queue in their original order. This includes object-bound
-signals and posted events. Context-bound single shots keep their deadlines.
-Very large backlogs increase transfer time. Concurrent producers are ordered
-by admission to the queue. An entire multi-slot emission is not atomic.
+Each receiver with pending work has an indexed queue. A move detaches
+that queue and appends it to the destination with one arrival ticket for
+the entire transferred prefix. Later posts receive fresh tickets. Removing
+a queue costs at most logarithmic time in the number of active queues.
+Destination storage grows geometrically. The number of ready jobs in the
+transferred queue does not affect the amount of work.
+
+Context-bound single shots keep their deadlines. If the receiver has
+pending deadlines, the move still scans the source timer map and inserts
+the matching timers at the destination. An entire multi-slot emission
+is not atomic.
 A slot can finish on the old thread and the next slot run on the new one.
 
 Direct connections stay on the emitting thread and bypass reservations.
@@ -132,8 +138,16 @@ that has not been taken.
 
 ## Event loop and timers
 
-One thread runs each loop. Ready tasks follow FIFO order. A
-`std::multimap` orders timers by deadline and allows cancellation by deadline
+One thread runs each loop. An increasing ticket records the admission
+order of ready jobs. A min-heap of queue heads preserves FIFO order across
+receivers and a shared queue for ordinary posts. The loop retains one
+empty deque for reuse. Separate deques trade some memory per active
+receiver for fast transfers and amortized allocation of queue entries.
+
+A queued signal stores its weak connection separately from the callable
+that owns the arguments. Small captures can use inline function storage.
+The dispatcher checks the subscription again before invoking it.
+A `std::multimap` orders timers by deadline and allows cancellation by deadline
 and task identity. The clock is
 `std::chrono::steady_clock`.
 

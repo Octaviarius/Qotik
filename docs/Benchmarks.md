@@ -24,6 +24,45 @@ one immutable snapshot until a subscription is added or removed.
 | Direct | 4 | 32 | 554.06 | 94.75 |
 | Auto across threads | 1 | 1 | 454.75 | 406.35 |
 
+## Queue allocations and transfers with a backlog
+
+Build the optional static [QueueBenchmark](../core/benchmarks/QueueBenchmark.cpp)
+with MinGW 15.2, C++11 and Release flags. The same driver ran against
+`7a1f301` and the optimized queue. The numbers are medians of nine runs
+after warm-up, alternating the order of the binaries.
+
+```sh
+cmake --preset release
+cmake --build --preset release --target QueueBenchmark
+build/release/core/QueueBenchmark
+```
+
+The allocation counter replaces scalar C++ `operator new` in the benchmark
+executable only. It counts calls on the submitting thread while queuing
+100,000 integer signals after an initial dispatch. Both loop and object
+subscriptions fell from 300,000 to 25,012 requests, or 3.00 to 0.25012
+per delivery. The counter measures allocation calls. Peak memory and allocated
+bytes were outside this test. Large captures and different standard libraries may allocate more.
+
+| Ready jobs | Jobs belonging to receiver | Before, ns/move | After, ns/move |
+|---:|---:|---:|---:|
+| 1,000 | 1,000 | 3,119.38 | 38.27 |
+| 1,000 | 250 | 1,713.63 | 38.27 |
+| 100,000 | 100,000 | 501,708 | 38.26 |
+| 100,000 | 25,000 | 472,908 | 38.78 |
+
+The driver moves one receiver back and forth between idle loops for at
+least 25 ms per case. The mixed case starts with one receiver job followed
+by three unbound tasks. Only the receiver jobs change loops. Both queues
+drain after timing and the driver checks order and counts. This isolates
+the cost of moving ready work. There are no pending timers, competing
+consumers or thread handoffs in this measurement.
+
+The [queue test](../core/tests/QueueTest.cpp) also checks 30,000 randomized
+operations against a simple list model. Four producers build a backlog of
+100,000 calls, followed by 1,001 transfers before dispatch. The test stops
+the old loop and verifies the sequence from each sender on the new worker.
+
 ## Qotik and Qt Core
 
 The optional [comparison](../core/benchmarks/Comparison.cpp) runs both
@@ -40,24 +79,26 @@ long a particular sender waits or the tail latency of an individual call.
 
 | Mode | Producers | Slots | Qt, ns | Qotik, ns |
 |---|---:|---:|---:|---:|
-| Direct | 1 | 1 | 29.08 | 16.34 |
-| Direct | 1 | 8 | 127.64 | 96.96 |
-| Direct | 1 | 32 | 463.11 | 375.10 |
-| Direct | 4 | 1 | 136.52 | 37.73 |
-| Direct | 4 | 8 | 887.77 | 107.17 |
-| Direct | 4 | 32 | 3148.21 | 112.22 |
-| Queued | 1 | 1 | 303.17 | 502.46 |
-| Queued | 4 | 1 | 630.63 | 508.50 |
-| BlockingQueued | 1 | 1 | 30510.70 | 12790.85 |
-| BlockingQueued | 4 | 1 | 6180.86 | 3044.05 |
-| Move and acknowledge | 1 | 0 | 33314.75 | 14218.80 |
+| Direct | 1 | 1 | 29.11 | 16.57 |
+| Direct | 1 | 8 | 127.03 | 97.06 |
+| Direct | 1 | 32 | 462.25 | 376.15 |
+| Direct | 4 | 1 | 135.68 | 39.08 |
+| Direct | 4 | 8 | 873.85 | 107.38 |
+| Direct | 4 | 32 | 3148.30 | 112.51 |
+| Queued | 1 | 1 | 314.41 | 326.66 |
+| Queued | 4 | 1 | 635.78 | 277.03 |
+| BlockingQueued | 1 | 1 | 30487.85 | 12753.15 |
+| BlockingQueued | 4 | 1 | 6589.34 | 3038.66 |
+| Move and acknowledge | 1 | 0 | 34103.20 | 14320.95 |
 
 - Direct delivery shares one signal across all producers. Each run emits
   200,000 times and validates thread-local counters before the senders exit.
 - Queued delivery sends 60,000 messages to one worker. A final synchronous
   call drains prior work. BlockingQueued runs 4,000 times. Both validate the
-  final count. The single-producer queue was faster in Qt in all ten runs.
-  The four-producer ranges overlap (Qt 613–665 ns, Qotik 477–734 ns).
+  final count. The single-producer ranges overlap (Qt 273–344 ns and Qotik
+  302–377 ns). With four producers, Qotik measured 256–293 ns and Qt
+  measured 614–665 ns. The previous Qotik medians on the same kit were
+  502.46 ns with one producer and 508.50 ns with four.
 - The transfer case moves an idle receiver 4,000 times between two workers.
   A coordinator posts a synchronous request to the current owner. The cost
   includes two thread handoffs. Measuring a receiver with a backlog would
@@ -86,9 +127,9 @@ worker loops, four movers and 24 receivers. Each of the following seeds ran
 
 All 19,800,000 expected deliveries passed the checks described in
 [Architecture](Architecture.md#concurrent-migration-stress-test). There
-were 4,284,281 confirmed changes of destination, plus 1,488,078 successful
+were 3,457,289 confirmed changes of destination, plus 1,200,739 successful
 requests on receivers with competing movers. The latter can include requests
-for the current destination. The remaining 1,180,474 requests were rejected
+for the current destination. The remaining 954,067 requests were rejected
 while receivers were busy. No retries were needed to preserve queued work.
 
 Separate GCC 13.3 runs under Ubuntu 24.04 in WSL checked 148,504 deliveries

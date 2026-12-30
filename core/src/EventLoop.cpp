@@ -1,5 +1,6 @@
 #include <condition_variable>
-#include <list>
+#include <cstdint>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <qotik/core/EventLoop.h>
@@ -7,6 +8,7 @@
 #include <qotik/core/Thread.h>
 #include <stdexcept>
 #include <thread>
+#include <vector>
 
 namespace qotik
 {
@@ -95,9 +97,38 @@ struct EventLoop::State
 {
     struct Job
     {
+        Delivery                       delivery;
         std::shared_ptr<Task>          task;
         std::shared_ptr<BlockingCall>  completion;
         std::shared_ptr<Object::Route> route;
+
+        std::uint64_t ticket = 0;
+
+        Job() = default;
+
+        Job(Task callback, const std::shared_ptr<BlockingCall>& blocking, const std::shared_ptr<Object::Route>& owner)
+            : task(std::make_shared<Task>(std::move(callback)))
+            , completion(blocking)
+            , route(owner)
+        {
+        }
+
+        Job(Delivery call, const std::shared_ptr<Object::Route>& owner)
+            : delivery(std::move(call))
+            , route(owner)
+        {
+        }
+
+        Job(const std::shared_ptr<Task>& timeout, const std::shared_ptr<Object::Route>& owner)
+            : task(timeout)
+            , route(owner)
+        {
+        }
+
+        explicit operator bool() const
+        {
+            return task || delivery.invoke;
+        }
 
         void execute()
         {
@@ -115,14 +146,190 @@ struct EventLoop::State
             };
 
             Release release {route.get()};
-            (*task)();
+
+            if (task)
+            {
+                (*task)();
+            }
+            else
+            {
+                delivery();
+            }
         }
     };
 
-    using Queue  = std::list<Job>;
+    // Each nonempty receiver queue occupies one heap position. Unbound
+    // jobs share a queue. Only the loop mutex protects positions and tickets.
+    struct Batch
+    {
+        std::deque<Job> jobs;
+        std::size_t     transferred = 0;
+        std::uint64_t   arrival     = 0;
+
+        std::uint64_t first() const
+        {
+            return transferred ? arrival : jobs.front().ticket;
+        }
+    };
+
+    using Heap   = std::vector<std::unique_ptr<Batch>>;
     using Timers = std::multimap<Clock::time_point, Job>;
 
-    Queue                   ready;
+    Heap                   ready;
+    std::unique_ptr<Batch> spare;
+    std::size_t            unbound      = 0;
+    std::size_t            pendingCount = 0;
+    std::uint64_t          nextTicket   = 0;
+
+    // One-based positions leave zero for queues without pending work.
+    std::size_t& position(const std::shared_ptr<Object::Route>& route)
+    {
+        return route ? route->position : unbound;
+    }
+
+    void exchange(std::size_t a, std::size_t b)
+    {
+        ready[a].swap(ready[b]);
+        position(ready[a]->jobs.front().route) = a + 1;
+        position(ready[b]->jobs.front().route) = b + 1;
+    }
+
+    // Removal may bring a smaller or larger head into this position.
+    void reorder(std::size_t index)
+    {
+        while (index > 0)
+        {
+            const auto parent = (index - 1) / 2;
+
+            if (ready[parent]->first() <= ready[index]->first())
+            {
+                break;
+            }
+
+            exchange(index, parent);
+            index = parent;
+        }
+
+        while (index * 2 + 1 < ready.size())
+        {
+            auto child = index * 2 + 1;
+
+            if (child + 1 < ready.size() && ready[child + 1]->first() < ready[child]->first())
+            {
+                ++child;
+            }
+
+            if (ready[index]->first() <= ready[child]->first())
+            {
+                break;
+            }
+
+            exchange(index, child);
+            index = child;
+        }
+    }
+
+    std::unique_ptr<Batch> detach(std::size_t index)
+    {
+        auto batch = std::move(ready[index]);
+
+        if (index + 1 != ready.size())
+        {
+            ready[index]                               = std::move(ready.back());
+            position(ready[index]->jobs.front().route) = index + 1;
+        }
+
+        ready.pop_back();
+
+        if (index < ready.size())
+        {
+            reorder(index);
+        }
+
+        return batch;
+    }
+
+    void push(Job&& job)
+    {
+        auto& slot = position(job.route);
+        job.ticket = ++nextTicket;
+
+        if (slot)
+        {
+            ready[slot - 1]->jobs.push_back(std::move(job));
+        }
+        else
+        {
+            if (!spare)
+            {
+                spare.reset(new Batch);
+            }
+
+            // Grow the heap before consuming the callback. New tickets always
+            // sort after every current head, so appending needs no sift.
+            ready.emplace_back();
+
+            try
+            {
+                spare->jobs.push_back(std::move(job));
+            }
+            catch (...)
+            {
+                ready.pop_back();
+                throw;
+            }
+
+            ready.back() = std::move(spare);
+            slot         = ready.size();
+        }
+
+        ++pendingCount;
+    }
+
+    Job pop()
+    {
+        auto& batch = *ready.front();
+        auto  job   = std::move(batch.jobs.front());
+        batch.jobs.pop_front();
+        --pendingCount;
+
+        if (batch.transferred)
+        {
+            --batch.transferred;
+        }
+
+        if (batch.jobs.empty())
+        {
+            position(job.route) = 0;
+            spare               = detach(0);
+        }
+        else if (!batch.transferred)
+        {
+            reorder(0);
+        }
+
+        return job;
+    }
+
+    void transfer(Object::Route& route, State& target)
+    {
+        if (!route.position)
+        {
+            return;
+        }
+
+        auto batch = detach(route.position - 1);
+
+        // Treat all existing jobs as a single arrival. Later posts retain
+        // their individual tickets and can interleave with other receivers.
+        batch->transferred   = batch->jobs.size();
+        batch->arrival       = ++target.nextTicket;
+        pendingCount        -= batch->transferred;
+        target.pendingCount += batch->transferred;
+        target.ready.push_back(std::move(batch));
+        route.position = target.ready.size();
+    }
+
     Timers                  timers;
     std::condition_variable wake;
     std::mutex              mutex;
@@ -133,7 +340,7 @@ struct EventLoop::State
 
     void stop(int exitCode)
     {
-        Queue  cancelled;
+        Heap   cancelled;
         Timers pending;
 
         {
@@ -147,16 +354,21 @@ struct EventLoop::State
             stopped = true;
             code    = exitCode;
             ready.swap(cancelled);
+            pendingCount = 0;
+            unbound      = 0;
             timers.swap(pending);
         }
 
         wake.notify_all();
 
-        for (auto& job : cancelled)
+        for (auto& batch : cancelled)
         {
-            if (job.completion)
+            for (auto& job : batch->jobs)
             {
-                job.completion->finish(false);
+                if (job.completion)
+                {
+                    job.completion->finish(false);
+                }
             }
         }
     }
@@ -176,13 +388,54 @@ struct EventLoop::State
         }
     }
 
+    bool post(Job&& job)
+    {
+        bool notify = false;
+
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+
+            if (stopped)
+            {
+                return false;
+            }
+
+            // A sleeping runner only needs the transition from empty to ready.
+            notify = ready.empty();
+            push(std::move(job));
+        }
+
+        if (notify)
+        {
+            wake.notify_one();
+        }
+
+        return true;
+    }
+
+    static bool enqueue(const std::shared_ptr<Object::Route>& route, Job job)
+    {
+        std::lock_guard<std::mutex> guard(route->mutex);
+        auto                        state = route->loop.m_state.lock();
+
+        return state && state->post(std::move(job));
+    }
+
     void enqueueDueTimers()
     {
         const auto now = Clock::now();
 
         while (!timers.empty() && timers.begin()->first <= now)
         {
-            ready.push_back(timers.begin()->second);
+            auto& job   = timers.begin()->second;
+            auto* route = job.route.get();
+            push(std::move(job));
+
+            if (route)
+            {
+                --route->scheduled;
+            }
+
             timers.erase(timers.begin());
         }
     }
@@ -200,8 +453,7 @@ struct EventLoop::State
 
             if (!ready.empty())
             {
-                Job job = std::move(ready.front());
-                ready.pop_front();
+                Job job = pop();
 
                 if (job.route)
                 {
@@ -233,29 +485,12 @@ struct EventLoop::State
 
 bool Object::enqueue(const std::shared_ptr<Route>& route, EventLoop::Task task)
 {
-    auto                        call = std::make_shared<EventLoop::Task>(std::move(task));
-    std::lock_guard<std::mutex> guard(route->mutex);
-    auto                        state = route->loop.m_state.lock();
+    return EventLoop::State::enqueue(route, EventLoop::State::Job(std::move(task), {}, route));
+}
 
-    if (!state)
-    {
-        return false;
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(state->mutex);
-
-        if (state->stopped)
-        {
-            return false;
-        }
-
-        state->ready.push_back({call, {}, route});
-    }
-
-    state->wake.notify_one();
-
-    return true;
+bool Object::enqueue(const std::shared_ptr<Route>& route, EventLoop::Delivery delivery)
+{
+    return EventLoop::State::enqueue(route, EventLoop::State::Job(std::move(delivery), route));
 }
 
 bool Object::schedule(std::chrono::steady_clock::time_point deadline, const std::shared_ptr<EventLoop::Task>& task)
@@ -276,7 +511,8 @@ bool Object::schedule(std::chrono::steady_clock::time_point deadline, const std:
             return false;
         }
 
-        state->timers.emplace(deadline, EventLoop::State::Job {task, {}, m_route});
+        state->timers.emplace(deadline, EventLoop::State::Job(task, m_route));
+        ++m_route->scheduled;
     }
 
     state->wake.notify_one();
@@ -315,35 +551,36 @@ bool Object::moveToThread(EventLoop& destination)
         return false;
     }
 
-    // Allocate destination timer nodes before committing the transfer. Only
-    // the source can own timers for this route until both locks are released.
-    try
+    // Ensure transfer cannot allocate after the timer changes commit.
+    if (m_route->position && target->ready.size() == target->ready.capacity())
     {
-        for (const auto& timer : source->timers)
+        target->ready.reserve(2 * target->ready.size() + 1);
+    }
+
+    if (m_route->scheduled)
+    {
+        // Allocate destination timer nodes before committing the transfer. Only
+        // the source can own timers for this route until both locks are released.
+        try
         {
-            if (timer.second.route == m_route)
+            for (const auto& timer : source->timers)
             {
-                target->timers.insert(timer);
+                if (timer.second.route == m_route)
+                {
+                    target->timers.insert(timer);
+                }
             }
         }
-    }
-    catch (...)
-    {
-        target->eraseTimers(m_route);
-        throw;
-    }
-
-    source->eraseTimers(m_route);
-
-    for (auto it = source->ready.begin(); it != source->ready.end();)
-    {
-        auto job = it++;
-
-        if (job->route == m_route)
+        catch (...)
         {
-            target->ready.splice(target->ready.end(), source->ready, job);
+            target->eraseTimers(m_route);
+            throw;
         }
+
+        source->eraseTimers(m_route);
     }
+
+    source->transfer(*m_route, *target);
 
     m_route->loop = destination.handle();
     target->wake.notify_one();
@@ -391,7 +628,7 @@ bool EventLoop::processEvents()
         }
 
         state->enqueueDueTimers();
-        count             = state->ready.size();
+        count             = state->pendingCount;
         state->dispatcher = std::this_thread::get_id();
     }
 
@@ -403,7 +640,7 @@ bool EventLoop::processEvents()
         {
             auto job = state->take(false);
 
-            if (!job.task)
+            if (!job)
             {
                 break;
             }
@@ -473,7 +710,7 @@ int EventLoop::run(std::promise<void>* started)
         {
             auto job = state->take();
 
-            if (!job.task)
+            if (!job)
             {
                 break;
             }
@@ -520,22 +757,14 @@ bool EventLoop::Handle::post(Task task) const
         return false;
     }
 
-    auto call = std::make_shared<Task>(std::move(task));
+    return state->post(State::Job(std::move(task), {}, {}));
+}
 
-    {
-        std::lock_guard<std::mutex> lock(state->mutex);
+bool EventLoop::Handle::enqueue(Delivery delivery) const
+{
+    auto state = m_state.lock();
 
-        if (state->stopped)
-        {
-            return false;
-        }
-
-        state->ready.push_back({call, {}, {}});
-    }
-
-    state->wake.notify_one();
-
-    return true;
+    return state && state->post(State::Job(std::move(delivery), {}));
 }
 
 bool EventLoop::Handle::invokeBlocking(Task task) const
@@ -546,9 +775,9 @@ bool EventLoop::Handle::invokeBlocking(Task task) const
         return false;
     }
 
-    auto call       = std::make_shared<Task>(std::move(task));
-    auto completion = std::make_shared<BlockingCall>();
-    auto result     = completion->result();
+    auto       completion = std::make_shared<BlockingCall>();
+    auto       result     = completion->result();
+    State::Job job(std::move(task), completion, {});
 
     {
         std::lock_guard<std::mutex> lock(state->mutex);
@@ -559,7 +788,7 @@ bool EventLoop::Handle::invokeBlocking(Task task) const
         }
 
         completion->enter(state->runner);
-        state->ready.push_back({call, completion, {}});
+        state->push(std::move(job));
     }
 
     state->wake.notify_one();
@@ -582,7 +811,7 @@ bool EventLoop::Handle::schedule(Clock::time_point deadline, const std::shared_p
             return false;
         }
 
-        state->timers.emplace(deadline, State::Job {task, {}, {}});
+        state->timers.emplace(deadline, State::Job(task, {}));
     }
 
     state->wake.notify_one();

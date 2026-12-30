@@ -78,6 +78,8 @@ public:
     }
 
 private:
+    friend class EventLoop;
+
     template <typename...>
     friend class Signal;
 

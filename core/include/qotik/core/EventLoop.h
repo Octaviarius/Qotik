@@ -11,6 +11,7 @@
 #include <future>
 #include <memory>
 #include <qotik/core/ClassMacros.h>
+#include <qotik/core/Connection.h>
 #include <qotik/core/Export.h>
 #include <utility>
 
@@ -56,6 +57,27 @@ namespace qotik
 class EventLoop
 {
     struct State;
+
+    // Keep the weak reference outside the closure so small argument packs
+    // can use the inline storage provided by std::function.
+    struct Delivery
+    {
+        std::weak_ptr<Connection::Record>        pending;
+        std::function<void(Connection::Record&)> invoke;
+
+        void operator()() const
+        {
+            auto record = pending.lock();
+
+            if (record && record->isActive())
+            {
+                invoke(*record);
+            }
+        }
+    };
+
+    template <typename...>
+    friend class Signal;
 
     using Clock = std::chrono::steady_clock;
 
@@ -120,6 +142,11 @@ public:
         friend class EventLoop;
         friend class Object;
         friend class Timer;
+
+        template <typename...>
+        friend class Signal;
+
+        QOTIK_EXPORT bool enqueue(Delivery delivery) const;
 
         explicit Handle(const std::shared_ptr<State>& state)
             : m_state(state)

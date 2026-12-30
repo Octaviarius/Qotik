@@ -468,14 +468,9 @@ private:
                 }
             }
 
-            auto task = [pending, args...]() mutable {
-                auto current = pending.lock();
-
-                if (current && current->isActive())
-                {
-                    current->invoke(args...);
-                }
-            };
+            EventLoop::Delivery delivery {pending, [args...](Connection::Record& record) mutable {
+                                              static_cast<Entry&>(record).invoke(args...);
+                                          }};
 
             if (type == ConnectionType::BlockingQueued)
             {
@@ -484,11 +479,11 @@ private:
                 auto                         loop = route->loop;
                 lock.unlock();
 
-                loop.invokeBlocking(std::move(task));
+                loop.invokeBlocking(std::move(delivery));
             }
             else
             {
-                Object::enqueue(route, std::move(task));
+                Object::enqueue(route, std::move(delivery));
             }
         };
 
@@ -529,22 +524,17 @@ private:
             }
 
             // Value captures own queued arguments, including const references.
-            auto task = [pending, args...]() mutable {
-                auto current = pending.lock();
-
-                if (current && current->isActive())
-                {
-                    current->invoke(args...);
-                }
-            };
+            EventLoop::Delivery delivery {pending, [args...](Connection::Record& record) mutable {
+                                              static_cast<Entry&>(record).invoke(args...);
+                                          }};
 
             if (type == ConnectionType::BlockingQueued)
             {
-                target.invokeBlocking(std::move(task));
+                target.invokeBlocking(std::move(delivery));
             }
             else
             {
-                target.post(std::move(task));
+                target.enqueue(std::move(delivery));
             }
         };
 
