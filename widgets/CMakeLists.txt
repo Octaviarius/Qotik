@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/BoxLayout.cpp
     src/Layout.cpp
     src/BuiltInStyles.cpp
     src/Button.cpp
@@ -38,6 +39,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            BoxLayout
             Layout
             SizePolicy
             Module Tree Bounds State Host Render Clip Damage Picking Input Capture Focus Keyboard

@@ -155,7 +155,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 |---|---|
 | SIZEPOLICY-056 вњ“ | Define size limits and policies. |
 | LAYOUT-057 вњ“ | Arrange widgets automatically. |
-| BOXLAYOUT-058 | Share horizontal and vertical box layout logic. |
+| BOXLAYOUT-058 вњ“ | Share horizontal and vertical box layout logic. |
 | SPACER-059 | Support stretch and spacing. |
 | GRIDLAYOUT-060 | Arrange widgets in a grid. |
 
