@@ -15,6 +15,8 @@ namespace qotik
 /** \addtogroup widgets */
 /** \{ */
 
+class WidgetWindow;
+
 /**
  * \brief A GUI-thread object owned by its parent.
  *
@@ -45,7 +47,7 @@ public:
     }
 
     /** \brief Transfers ownership. \param parent New owner or null.
-     * \throws std::invalid_argument If the change would introduce a cycle.
+     * \throws std::invalid_argument For a cycle or reparenting a host root.
      */
     void setParent(Widget* parent);
 
@@ -68,7 +70,7 @@ public:
     }
 
     /** \brief Sets parent-relative bounds. \param bounds New rectangle.
-     * \throws std::invalid_argument For negative dimensions.
+     * \throws std::invalid_argument For negative dimensions or changing the host root bounds.
      */
     void setGeometry(Rect bounds);
 
@@ -120,6 +122,9 @@ public:
         setState(State::Enabled, enabled);
     }
 
+    /** \brief Returns the hosting window or null for a detached tree. */
+    WidgetWindow* window() const noexcept;
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
@@ -139,6 +144,9 @@ private:
     Rect m_bounds;
 
     States m_states = States(State::Enabled) | State::Visible;
+
+    friend class WidgetWindow;
+    WidgetWindow* m_host = nullptr;
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };

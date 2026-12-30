@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <qotik/widgets/Widget.h>
+#include <qotik/widgets/WidgetWindow.h>
 #include <stdexcept>
 
 namespace qotik
@@ -43,6 +44,11 @@ void Widget::setParent(Widget* parent)
         return;
     }
 
+    if (m_host)
+    {
+        throw std::invalid_argument("Cannot reparent a window root");
+    }
+
     for (auto* p = parent; p; p = p->m_parent)
     {
         if (p == this)
@@ -65,6 +71,11 @@ void Widget::setGeometry(Rect bounds)
     if (bounds.width() < 0 || bounds.height() < 0)
     {
         throw std::invalid_argument("Negative widget extent");
+    }
+
+    if (m_host && bounds != m_host->rect())
+    {
+        throw std::invalid_argument("Resize the hosting window instead");
     }
 
     if (m_bounds == bounds)
@@ -110,5 +121,16 @@ void Widget::setState(State flag, bool on)
     }
 
     m_states.setFlag(flag, on);
+}
+
+WidgetWindow* Widget::window() const noexcept
+{
+    auto* node = this;
+    while (node->m_parent)
+    {
+        node = node->m_parent;
+    }
+
+    return node->m_host;
 }
 } // namespace qotik
