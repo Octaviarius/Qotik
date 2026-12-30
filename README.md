@@ -28,7 +28,8 @@ The format check requires clang-format. Tests use the standard library and
 CTest. The package test installs into the build tree and builds the
 [standalone example](examples/TimerExample.cpp) against the installed package.
 
-The [CI workflow](.github/workflows/Core.yml) tests consumer language modes
+The [CI workflow](.github/workflows/Core.yml) runs only on pushes to `main`
+and manual dispatches. It tests consumer language modes
 with GCC, Clang, AppleClang and MSVC. Set `QOTIK_TEST_STANDARD` to 11, 14,
 17, 20 or 23 to select a mode for the tests. The core stays on C++11.
 When supported, the coroutine tests also run in the default configuration.
