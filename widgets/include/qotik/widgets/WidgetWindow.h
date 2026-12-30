@@ -49,6 +49,9 @@ public:
     }
 
 protected:
+    /** \brief Delivers text to the focus widget. \param text UTF-8 input. */
+    QOTIK_WIDGETS_EXPORT void textInputEvent(const std::string& text) override;
+
     /** \brief Places children after the root has been resized. */
     virtual void layoutWidgets()
     {

@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/LineEdit.cpp
     src/ScrollArea.cpp
     src/ScrollBar.cpp
     src/Slider.cpp
@@ -47,6 +48,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            LineEdit
             Scroll
             Slider
             ProgressBar

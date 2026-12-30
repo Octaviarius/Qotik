@@ -222,6 +222,40 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
             return 0;
         }
 
+        case WM_CHAR:
+        {
+            wchar_t unit = static_cast<wchar_t>(key);
+            if (IS_HIGH_SURROGATE(unit))
+            {
+                highSurrogate = unit;
+                return 0;
+            }
+
+            wchar_t units[2] = {highSurrogate, unit};
+            highSurrogate    = 0;
+            if (unit < 32 || unit == 127)
+            {
+                return 0;
+            }
+
+            bool pair = units[0] && IS_LOW_SURROGATE(unit);
+            char bytes[4];
+            int  length = WideCharToMultiByte(CP_UTF8,
+                                              WC_ERR_INVALID_CHARS,
+                                              pair ? units : &unit,
+                                              pair ? 2 : 1,
+                                              bytes,
+                                              4,
+                                              nullptr,
+                                              nullptr);
+            if (length > 0)
+            {
+                owner.textInputEvent(std::string(bytes, length));
+            }
+
+            return 0;
+        }
+
         case WM_KEYDOWN:
         case WM_KEYUP:
         case WM_SYSKEYDOWN:
@@ -247,6 +281,7 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
 
         case WM_SETFOCUS:
         case WM_KILLFOCUS:
+            highSurrogate = 0;
             owner.focusEvent({message == WM_SETFOCUS});
             break;
         case WM_DPICHANGED:

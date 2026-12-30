@@ -99,6 +99,12 @@ public:
     QOTIK_GUI_EXPORT void update(Rect area);
 
 protected:
+    /** \brief Receives committed text separately from physical keys. \param text UTF-8 input. */
+    virtual void textInputEvent(const std::string& text)
+    {
+        (void)text;
+    }
+
     /** \brief Repaints invalid pixels. Calling update() here requests a later frame.
      * \param event Borrowed damage description valid until return.
      */

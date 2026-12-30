@@ -243,6 +243,12 @@ public:
     }
 
 protected:
+    /** \brief Receives committed text separately from physical keys. \param text UTF-8 input. */
+    virtual void textInputEvent(const std::string& text)
+    {
+        (void)text;
+    }
+
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
     {

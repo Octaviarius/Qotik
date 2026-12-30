@@ -1,0 +1,75 @@
+/**
+ * \file
+ * \brief Single-line input.
+ */
+#pragma once
+
+#include <qotik/core/Signal.h>
+#include <qotik/widgets/Widget.h>
+#include <qotik/widgets/Widgets.h>
+
+namespace qotik
+{
+/** \addtogroup widgets */
+/** \{ */
+
+/** \brief UTF-8 editor with horizontal scrolling and code-point navigation.
+ * Shift extends a selection. Ctrl+A selects all. Enter confirms and Escape cancels. */
+class LineEdit : public Widget
+{
+public:
+    /** \brief Creates an empty editor. \param parent Optional owner. */
+    QOTIK_WIDGETS_EXPORT explicit LineEdit(Widget* parent = nullptr);
+    /** \brief Returns current UTF-8 text until the next edit. */
+    const std::string& text() const noexcept
+    {
+        return m_text;
+    }
+
+    /** \brief Replaces all text and puts the caret at the end.
+     * \param value UTF-8 text. \throws std::invalid_argument For invalid encoding or line breaks. */
+    QOTIK_WIDGETS_EXPORT void setText(const std::string& value);
+    /** \brief Returns the caret byte offset in the UTF-8 string. */
+    std::size_t cursorPosition() const noexcept
+    {
+        return cursor;
+    }
+
+    /** \brief Selects all text. */
+    void selectAll()
+    {
+        anchor = 0;
+        cursor = m_text.size();
+        update();
+    }
+
+    Signal<std::string> textChanged; /**< New text after editing or assignment. */
+    Signal<>            accepted;    /**< Enter pressed. */
+    Signal<>            canceled;    /**< Escape pressed. */
+    /** \brief Returns preferred field dimensions. */
+    Size sizeHint() const override
+    {
+        return {160, style().metrics.minimumHeight};
+    }
+
+protected:
+    /** \brief Paints the field, selection and caret. \param painter Local painter. */
+    QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
+    /** \brief Places the caret. \param event Pointer input. */
+    QOTIK_WIDGETS_EXPORT void mousePressEvent(const WidgetMouseEvent& event) override;
+    /** \brief Navigates and edits. \param event Key input. */
+    QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
+    /** \brief Inserts committed text. \param text UTF-8 input. */
+    QOTIK_WIDGETS_EXPORT void textInputEvent(const std::string& text) override;
+
+private:
+    void        replace(const std::string& text);
+    std::size_t step(std::size_t from, bool forward) const;
+    int         advance(std::size_t offset) const;
+    std::string m_text;
+    std::size_t cursor = 0, anchor = 0;
+    int         scroll = 0;
+};
+
+/** \} */
+} // namespace qotik

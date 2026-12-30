@@ -25,6 +25,8 @@ struct Window::Private final : detail::Surface
     bool                                  painting  = false;
     bool                                  capturing = false;
 
+    wchar_t highSurrogate = 0;
+
     UINT dpi = 96;
 
     Cursor  shape   = Cursor::Arrow;

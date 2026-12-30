@@ -324,4 +324,12 @@ void WidgetWindow::requestLayout()
     m_layoutPending = true;
     update();
 }
+
+void WidgetWindow::textInputEvent(const std::string& text)
+{
+    if (m_focus)
+    {
+        m_focus->textInputEvent(text);
+    }
+}
 } // namespace qotik
