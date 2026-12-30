@@ -157,6 +157,17 @@ the values before returning to the selected loop. A zero-argument signal
 yields void and a single argument yields the value directly. Calling
 `task.cancel()` disconnects the pending subscription.
 
+## Worker pool
+
+`qotik::ThreadPool pool(4);` starts four workers. In C++11 and later use
+`pool.post(callback)` and `pool.waitForDone()` for independent computations.
+Include `<qotik/core/ThreadPool.h>`. Call `pool.stop()` to discard waiting
+work and prevent further submissions. Active operations finish normally.
+
+Inside a C++20 task, `int answer = co_await pool.run([] { return 42; });`
+returns the value on the previously selected loop. The callable runs on a
+pool worker and any exception propagates through the await expression.
+
 ## Core headers
 
 Use `<qotik/core/Version.h>` for `QOTIK_VERSION` and `QOTIK_VERSION_CHECK(major, minor, patch)`.

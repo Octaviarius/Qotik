@@ -3,6 +3,7 @@
 #include <memory>
 #include <qotik/core/Task.h>
 #include <qotik/core/Thread.h>
+#include <qotik/core/ThreadPool.h>
 #include <stdexcept>
 #include <vector>
 
@@ -361,6 +362,46 @@ void checkComposition()
     }
 }
 
+Task<> calculate(EventLoop& loop, ThreadPool& pool)
+{
+    co_await loop;
+    auto caller = std::this_thread::get_id();
+    auto answer = co_await pool.run([caller] {
+        check(std::this_thread::get_id() != caller);
+        return std::make_unique<int>(42);
+    });
+
+    check(loop.isCurrentThread() && *answer == 42);
+    co_await pool.run([] { });
+
+    try
+    {
+        co_await pool.run([] { throw std::invalid_argument("worker"); });
+        check(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+        check(loop.isCurrentThread());
+    }
+
+    loop.stop();
+}
+
+void checkPool()
+{
+    ThreadPool pool(2);
+    EventLoop  loop;
+    auto       work = calculate(loop, pool);
+    loop.run();
+    work.result();
+    pool.waitForDone();
+    pool.stop();
+
+    auto rejected = pool.run([] { return 7; });
+    check(rejected.isCancelled());
+    checkError(rejected, std::future_errc::broken_promise);
+}
+
 void checkWorkers()
 {
     Thread first;
@@ -400,6 +441,7 @@ int main()
     checkExplicitCancel();
     checkSignals();
     checkComposition();
+    checkPool();
     checkWorkers();
 
     return 0;

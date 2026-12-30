@@ -1,5 +1,5 @@
 find_package(Threads REQUIRED)
-add_library(QotikCore src/EventLoop.cpp src/Thread.cpp src/Timer.cpp)
+add_library(QotikCore src/EventLoop.cpp src/Thread.cpp src/ThreadPool.cpp src/Timer.cpp)
 add_library(Qotik::Core ALIAS QotikCore)
 
 option(QOTIK_ENABLE_LOGGING "Build stream diagnostics and message handlers" ON)
@@ -90,7 +90,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     target_link_libraries(SignalBenchmark PRIVATE Qotik::Core)
     set_target_properties(SignalBenchmark PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 
-    foreach(name IN ITEMS ClassMacros Schedule Queue Migration Logging Dispatch Timeout Context Subscription Clock Scope Foundations Signal Delivery Timer)
+    foreach(name IN ITEMS ClassMacros ThreadPool Schedule Queue Migration Logging Dispatch Timeout Context Subscription Clock Scope Foundations Signal Delivery Timer)
         add_executable(${name}Test tests/${name}Test.cpp)
         target_link_libraries(${name}Test PRIVATE Qotik::Core)
         set_target_properties(${name}Test PROPERTIES

@@ -31,6 +31,7 @@ Adapters can use those APIs and post tasks to an event loop.
 | `SignalBlocker` | Suppresses emissions for a scope. Nested blockers count independently. |
 | `Task<T>` | Returns one asynchronous result and suspends on a loop, delay or another task in C++20 and later. |
 | `Timer` | Schedules a single or recurring deadline and emits `timeout`. |
+| `ThreadPool` | Runs queued computations on a fixed set of workers. C++20 run() returns an awaitable result. |
 | `Thread` | Owns a worker thread and its event loop. Handles stop requests and joining. |
 | `ScopeGuard` | Runs a cleanup action at scope exit unless dismissed. |
 | `ScopedValueRollback<T>` | Restores a saved variable on scope exit. |
