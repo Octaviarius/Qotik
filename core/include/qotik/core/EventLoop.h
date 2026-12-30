@@ -175,9 +175,25 @@ public:
     QOTIK_EXPORT bool hasPendingEvents() const;
 
     /**
+     * \brief Dispatches one batch of ready tasks and due timers on the calling thread.
+     * \return True if at least one queued job ran. Empty or stopped loops return false.
+     * \throws std::logic_error If run() or processEvents() is already active on this loop.
+     *
+     * Call repeatedly to integrate an idle loop with an external main loop.
+     * This method never waits for more work. New posts wait for the next batch.
+     * Each callback runs to completion and can still block the caller.
+     * During dispatch isCurrentThread() is true and Auto delivery is direct.
+     * isRunning() remains false and blocking submissions are rejected.
+     *
+     * Calling stop() discards the rest of the batch. An uncaught exception
+     * stops the loop and propagates to the caller, as it does in run().
+     */
+    QOTIK_EXPORT bool processEvents();
+
+    /**
      * \brief Processes tasks and timers on the calling thread until stopped.
      * \return The first requested exit code. Calling run() after stop() returns that code immediately.
-     * \throws std::logic_error If another run() is already active on this loop.
+     * \throws std::logic_error If run() or processEvents() is already active on this loop.
      *
      * An uncaught asynchronous task exception stops the loop and propagates to the caller.
      * Blocking calls propagate exceptions to their senders instead.

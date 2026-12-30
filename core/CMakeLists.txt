@@ -23,7 +23,7 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
 endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
-    foreach(name IN ITEMS ClassMacros Timeout Context Subscription Clock Scope Foundations Signal Delivery Timer)
+    foreach(name IN ITEMS ClassMacros Dispatch Timeout Context Subscription Clock Scope Foundations Signal Delivery Timer)
         add_executable(${name}Test tests/${name}Test.cpp)
         target_link_libraries(${name}Test PRIVATE Qotik::Core)
         set_target_properties(${name}Test PROPERTIES

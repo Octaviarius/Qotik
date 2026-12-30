@@ -105,6 +105,7 @@ struct EventLoop::State
     std::condition_variable wake;
     std::mutex              mutex;
     ThreadId                runner;
+    ThreadId                dispatcher;
     bool                    stopped = false;
     int                     code    = 0;
 
@@ -138,18 +139,26 @@ struct EventLoop::State
         }
     }
 
-    Job take()
+    void enqueueDueTimers()
+    {
+        const auto now = Clock::now();
+
+        while (!timers.empty() && timers.begin()->first <= now)
+        {
+            ready.push_back({timers.begin()->second, {}});
+            timers.erase(timers.begin());
+        }
+    }
+
+    Job take(bool wait = true)
     {
         std::unique_lock<std::mutex> lock(mutex);
 
         while (!stopped)
         {
-            const auto now = Clock::now();
-
-            while (!timers.empty() && timers.begin()->first <= now)
+            if (wait)
             {
-                ready.push_back({timers.begin()->second, {}});
-                timers.erase(timers.begin());
+                enqueueDueTimers();
             }
 
             if (!ready.empty())
@@ -157,6 +166,11 @@ struct EventLoop::State
                 Job job = std::move(ready.front());
                 ready.pop_front();
                 return job;
+            }
+
+            if (!wait)
+            {
+                return {};
             }
 
             if (timers.empty())
@@ -195,6 +209,61 @@ bool EventLoop::hasPendingEvents() const
     return !m_state->ready.empty() || (!m_state->timers.empty() && m_state->timers.begin()->first <= Clock::now());
 }
 
+bool EventLoop::processEvents()
+{
+    auto        state = m_state;
+    std::size_t count = 0;
+
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+
+        if (state->runner != ThreadId() || state->dispatcher != ThreadId())
+        {
+            throw std::logic_error("Event loop is already dispatching");
+        }
+
+        if (state->stopped)
+        {
+            return false;
+        }
+
+        state->enqueueDueTimers();
+        count             = state->ready.size();
+        state->dispatcher = std::this_thread::get_id();
+    }
+
+    bool processed = false;
+
+    try
+    {
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            auto job = state->take(false);
+
+            if (!job.task)
+            {
+                break;
+            }
+
+            (*job.task)();
+            processed = true;
+        }
+    }
+    catch (...)
+    {
+        state->stop(1);
+
+        std::lock_guard<std::mutex> lock(state->mutex);
+        state->dispatcher = ThreadId();
+        throw;
+    }
+
+    std::lock_guard<std::mutex> lock(state->mutex);
+    state->dispatcher = ThreadId();
+
+    return processed;
+}
+
 int EventLoop::run()
 {
     return run(nullptr);
@@ -207,7 +276,7 @@ int EventLoop::run(std::promise<void>* started)
     {
         std::lock_guard<std::mutex> lock(state->mutex);
 
-        if (state->runner != ThreadId())
+        if (state->runner != ThreadId() || state->dispatcher != ThreadId())
         {
             auto error = std::make_exception_ptr(std::logic_error("Event loop is already running"));
 
@@ -389,7 +458,9 @@ bool EventLoop::Handle::isCurrentThread() const
     }
 
     std::lock_guard<std::mutex> lock(state->mutex);
-    return !state->stopped && state->runner == std::this_thread::get_id();
+    const auto                  current = std::this_thread::get_id();
+
+    return !state->stopped && (state->runner == current || state->dispatcher == current);
 }
 
 bool EventLoop::Handle::isRunning() const
