@@ -163,7 +163,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 
 | Feature | Deliverable |
 |---|---|
-| RADIO-061 | Group exclusive radio buttons. |
+| RADIO-061 вњ“ | Group exclusive radio buttons. |
 | FRAME-062 | Style framed containers. |
 | PROGRESS-063 | Show progress. |
 | SLIDER-064 | Drag a slider handle. |

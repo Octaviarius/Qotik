@@ -57,6 +57,12 @@ public:
     QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
 protected:
+    /** \brief Returns the shape used for the indicator and its focus. */
+    virtual IndicatorType indicatorType() const noexcept
+    {
+        return IndicatorType::Check;
+    }
+
     /** \brief Toggles before clicked is emitted. */
     void activate() override
     {

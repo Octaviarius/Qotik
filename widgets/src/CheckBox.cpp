@@ -25,9 +25,12 @@ void CheckBox::paintEvent(Painter& painter)
     const auto  flags = states();
     const int   side  = (std::min)(s.metrics.indicatorSize, (std::min)(rect().width(), rect().height()));
     const Rect  indicator(0, (rect().height() - side) / 2, side, side);
-    s.drawIndicator(painter, indicator, flags, IndicatorType::Check);
+    s.drawIndicator(painter, indicator, flags, indicatorType());
     s.drawText(painter, rect().adjusted(side + s.metrics.spacing, 0, 0, 0), flags, text.value());
-    s.drawFocus(painter, indicator, flags, Primitive::Indicator);
+    s.drawFocus(painter,
+                indicator,
+                flags,
+                indicatorType() == IndicatorType::Check ? Primitive::Indicator : Primitive::Handle);
 }
 
 CheckBox::~CheckBox() = default;
