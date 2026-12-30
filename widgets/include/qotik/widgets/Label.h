@@ -14,11 +14,14 @@ namespace qotik
 /** \{ */
 
 /** \brief A text display using the inherited font and palette. */
-class QOTIK_WIDGETS_EXPORT Label : public Widget
+class Label : public Widget
 {
 public:
     /** \brief Creates an empty left-aligned label. \param parent Optional owner. */
-    explicit Label(Widget* parent = nullptr);
+    QOTIK_WIDGETS_EXPORT explicit Label(Widget* parent = nullptr);
+
+    /** \brief Releases this control and its attached children. */
+    QOTIK_WIDGETS_EXPORT ~Label() override;
 
     Property<std::string> text;                        /**< UTF-8 content. Changes request layout and painting. */
     Property<Alignment>   alignment {Alignment::Left}; /**< Horizontal text alignment. */
@@ -36,11 +39,11 @@ public:
     }
 
     /** \brief Returns the measured text extent. */
-    Size sizeHint() const override;
+    QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
 protected:
     /** \brief Draws the text primitive. \param painter Local painter. */
-    void paintEvent(Painter& painter) override;
+    QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
 };
 
 /** \} */

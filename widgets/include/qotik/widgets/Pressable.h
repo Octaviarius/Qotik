@@ -19,11 +19,14 @@ namespace qotik
  * Successful release calls click(), which runs activate() before clicked.
  * Keep the control alive during synchronous notification.
  */
-class QOTIK_WIDGETS_EXPORT Pressable : public Widget
+class Pressable : public Widget
 {
 public:
     /** \brief Creates a focusable control. \param parent Optional owner. */
-    explicit Pressable(Widget* parent = nullptr);
+    QOTIK_WIDGETS_EXPORT explicit Pressable(Widget* parent = nullptr);
+
+    /** \brief Releases this control and its attached children. */
+    QOTIK_WIDGETS_EXPORT ~Pressable() override;
 
     /** \brief Returns false while a captured pointer is outside the active shape. */
     bool isPressed() const noexcept
@@ -32,7 +35,7 @@ public:
     }
 
     /** \brief Activates an enabled control without synthesizing input events. */
-    void click();
+    QOTIK_WIDGETS_EXPORT void click();
 
     Signal<> pressed;  /**< A physical press began. */
     Signal<> released; /**< A physical press ended. */
@@ -57,31 +60,31 @@ protected:
     }
 
     /** \brief Starts a primary press. \param event Local input. */
-    void mousePressEvent(const WidgetMouseEvent& event) override;
+    QOTIK_WIDGETS_EXPORT void mousePressEvent(const WidgetMouseEvent& event) override;
 
     /** \brief Tracks the captured pointer. \param event Local input. */
-    void mouseMoveEvent(const WidgetMouseEvent& event) override;
+    QOTIK_WIDGETS_EXPORT void mouseMoveEvent(const WidgetMouseEvent& event) override;
 
     /** \brief Completes the gesture only inside the shape. \param event Local input. */
-    void mouseReleaseEvent(const WidgetMouseEvent& event) override;
+    QOTIK_WIDGETS_EXPORT void mouseReleaseEvent(const WidgetMouseEvent& event) override;
 
     /** \brief Disarms the pointer after losing capture. */
-    void mouseCancelEvent() override;
+    QOTIK_WIDGETS_EXPORT void mouseCancelEvent() override;
 
     /** \brief Removes pressed feedback on exit. */
-    void leaveEvent() override;
+    QOTIK_WIDGETS_EXPORT void leaveEvent() override;
 
     /** \brief Begins a non-repeated shortcut. \param event Key input. */
-    void keyPressEvent(const KeyEvent& event) override;
+    QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
 
     /** \brief Completes the matching shortcut. \param event Key input. */
-    void keyReleaseEvent(const KeyEvent& event) override;
+    QOTIK_WIDGETS_EXPORT void keyReleaseEvent(const KeyEvent& event) override;
 
     /** \brief Cancels pending activation when focus leaves. */
-    void focusOutEvent() override;
+    QOTIK_WIDGETS_EXPORT void focusOutEvent() override;
 
     /** \brief Cancels without activation. Repeated calls have no effect. */
-    void cancelPress();
+    QOTIK_WIDGETS_EXPORT void cancelPress();
 
 private:
     enum class Source

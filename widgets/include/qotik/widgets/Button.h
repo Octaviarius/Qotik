@@ -14,11 +14,14 @@ namespace qotik
 /** \{ */
 
 /** \brief A text action using the same button contour for painting and pointer input. */
-class QOTIK_WIDGETS_EXPORT Button : public Pressable
+class Button : public Pressable
 {
 public:
     /** \brief Creates an empty button. \param parent Optional owner. */
-    explicit Button(Widget* parent = nullptr);
+    QOTIK_WIDGETS_EXPORT explicit Button(Widget* parent = nullptr);
+
+    /** \brief Releases this control and its attached children. */
+    QOTIK_WIDGETS_EXPORT ~Button() override;
 
     Property<std::string> text; /**< UTF-8 caption. Updates request layout. */
 
@@ -29,14 +32,14 @@ public:
     }
 
     /** \brief Returns text size plus padding and minimum height. */
-    Size sizeHint() const override;
+    QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
     /** \brief Returns Body inside the styled outline. \param point Local pixel. */
-    PartId hitTest(Point point) const override;
+    QOTIK_WIDGETS_EXPORT PartId hitTest(Point point) const override;
 
 protected:
     /** \brief Draws the surface, caption and focus ring. \param painter Local painter. */
-    void paintEvent(Painter& painter) override;
+    QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
 };
 
 /** \} */

@@ -18,4 +18,6 @@ void Label::paintEvent(Painter& painter)
 {
     style().drawText(painter, rect(), states(), text.value(), alignment.value());
 }
+
+Label::~Label() = default;
 } // namespace qotik

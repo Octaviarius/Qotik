@@ -6,6 +6,11 @@
 
 namespace qotik
 {
+Style::Style()                        = default;
+Style::Style(const Style&)            = default;
+Style& Style::operator=(const Style&) = default;
+Style::~Style()                       = default;
+
 PainterPath Style::outline(Primitive element, Rect bounds) const
 {
     PainterPath path;

@@ -28,14 +28,14 @@ class WidgetWindow;
  * to take ownership. Keep event receivers alive until dispatch returns and defer
  * structural changes during painting using the application loop.
  */
-class QOTIK_WIDGETS_EXPORT Widget
+class Widget
 {
 public:
     /** \brief Creates a widget. \param parent Optional owner. \throws std::logic_error Outside the GUI thread. */
-    explicit Widget(Widget* parent = nullptr);
+    QOTIK_WIDGETS_EXPORT explicit Widget(Widget* parent = nullptr);
 
     /** \brief Detaches and destroys the remaining subtree. */
-    virtual ~Widget();
+    QOTIK_WIDGETS_EXPORT virtual ~Widget();
 
     /** \brief Returns the owner, or null for a root. */
     Widget* parent() const noexcept
@@ -52,7 +52,7 @@ public:
     /** \brief Transfers ownership. \param parent New owner or null.
      * \throws std::invalid_argument For a cycle or reparenting a host root.
      */
-    void setParent(Widget* parent);
+    QOTIK_WIDGETS_EXPORT void setParent(Widget* parent);
 
     /** \brief Returns bounds relative to the parent. */
     Rect geometry() const noexcept
@@ -75,7 +75,7 @@ public:
     /** \brief Sets parent-relative bounds. \param bounds New rectangle.
      * \throws std::invalid_argument For negative dimensions or changing the host root bounds.
      */
-    void setGeometry(Rect bounds);
+    QOTIK_WIDGETS_EXPORT void setGeometry(Rect bounds);
 
     /** \brief Moves without resizing. \param position New top left in parent coordinates. */
     void move(Point position)
@@ -90,7 +90,7 @@ public:
     }
 
     /** \brief Maps to window coordinates. \param point Local point. */
-    Point mapToWindow(Point point) const noexcept;
+    QOTIK_WIDGETS_EXPORT Point mapToWindow(Point point) const noexcept;
 
     /** \brief Maps from window coordinates. \param point Client point. */
     Point mapFromWindow(Point point) const noexcept
@@ -99,7 +99,7 @@ public:
     }
 
     /** \brief Returns paint state including restrictions inherited from ancestors. */
-    States states() const noexcept;
+    QOTIK_WIDGETS_EXPORT States states() const noexcept;
 
     /** \brief Returns effective visibility within the tree, independent of the native window. */
     bool isVisible() const noexcept
@@ -126,7 +126,7 @@ public:
     }
 
     /** \brief Returns the hosting window or null for a detached tree. */
-    WidgetWindow* window() const noexcept;
+    QOTIK_WIDGETS_EXPORT WidgetWindow* window() const noexcept;
 
     /** \brief Requests a deferred repaint of all visible pixels of this subtree. */
     void update() const
@@ -138,13 +138,13 @@ public:
      * \param area Local rectangle to invalidate. Hidden and detached nodes do nothing.
      * \throws std::system_error If the native window cannot be invalidated.
      */
-    void update(Rect area) const;
+    QOTIK_WIDGETS_EXPORT void update(Rect area) const;
 
     /** \brief Moves this node above all siblings and invalidates its area. */
-    void raise();
+    QOTIK_WIDGETS_EXPORT void raise();
 
     /** \brief Moves this node below all siblings and invalidates its area. */
-    void lower();
+    QOTIK_WIDGETS_EXPORT void lower();
 
     /** \brief Standard regions. Custom widgets can assign values above Body. */
     enum Part : PartId
@@ -184,26 +184,26 @@ public:
     }
 
     /** \brief Opts into keyboard focus. \param enabled Whether focus is allowed. */
-    void setFocusable(bool enabled);
+    QOTIK_WIDGETS_EXPORT void setFocusable(bool enabled);
 
     /** \brief Requests focus if attached, visible, enabled and focusable. */
-    void setFocus();
+    QOTIK_WIDGETS_EXPORT void setFocus();
 
     /** \brief Releases focus if held by this node. */
-    void clearFocus();
+    QOTIK_WIDGETS_EXPORT void clearFocus();
 
     /** \brief Returns the nearest local override or the application default. */
-    const Style& style() const;
+    QOTIK_WIDGETS_EXPORT const Style& style() const;
 
     /** \brief Sets a borrowed subtree style and schedules a repaint.
      * \param style Style that outlives its use, or null to resume inheritance.
      */
-    void setStyle(const Style* style);
+    QOTIK_WIDGETS_EXPORT void setStyle(const Style* style);
 
     /** \brief Sets the GUI thread default and refreshes all windows.
      * \param style Borrowed until replaced or application shutdown. Null restores the built-in style.
      */
-    static void setDefaultStyle(const Style* style);
+    QOTIK_WIDGETS_EXPORT static void setDefaultStyle(const Style* style);
 
     /** \brief Returns the preferred extent in client pixels. The base preference is empty. */
     virtual Size sizeHint() const
@@ -212,7 +212,7 @@ public:
     }
 
     /** \brief Requests a layout pass and repaint when the size hint may have changed. */
-    void updateGeometry() const;
+    QOTIK_WIDGETS_EXPORT void updateGeometry() const;
 
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
@@ -222,7 +222,7 @@ protected:
     }
 
     /** \brief Changes a local flag. \param flag State to modify. \param on New value. */
-    void setState(State flag, bool on);
+    QOTIK_WIDGETS_EXPORT void setState(State flag, bool on);
 
     /** \brief Draws in local coordinates clipped to this node, its ancestors and the current damage. \param painter
      * Shared painter borrowed until return. */

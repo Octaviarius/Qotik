@@ -48,6 +48,11 @@ void WidgetWindow::paintEvent(const PaintEvent&)
     m_root.render(painter);
 }
 
+HitResult WidgetWindow::widgetAt(Point point)
+{
+    return m_root.pick(point);
+}
+
 void WidgetWindow::forget(Widget& branch, bool notify)
 {
     if (branch.includes(m_focus))

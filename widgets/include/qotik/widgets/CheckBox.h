@@ -16,11 +16,14 @@ namespace qotik
 /** \brief A text toggle. The indicator and caption share the whole clickable area.
  * Both user activation and property writes notify toggled once per change.
  */
-class QOTIK_WIDGETS_EXPORT CheckBox : public Pressable
+class CheckBox : public Pressable
 {
 public:
     /** \brief Creates an unchecked control. \param parent Optional owner. */
-    explicit CheckBox(Widget* parent = nullptr);
+    QOTIK_WIDGETS_EXPORT explicit CheckBox(Widget* parent = nullptr);
+
+    /** \brief Releases this control and its attached children. */
+    QOTIK_WIDGETS_EXPORT ~CheckBox() override;
 
     Property<std::string> text;                      /**< UTF-8 caption. */
     Property<bool>        checked;                   /**< Persistent selection. */
@@ -51,7 +54,7 @@ public:
     }
 
     /** \brief Returns the size of the indicator and caption with spacing. */
-    Size sizeHint() const override;
+    QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
 protected:
     /** \brief Toggles before clicked is emitted. */
@@ -61,7 +64,7 @@ protected:
     }
 
     /** \brief Draws the indicator, caption and focus. \param painter Local painter. */
-    void paintEvent(Painter& painter) override;
+    QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
 };
 
 /** \} */

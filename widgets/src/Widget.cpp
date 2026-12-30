@@ -186,7 +186,8 @@ void Widget::render(Painter& painter)
     }
 
     painter.save();
-    painter.translate(m_bounds.x(), m_bounds.y());
+    const PointF offset(m_bounds.topLeft());
+    painter.translate(offset.x(), offset.y());
     painter.intersectClipRect(rect());
     painter.save();
     paintEvent(painter);

@@ -31,4 +31,6 @@ void Button::paintEvent(Painter& painter)
     s.drawText(painter, rect().adjusted(pad, 0, -pad, 0), flags, text.value(), Alignment::Center, TextRole::OnAccent);
     s.drawFocus(painter, rect(), flags, Primitive::Button);
 }
+
+Button::~Button() = default;
 } // namespace qotik

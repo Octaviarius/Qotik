@@ -29,4 +29,6 @@ void CheckBox::paintEvent(Painter& painter)
     s.drawText(painter, rect().adjusted(side + s.metrics.spacing, 0, 0, 0), flags, text.value());
     s.drawFocus(painter, indicator, flags, Primitive::Indicator);
 }
+
+CheckBox::~CheckBox() = default;
 } // namespace qotik

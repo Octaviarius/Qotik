@@ -5,8 +5,10 @@ using namespace qotik;
 
 int main()
 {
-    Application  app;
-    Style        global, local;
+    Application app;
+    Style       global;
+    Style       local(global);
+    local = global;
     WidgetWindow w;
     Widget       group(&w.root());
     Widget       child(&group);

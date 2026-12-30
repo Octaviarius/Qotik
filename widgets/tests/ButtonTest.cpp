@@ -23,11 +23,12 @@ struct Slope : Style
             return Style::outline(element, r);
         }
 
+        const RectF bounds(r);
         PainterPath path;
         path.moveTo(20, 0);
-        path.lineTo(r.right(), 0);
-        path.lineTo(r.right() - 20, r.bottom());
-        path.lineTo(0, r.bottom());
+        path.lineTo(bounds.right(), 0);
+        path.lineTo(bounds.right() - 20, bounds.bottom());
+        path.lineTo(0, bounds.bottom());
         path.closeSubpath();
         return path;
     }

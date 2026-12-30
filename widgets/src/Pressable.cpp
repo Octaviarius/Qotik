@@ -113,4 +113,6 @@ void Pressable::focusOutEvent()
 {
     cancelPress();
 }
+
+Pressable::~Pressable() = default;
 } // namespace qotik

@@ -1,4 +1,12 @@
-add_library(QotikWidgets src/CheckBox.cpp src/Button.cpp src/Pressable.cpp src/Label.cpp src/Style.cpp src/WidgetWindow.cpp src/Widget.cpp src/Widgets.cpp)
+add_library(QotikWidgets
+    src/Button.cpp
+    src/CheckBox.cpp
+    src/Label.cpp
+    src/Pressable.cpp
+    src/Style.cpp
+    src/Widget.cpp
+    src/Widgets.cpp
+    src/WidgetWindow.cpp)
 add_library(Qotik::Widgets ALIAS QotikWidgets)
 target_link_libraries(QotikWidgets PUBLIC Qotik::Gui)
 target_include_directories(QotikWidgets PUBLIC
@@ -20,16 +28,19 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
 endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
-    foreach(name IN ITEMS CheckBox Button Pressable Label Primitives Outline Metrics Style Palette Keyboard Focus Capture Input Picking Damage Clip Render Host State Bounds Tree Module)
+    if(BUILD_SHARED_LIBS)
+        add_custom_command(TARGET QotikWidgets POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "$<TARGET_FILE:QotikCore>" "$<TARGET_FILE:QotikGui>" "$<TARGET_FILE_DIR:QotikWidgets>")
+    endif()
+
+    foreach(name IN ITEMS
+            Module Tree Bounds State Host Render Clip Damage Picking Input Capture Focus Keyboard
+            Palette Style Metrics Outline Primitives Label Pressable Button CheckBox)
         add_executable(Widgets${name}Test tests/${name}Test.cpp)
         target_link_libraries(Widgets${name}Test PRIVATE Qotik::Widgets)
         set_target_properties(Widgets${name}Test PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
         add_test(NAME widgets.${name} COMMAND Widgets${name}Test)
         set_tests_properties(widgets.${name} PROPERTIES TIMEOUT 15)
-        if(BUILD_SHARED_LIBS)
-            add_custom_command(TARGET Widgets${name}Test POST_BUILD
-                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                    "$<TARGET_FILE:QotikCore>" "$<TARGET_FILE:QotikGui>" "$<TARGET_FILE_DIR:QotikWidgets>")
-        endif()
     endforeach()
 endif()
