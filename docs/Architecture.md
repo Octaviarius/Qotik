@@ -205,6 +205,9 @@ locks and arbitrary external waits are outside this check.
 
 ## Signal benchmark
 
+See [Benchmarks](Benchmarks.md) for the Qt comparison, snapshot measurements
+and concurrent migration results.
+
 Build the optional benchmark with `cmake --build --preset release --target SignalBenchmark`
 after configuring the release preset. Run `build/release/core/SignalBenchmark`
 to measure direct and queued delivery. The CSV reports elapsed nanoseconds
