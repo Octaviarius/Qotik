@@ -5,7 +5,28 @@ is to provide an event loop, timers and cross-thread calls using only the C++
 standard library, without external dependencies or code generators.
 
 The `core` module provides macros for controlling special member functions.
-Signals, timers and event delivery are still at the [design stage](docs/Architecture.md).
+Direct signals work without an event loop. See the [architecture](docs/Architecture.md)
+for queued delivery and timers.
+
+## Signals
+
+```cpp
+#include <qotik/core/Signal.h>
+#include <qotik/core/ScopedConnection.h>
+
+void example()
+{
+    qotik::Signal<int> changed;
+    int last = 0;
+    qotik::ScopedConnection subscription = changed.connect([&](int value) { last = value; });
+    changed(42);
+}
+```
+
+A plain `Connection` can disconnect a slot explicitly. A `ScopedConnection`
+disconnects on destruction. Pass a shared receiver and a member function to
+`connect` for weak lifetime tracking. A `SignalBlocker` temporarily suppresses
+emissions from a signal and supports nesting.
 
 ## Core headers
 
