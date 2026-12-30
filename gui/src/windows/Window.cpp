@@ -126,6 +126,15 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
             return 0;
         }
 
+        case WM_CAPTURECHANGED:
+            if (capturing)
+            {
+                capturing = false;
+                owner.mouseCaptureLostEvent();
+            }
+
+            return 0;
+
         case WM_MOUSELEAVE:
             owner.mouseLeaveEvent();
             return 0;
@@ -180,12 +189,14 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
                 if (message == WM_LBUTTONDOWN || message == WM_RBUTTONDOWN || message == WM_MBUTTONDOWN)
                 {
                     SetCapture(handle);
+                    capturing = true;
                     owner.mousePressEvent(event);
                 }
                 else
                 {
                     if (!(key & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON)) && GetCapture() == handle)
                     {
+                        capturing = false;
                         ReleaseCapture();
                     }
 

@@ -22,7 +22,9 @@ struct Window::Private final : detail::Surface
 
     detail::ComPtr<ID2D1HwndRenderTarget> windowTarget;
     Window&                               owner;
-    bool                                  painting = false;
-    HWND                                  handle   = nullptr;
+    bool                                  painting  = false;
+    bool                                  capturing = false;
+
+    HWND handle = nullptr;
 };
 } // namespace qotik

@@ -144,6 +144,11 @@ protected:
     {
     }
 
+    /** \brief Called when native pointer capture ends before the last button release. */
+    virtual void mouseCaptureLostEvent()
+    {
+    }
+
 private:
     QOTIK_DISABLE_COPY_MOVE(Window)
     friend class PaintTarget;

@@ -221,6 +221,11 @@ protected:
     {
     }
 
+    /** \brief Cancels an unfinished press when hidden, disabled, detached or interrupted. */
+    virtual void mouseCancelEvent()
+    {
+    }
+
 private:
     void detach() noexcept;
 

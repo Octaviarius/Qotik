@@ -39,6 +39,12 @@ public:
         return m_root.pick(point);
     }
 
+    /** \brief Returns the borrowed target of the current pointer gesture, or null. */
+    Widget* mouseGrabber() const noexcept
+    {
+        return m_capture;
+    }
+
 protected:
     /** \brief Places children after the root has been resized. */
     virtual void layoutWidgets()
@@ -59,6 +65,9 @@ protected:
     /** \brief Clears pointer feedback on leaving the host. */
     void mouseLeaveEvent() override;
 
+    /** \brief Cancels the current drag after losing the native grab. */
+    void mouseCaptureLostEvent() override;
+
 private:
     void resizeEvent(const ResizeEvent& event) override final;
     friend class Widget;
@@ -67,6 +76,9 @@ private:
     void    hover(HitResult hit);
     void    forget(Widget& branch, bool notify);
     Widget* m_hover = nullptr;
+
+    Widget*     m_capture = nullptr;
+    MouseButton m_button  = MouseButton::None;
 
     Widget m_root;
 };

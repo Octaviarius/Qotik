@@ -29,6 +29,18 @@ void WidgetWindow::paintEvent(const PaintEvent&)
 
 void WidgetWindow::forget(Widget& branch, bool notify)
 {
+    if (branch.includes(m_capture))
+    {
+        if (notify)
+        {
+            mouseCaptureLostEvent();
+        }
+        else
+        {
+            m_capture = nullptr;
+        }
+    }
+
     if (branch.includes(m_hover))
     {
         if (notify)
@@ -71,11 +83,56 @@ void WidgetWindow::hover(HitResult hit)
 
 void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
 {
+
+    if (m_capture && handler != &Widget::wheelEvent)
+    {
+        auto*       target = m_capture;
+        const Point local  = target->mapFromWindow(event.position);
+        PartId      part   = Widget::None;
+        if (target->rect().contains(local))
+        {
+            bool inside = true;
+            for (auto* p = target->parent(); p; p = p->parent())
+            {
+                if (!p->rect().contains(p->mapFromWindow(event.position)))
+                {
+                    inside = false;
+                    break;
+                }
+            }
+
+            if (inside)
+            {
+                part = target->hitTest(local);
+            }
+        }
+
+        hover({part ? target : nullptr, part});
+        if (m_capture != target)
+        {
+            return;
+        }
+
+        if (handler == &Widget::mouseReleaseEvent && event.button == m_button)
+        {
+            m_capture = nullptr;
+        }
+
+        (target->*handler)({local, event.button, event.wheelDelta, part});
+        return;
+    }
+
     const auto hit = widgetAt(event.position);
     hover(hit);
     auto* target = hit.widget;
     if (target && m_hover == target)
     {
+        if (handler == &Widget::mousePressEvent)
+        {
+            m_capture = target;
+            m_button  = event.button;
+        }
+
         (target->*handler)({target->mapFromWindow(event.position), event.button, event.wheelDelta, hit.part});
     }
 }
@@ -103,5 +160,15 @@ void WidgetWindow::mouseReleaseEvent(const MouseEvent& event)
 void WidgetWindow::wheelEvent(const MouseEvent& event)
 {
     route(event, &Widget::wheelEvent);
+}
+
+void WidgetWindow::mouseCaptureLostEvent()
+{
+    auto* target = m_capture;
+    m_capture    = nullptr;
+    if (target)
+    {
+        target->mouseCancelEvent();
+    }
 }
 } // namespace qotik
