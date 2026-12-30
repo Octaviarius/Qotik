@@ -392,8 +392,8 @@ void Widget::updateGeometry() const
 
 void Widget::setSizePolicy(const SizePolicy& value)
 {
-    if (value.minimum.width() < 0 || value.minimum.height() < 0 || value.maximum.width() < value.minimum.width()
-        || value.maximum.height() < value.minimum.height())
+    if (value.stretch <= 0 || value.minimum.width() < 0 || value.minimum.height() < 0
+        || value.maximum.width() < value.minimum.width() || value.maximum.height() < value.minimum.height())
     {
         throw std::invalid_argument("Invalid size limits");
     }

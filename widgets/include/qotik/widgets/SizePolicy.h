@@ -36,6 +36,8 @@ struct SizePolicy
     Size   maximum    = {INT_MAX, INT_MAX}; /**< Inclusive upper bounds. */
     Policy horizontal = Policy::Preferred;  /**< Horizontal sizing. */
     Policy vertical   = Policy::Preferred;  /**< Vertical sizing. */
+    int    stretch    = 1;                  /**< Positive surplus weight on expanding axes. */
+
     /** \brief Clamps a preference. \param hint Requested extent. \return Constrained extent. */
     Size bounded(Size hint) const noexcept
     {

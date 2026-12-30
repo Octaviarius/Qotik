@@ -22,7 +22,7 @@ namespace detail
             maximum            = (std::max)(maximum, mode == Policy::Fixed ? hint : axis(policy.maximum));
             if (mode == Policy::Expanding)
             {
-                weight = 1;
+                weight = (std::max)(weight, policy.stretch);
             }
         }
     };
