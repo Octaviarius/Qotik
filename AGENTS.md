@@ -1,6 +1,7 @@
 # Working on Qotik
 
 Qotik is a small C++11 event core. Start with the [README](README.md).
+See the [architecture](docs/Architecture.md) for the proposed design.
 
 ## Development
 

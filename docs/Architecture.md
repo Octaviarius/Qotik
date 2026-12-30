@@ -1,0 +1,135 @@
+# Qotik architecture
+
+This document describes the proposed event core. The API is still subject to change.
+
+## Scope
+
+Qotik connects objects through typed signals and slots. A signal can call a
+slot immediately or post a task to the receiver's event loop. Each loop uses
+one ready queue for posted tasks and timer callbacks.
+
+The core uses C++11 and the standard library. All C++ types live in the
+`qotik` namespace. The proposed distribution is a static library with template
+definitions in public headers. Applications can ship without a separate Qotik
+DLL and choose how to link the C++ runtime.
+
+The initial scope excludes GUI components, reflection, network protocols and
+device drivers. Socket and serial port readiness depend on platform APIs.
+Adapters can use those APIs and post tasks to an event loop.
+
+## Components
+
+| Component | Responsibility |
+|---|---|
+| `Signal<Args...>` | Stores typed subscriptions to functions, lambdas and member functions. |
+| `Connection` | Reports whether a subscription is active. Disconnecting it twice is safe. |
+| `ScopedConnection` | Owns a subscription and disconnects it on destruction. |
+| `Object` | Binds a receiver to a loop and lets connections track its lifetime. |
+| `EventLoop` | Accepts tasks from multiple threads and runs tasks and timers on one thread. |
+| `Timer` | Schedules a single or recurring deadline and emits `timeout`. |
+| `Thread` | Owns a worker thread and its event loop. Handles stop requests and joining. |
+| `Application` | Owns the main loop. `exec()` runs it and `quit()` requests a stop. |
+
+Direct connections work without `Application`, `Object` or a running loop.
+Queued delivery requires an explicit loop or a receiver bound to a loop.
+
+## Signal delivery
+
+A worker thread polls a sensor. The controller updates application state on
+the main thread. When the sensor emits `valueChanged(23)`, the main loop
+delivers a copy of the value to the controller.
+
+```text
+Worker thread                         Main thread
+Timer -> Sensor::poll()
+         valueChanged(23)
+             |
+             +--- post(task) -------> EventLoop
+                                          |
+                                          +-> Controller::onValueChanged(23)
+```
+
+| Mode | When and where the slot runs |
+|---|---|
+| `Direct` | Immediately on the thread emitting the signal. |
+| `Queued` | When the receiver's loop processes the task, even for a same-thread emission. |
+| `Auto` | Immediately if the current thread runs the receiver's loop, otherwise through its queue. |
+
+A bound receiver defaults to `Auto`. A free handler without a context defaults
+to `Direct`. Each emission evaluates `Auto` using the actual calling thread.
+Applications must synchronize access when forcing `Direct` across threads.
+
+1. Under a lock, the signal snapshots references to its connections in
+   subscription order. It releases the lock before dispatch. New subscriptions
+   take effect on the next emission.
+2. The signal selects a delivery mode for each active connection. The core
+   releases internal locks before calling user code.
+3. A queued task owns copies of its arguments. The first version requires
+   copyable values for queued delivery. Copying a raw pointer does not extend
+   the lifetime of the object it points to.
+4. Before calling a slot, the task checks the connection and the receiver.
+   A slot can disconnect itself or a later subscriber, or emit the signal again.
+
+## Lifetime and disconnection
+
+For tracked member functions, the proposed API accepts a `std::shared_ptr<T>`
+to the receiver. The subscription stores only a `std::weak_ptr<T>`. Immediately
+before calling the slot, the task calls `lock()` and holds the strong reference
+until the slot returns. If the receiver has expired, the task skips the call.
+A lambda that captures a raw `this` pointer has no such protection.
+
+`disconnect()` marks the shared connection record inactive. Tasks already in
+the queue check that record before dispatch. A call that has already passed
+the check may finish after `disconnect()` returns. Destroying a signal
+disconnects its subscriptions. Destroying a plain `Connection` handle leaves
+the subscription active.
+
+The first version binds a receiver to one event loop at construction. A queue
+reference must not keep a finished worker alive. Moving an object between
+loops will require a policy for pending calls and timers.
+
+## Event loop and timers
+
+One thread runs each loop. Ready tasks follow FIFO order. A
+`std::priority_queue` exposes the earliest timer deadline, measured with
+`std::chrono::steady_clock`.
+
+1. Under the loop mutex, check for a stop request, append expired timers to
+   the ready queue and take the first ready task if one exists.
+2. If the queue is empty, wait on a `std::condition_variable`. Use `wait_until()`
+   for the nearest deadline or wait indefinitely when no timer is active.
+3. Wake the loop when a task arrives, the nearest deadline changes or a stop
+   is requested. Recheck the state and deadlines after every wake-up.
+4. Run the task outside the lock. A long slot delays later tasks and timers
+   on that loop. Timers share the loop thread.
+
+Stopping or restarting a timer changes its generation number. The loop
+discards callbacks from older generations, even if they are already in the
+ready queue. A periodic timer coalesces missed intervals into one callback.
+Its next deadline follows the original schedule and skips elapsed periods.
+
+## Shutdown
+
+The proposed policy lets the running task finish and cancels pending tasks.
+Once a stop is requested, `post()` rejects new work. The loop wakes, cancels
+timers, releases queued tasks outside the lock and returns from `run()`.
+The worker's owner calls `join()` from another thread. Stopping the main loop
+leaves the application responsible for stopping its workers.
+
+## Implementation and verification
+
+| Stage | Checks |
+|---|---|
+| Direct connections | Call order, nested emissions, disconnection inside a slot and receiver destruction. |
+| Queue and loop | FIFO order, concurrent producers, wake-ups and stopping an idle loop. |
+| Cross-thread delivery | Slot thread identity in each mode, argument lifetime and pending call cancellation. |
+| Timers | Earlier deadlines, cancellation, restarts and delays spanning multiple periods. |
+| Application | Main loop exit, worker shutdown and joining, rejection of tasks after a stop request. |
+
+For a size comparison, build a minimal application and an example with a signal,
+a queue and a timer using the same compiler settings. Count the executable
+and all libraries shipped with it.
+
+Possible later additions include `Property<T>`, `moveToThread()`, `deleteLater()`
+and `BlockingQueued`. Blocking delivery needs a policy for circular waits and
+shutdown before it can be introduced.
