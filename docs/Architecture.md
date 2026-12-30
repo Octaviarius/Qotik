@@ -124,10 +124,10 @@ a queue costs at most logarithmic time in the number of active queues.
 Destination storage grows geometrically. The number of ready jobs in the
 transferred queue does not affect the amount of work.
 
-Context-bound single shots keep their deadlines. If the receiver has
-pending deadlines, the move still scans the source timer map and inserts
-the matching timers at the destination. An entire multi-slot emission
-is not atomic.
+Context-bound single shots keep their deadlines. Each receiver has one
+schedule in a separate indexed heap. A move transfers that schedule as a
+unit. The destination reserves space for both heaps before detaching either
+group. A multi-slot emission can span a transfer.
 A slot can finish on the old thread and the next slot run on the new one.
 
 Direct connections stay on the emitting thread and bypass reservations.
@@ -147,9 +147,11 @@ receiver for fast transfers and amortized allocation of queue entries.
 A queued signal stores its weak connection separately from the callable
 that owns the arguments. Small captures can use inline function storage.
 The dispatcher checks the subscription again before invoking it.
-A `std::multimap` orders timers by deadline and allows cancellation by deadline
-and task identity. The clock is
-`std::chrono::steady_clock`.
+Within each schedule, a map orders callbacks by steady-clock deadline and
+a sequence number that breaks ties across receivers. The timer heap compares
+only the earliest key in each schedule. Loop-owned timers share a schedule
+and can be cancelled by deadline and task identity. The runner merges due
+callbacks into the ready queue before dispatch.
 
 1. Under the loop mutex, check for a stop request, append expired timers to
    the ready queue and take the first ready task if one exists.

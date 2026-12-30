@@ -3,6 +3,7 @@
 #include <iostream>
 #include <new>
 #include <qotik/core/Signal.h>
+#include <qotik/core/Timer.h>
 #include <stdexcept>
 
 namespace
@@ -139,6 +140,58 @@ void measureMove(int count, int stride)
 
     std::cout << (stride == 1 ? "dense" : "mixed") << ",move_ns," << count << ',' << double(ns) / repeats << '\n';
 }
+
+void measureDeadlines(int count, int moving)
+{
+    EventLoop source;
+    EventLoop destination;
+    auto      receiver   = std::make_shared<Object>(source);
+    auto      stationary = std::make_shared<Object>(source);
+    int       delivered  = 0;
+    int       remaining  = 0;
+
+    // Leave both loops idle so even due timers stay in the deadline index.
+    for (int i = 0; i < count; ++i)
+    {
+        if (i < moving)
+        {
+            check(Timer::singleShot(0, receiver, [&] {
+                check(destination.isCurrentThread());
+                ++delivered;
+            }));
+        }
+        else
+        {
+            check(Timer::singleShot(0, stationary, [&] {
+                check(source.isCurrentThread());
+                ++remaining;
+            }));
+        }
+    }
+
+    int        repeats = 0;
+    const auto start   = Clock::now();
+
+    do
+    {
+        for (int i = 0; i < 4; ++i)
+        {
+            check(receiver->moveToThread(repeats % 2 == 0 ? destination : source));
+            ++repeats;
+        }
+    } while (Clock::now() - start < std::chrono::milliseconds(25));
+
+    check(receiver->moveToThread(destination));
+    ++repeats;
+    const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
+
+    destination.processEvents();
+    source.processEvents();
+    check(delivered == moving && remaining == count - moving);
+
+    std::cout << (moving == 1 ? "one_timer" : "all_timers") << ",move_ns," << count << ',' << double(ns) / repeats
+              << '\n';
+}
 } // namespace
 
 int main()
@@ -151,5 +204,7 @@ int main()
     {
         measureMove(count, 1);
         measureMove(count, 4);
+        measureDeadlines(count, 1);
+        measureDeadlines(count, count);
     }
 }

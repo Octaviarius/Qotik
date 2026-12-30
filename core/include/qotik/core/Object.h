@@ -164,8 +164,8 @@ private:
         std::atomic<unsigned> active {0};
 
         // Protected by the owning event loop's queue mutex.
-        std::size_t position  = 0;
-        std::size_t scheduled = 0;
+        std::size_t position      = 0;
+        std::size_t timerPosition = 0;
     };
 
     // The reservation covers synchronous calls without holding a lock across user code.
