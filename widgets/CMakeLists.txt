@@ -1,4 +1,6 @@
 add_library(QotikWidgets
+    src/ProgressBar.cpp
+    src/RangeWidget.cpp
     src/Frame.cpp
     src/RadioButton.cpp
     src/GridLayout.cpp
@@ -42,6 +44,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            ProgressBar
             Frame
             RadioButton
             GridLayout
