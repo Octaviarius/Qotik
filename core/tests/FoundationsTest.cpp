@@ -7,7 +7,9 @@
 #include <qotik/core/Task.h>
 #include <qotik/core/Version.h>
 
-static_assert(!QOTIK_HAS_COROUTINES, "C++11 must not enable coroutines");
+#if QOTIK_CXX_STANDARD < 202002L
+static_assert(!QOTIK_HAS_COROUTINES, "Coroutines require C++20");
+#endif
 
 enum class Access : unsigned char
 {
@@ -26,7 +28,7 @@ static_assert(Permissions().testFlag(Access::None), "Empty flags");
 
 static_assert(!std::is_convertible<int, Permissions>::value, "No integer conversion");
 
-static_assert(QOTIK_VERSION == QOTIK_VERSION_CHECK(0, 1, 0), "Version");
+static_assert(QOTIK_VERSION == QOTIK_VERSION_CHECK(EXPECTED_MAJOR, EXPECTED_MINOR, EXPECTED_PATCH), "Version");
 static_assert(QOTIK_CXX_STANDARD >= 201103L, "Requires C++11");
 
 #if defined(_WIN32) && !defined(QOTIK_OS_WINDOWS)
@@ -70,5 +72,5 @@ int main()
     flags ^= Access::Write;
     flags.setFlag(Access::Read);
 
-    return flags == Access::Read && std::strcmp(QOTIK_VERSION_STRING, "0.1.0") == 0 ? 0 : 3;
+    return flags == Access::Read && std::strcmp(QOTIK_VERSION_STRING, EXPECTED_VERSION) == 0 ? 0 : 3;
 }

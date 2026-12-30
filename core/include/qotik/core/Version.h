@@ -13,7 +13,7 @@
 #define QOTIK_VERSION_MAJOR 0
 
 /** \brief Minor version of the Qotik headers. */
-#define QOTIK_VERSION_MINOR 1
+#define QOTIK_VERSION_MINOR 2
 
 /** \brief Patch version of the Qotik headers. */
 #define QOTIK_VERSION_PATCH 0
@@ -30,7 +30,7 @@
  * version. QOTIK_VERSION_STRING is intended for display.
  *
  * \code{.cpp}
- * static_assert(QOTIK_VERSION >= QOTIK_VERSION_CHECK(0, 1, 0), "Qotik 0.1.0 or later required");
+ * static_assert(QOTIK_VERSION >= QOTIK_VERSION_CHECK(0, 2, 0), "Qotik 0.2.0 or later required");
  * \endcode
  */
 #define QOTIK_VERSION_CHECK(major, minor, patch) (((major) << 16) | ((minor) << 8) | (patch))
@@ -43,8 +43,23 @@
  */
 #define QOTIK_VERSION QOTIK_VERSION_CHECK(QOTIK_VERSION_MAJOR, QOTIK_VERSION_MINOR, QOTIK_VERSION_PATCH)
 
-/** \brief Version of the Qotik headers as a dotted string literal. */
-#define QOTIK_VERSION_STRING "0.1.0"
+/** \cond */
+#define QOTIK_INTERNAL_STRINGIFY_VALUE(value) #value
+#define QOTIK_INTERNAL_STRINGIFY(value)       QOTIK_INTERNAL_STRINGIFY_VALUE(value)
+/** \endcond */
+
+/**
+ * \brief Dotted version string assembled from the three numeric version macros.
+ *
+ * The result is a string literal and can be concatenated with adjacent literals
+ * at compile time. No runtime conversion or allocation is required.
+ * \code{.cpp}
+ * constexpr char banner[] = "Qotik " QOTIK_VERSION_STRING;
+ * \endcode
+ */
+#define QOTIK_VERSION_STRING                                                                                           \
+    QOTIK_INTERNAL_STRINGIFY(QOTIK_VERSION_MAJOR)                                                                      \
+    "." QOTIK_INTERNAL_STRINGIFY(QOTIK_VERSION_MINOR) "." QOTIK_INTERNAL_STRINGIFY(QOTIK_VERSION_PATCH)
 
 /** \} */
 

@@ -18,6 +18,7 @@ set_target_properties(QotikCore PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED
 
 set_target_properties(QotikCore PROPERTIES EXPORT_NAME Core)
 if(BUILD_SHARED_LIBS)
+    set_target_properties(QotikCore PROPERTIES VERSION "${PROJECT_VERSION}" SOVERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
     target_compile_definitions(QotikCore PUBLIC QOTIK_SHARED PRIVATE QOTIK_BUILD_CORE)
 endif()
 
@@ -30,6 +31,11 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
 endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    set(QOTIK_TEST_STANDARD 11 CACHE STRING "C++ standard for test consumers")
+    if(NOT QOTIK_TEST_STANDARD MATCHES "^(11|14|17|20|23)$")
+        message(FATAL_ERROR "Unsupported QOTIK_TEST_STANDARD")
+    endif()
+
     option(QOTIK_COMPARE_QT "Build the optional Qt 6 signal comparison" OFF)
     if(QOTIK_COMPARE_QT)
         find_package(Qt6 REQUIRED COMPONENTS Core)
@@ -58,17 +64,25 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         checkCoroutines()
     endif()
 
+    if(QOTIK_TEST_STANDARD GREATER_EQUAL 20 AND NOT QOTIK_TEST_COROUTINES)
+        message(FATAL_ERROR "The requested consumer test requires coroutine support")
+    endif()
+
     if(QOTIK_TEST_COROUTINES)
+        set(taskStandard 20)
+        if(QOTIK_TEST_STANDARD GREATER 20)
+            set(taskStandard ${QOTIK_TEST_STANDARD})
+        endif()
         add_executable(TaskTest tests/TaskTest.cpp)
         target_link_libraries(TaskTest PRIVATE Qotik::Core)
-        set_target_properties(TaskTest PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+        set_target_properties(TaskTest PROPERTIES CXX_STANDARD ${taskStandard} CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
         add_test(NAME core.Task COMMAND TaskTest)
         set_tests_properties(core.Task PROPERTIES TIMEOUT 30)
     endif()
 
     add_executable(MigrationStress tests/MigrationStress.cpp)
     target_link_libraries(MigrationStress PRIVATE Qotik::Core)
-    set_target_properties(MigrationStress PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+    set_target_properties(MigrationStress PROPERTIES CXX_STANDARD ${QOTIK_TEST_STANDARD} CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
     add_test(NAME core.MigrationStress COMMAND MigrationStress)
     set_tests_properties(core.MigrationStress PROPERTIES TIMEOUT 60)
 
@@ -94,11 +108,15 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         add_executable(${name}Test tests/${name}Test.cpp)
         target_link_libraries(${name}Test PRIVATE Qotik::Core)
         set_target_properties(${name}Test PROPERTIES
-            CXX_STANDARD 11
+            CXX_STANDARD ${QOTIK_TEST_STANDARD}
             CXX_STANDARD_REQUIRED ON
             CXX_EXTENSIONS OFF
         )
         add_test(NAME core.${name} COMMAND ${name}Test)
         set_tests_properties(core.${name} PROPERTIES TIMEOUT 15)
     endforeach()
+
+    target_compile_definitions(FoundationsTest PRIVATE
+        EXPECTED_MAJOR=${PROJECT_VERSION_MAJOR} EXPECTED_MINOR=${PROJECT_VERSION_MINOR}
+        EXPECTED_PATCH=${PROJECT_VERSION_PATCH} EXPECTED_VERSION="${PROJECT_VERSION}")
 endif()

@@ -8,8 +8,8 @@ results substantially.
 
 ## Qotik before and after snapshot caching
 
-The same SignalBenchmark source ran with the core from `837f3b9` and
-`f88d51c` using MinGW 15.2, Release and static linkage. Each row is the
+The same SignalBenchmark source ran with the core from `9aaa1bf` and
+`21bd539` using MinGW 15.2, Release and static linkage. Each row is the
 median of seven runs after warm-up, alternating the order of the binaries.
 The new build includes receiver migration. Stable subscription lists reuse
 one immutable snapshot until a subscription is added or removed.
@@ -28,7 +28,7 @@ one immutable snapshot until a subscription is added or removed.
 
 Build the optional static [QueueBenchmark](../core/benchmarks/QueueBenchmark.cpp)
 with MinGW 15.2, C++11 and Release flags. The same driver ran against
-`7a1f301` and `91305e8`. The numbers are medians of nine runs
+`60b8ce9` and `02c0f54`. The numbers are medians of nine runs
 after warm-up, alternating the order of the binaries.
 
 ```sh
@@ -65,7 +65,7 @@ the old loop and verifies the sequence from each sender on the new worker.
 
 ## Receiver schedules and growing queue blocks
 
-The extended QueueBenchmark ran with the core from `91305e8` and the
+The extended QueueBenchmark ran with the core from `02c0f54` and the
 current core under the same static build settings. Each row is the median
 of nine runs after one warm-up, alternating the two executables. The
 first four cases use context-bound zero-delay single shots. Both loops
@@ -106,7 +106,7 @@ build/release/core/MemoryBenchmark
 ```
 
 All three runs produced identical counts with MinGW 15.2 and static Release
-builds. The baseline implementation is `89c34f2` with a deque per queue.
+builds. The baseline implementation is `7dd215f` with a deque per queue.
 The current implementation uses growing blocks.
 
 | Receivers | Jobs each | Peak before, bytes | Peak after, bytes | Reduction |
@@ -127,7 +127,7 @@ snapshots and heap index remain live. Both versions retained about 691 kB.
 Build `TaskBenchmark` with the static Release preset. The driver requires
 C++20 and the library uses C++11. These are medians of nine pairs on MinGW
 15.2 after a warm-up pair, alternating the order. The same driver ran on
-`38e2bdf` and the optimized implementation.
+`2c37df0` and the optimized implementation.
 
 | Measurement | Before | After |
 |---|---:|---:|

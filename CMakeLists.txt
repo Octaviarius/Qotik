@@ -1,5 +1,15 @@
 cmake_minimum_required(VERSION 3.14)
-project(Qotik VERSION 0.1.0 LANGUAGES CXX)
+set(versionHeader "${CMAKE_CURRENT_SOURCE_DIR}/core/include/qotik/core/Version.h")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${versionHeader}")
+foreach(part MAJOR MINOR PATCH)
+    file(STRINGS "${versionHeader}" definition REGEX "^#define[ \t]+QOTIK_VERSION_${part}[ \t]+[0-9]+$")
+    if(NOT definition MATCHES "^#define[ \t]+QOTIK_VERSION_${part}[ \t]+([0-9]+)$" OR CMAKE_MATCH_1 GREATER 255)
+        message(FATAL_ERROR "Invalid QOTIK_VERSION_${part} in Version.h")
+    endif()
+    set(version${part} "${CMAKE_MATCH_1}")
+endforeach()
+
+project(Qotik VERSION "${versionMAJOR}.${versionMINOR}.${versionPATCH}" LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -12,6 +22,7 @@ endif()
 add_subdirectory(core)
 
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/Qotik")
     set(packageDir "${CMAKE_INSTALL_LIBDIR}/cmake/Qotik")
     configure_package_config_file(cmake/QotikConfig.cmake.in
         "${CMAKE_CURRENT_BINARY_DIR}/QotikConfig.cmake"

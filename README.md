@@ -4,6 +4,14 @@ Qotik is a small C++11 event core inspired by Qt signals and slots. It provides
 an event loop, timers and cross-thread calls using the standard library,
 without Qt or code generators.
 
+## Version and license
+
+Qotik 0.2.0 is distributed under the [MIT license](LICENSE).
+Until 1.0, a minor version may change the API or ABI. Rebuild consumers
+when changing minor versions. Patch releases in a minor line preserve the
+public API. CMake package selection uses the same major and minor numbers.
+Check `QOTIK_VERSION` in Version.h for compile-time requirements.
+
 ## Build and test
 
 The presets use CMake 3.21 or later, Ninja and a C++11 compiler. Run these
@@ -19,6 +27,14 @@ cmake --build --preset check-format
 The format check requires clang-format. Tests use the standard library and
 CTest. The package test installs into the build tree and builds the
 [standalone example](examples/TimerExample.cpp) against the installed package.
+
+The [CI workflow](.github/workflows/Core.yml) tests consumer language modes
+with GCC, Clang, AppleClang and MSVC. Set `QOTIK_TEST_STANDARD` to 11, 14,
+17, 20 or 23 to select a mode for the tests. The core stays on C++11.
+When supported, the coroutine tests also run in the default configuration.
+Linux CI checks address, undefined behavior and thread sanitizers. The
+MinSizeRel job limits the static library to 512 KiB and TimerExample to
+192 KiB using `QOTIK_LIBRARY_LIMIT` and `QOTIK_SIZE_LIMIT`.
 
 ## API reference
 
@@ -41,7 +57,7 @@ Pass the absolute installation prefix to the consuming project through
 `CMAKE_PREFIX_PATH`. In its CMakeLists.txt, after creating the application target, use
 
 ```cmake
-find_package(Qotik 0.1 CONFIG REQUIRED COMPONENTS Core)
+find_package(Qotik 0.2 CONFIG REQUIRED COMPONENTS Core)
 target_link_libraries(myapp PRIVATE Qotik::Core)
 ```
 

@@ -1,0 +1,78 @@
+name: Core
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.compiler }} C++${{ matrix.standard }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        standard: [11, 14, 17, 20, 23]
+        compiler: [GCC, Clang, AppleClang, MSVC]
+        exclude:
+          - { compiler: MSVC, standard: 11 }
+        include:
+          - { compiler: GCC, os: ubuntu-24.04, cxx: g++ }
+          - { compiler: Clang, os: ubuntu-24.04, cxx: clang++ }
+          - { compiler: AppleClang, os: macos-26, cxx: clang++ }
+          - { compiler: MSVC, os: windows-2022, cxx: cl }
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Configure C++11 core and consumer tests
+        run: >-
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          -DQOTIK_TEST_STANDARD=${{ matrix.standard }}
+          -DBUILD_SHARED_LIBS=${{ matrix.standard == 20 && 'ON' || 'OFF' }}
+      - run: cmake --build build --config Release --parallel 3
+      - run: ctest --test-dir build -C Release --output-on-failure
+
+  sanitize:
+    name: Sanitizers ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        check: ["address,undefined", "thread"]
+    env:
+      CXX: clang++
+      CXXFLAGS: -fsanitize=${{ matrix.check }} -fno-omit-frame-pointer -g1
+      UBSAN_OPTIONS: halt_on_error=1
+      TSAN_OPTIONS: halt_on_error=1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DQOTIK_TEST_STANDARD=20
+      - run: cmake --build build --parallel 3
+      - run: ctest --test-dir build --output-on-failure
+
+  size:
+    name: Static size limits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - run: >-
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=MinSizeRel -DBUILD_TESTING=OFF
+          -DQOTIK_SIZE_LIMIT=196608 -DQOTIK_LIBRARY_LIMIT=524288
+      - run: cmake --build build --target check-size --parallel 3
