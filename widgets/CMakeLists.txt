@@ -37,6 +37,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            SizePolicy
             Module Tree Bounds State Host Render Clip Damage Picking Input Capture Focus Keyboard
             Palette Style StyleRegistry Metrics Outline Primitives Label Pressable Button CheckBox)
         add_executable(Widgets${name}Test tests/${name}Test.cpp)

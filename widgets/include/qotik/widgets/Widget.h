@@ -3,8 +3,8 @@
  * \brief Lightweight nodes in a widget tree.
  */
 #pragma once
-
 #include <qotik/core/ClassMacros.h>
+#include <qotik/widgets/SizePolicy.h>
 #include <qotik/widgets/State.h>
 #include <qotik/widgets/Style.h>
 #include <qotik/widgets/WidgetEvents.h>
@@ -214,6 +214,21 @@ public:
     /** \brief Requests a layout pass and repaint when the size hint may have changed. */
     QOTIK_WIDGETS_EXPORT void updateGeometry() const;
 
+    /** \brief Returns the layout constraints. */
+    const SizePolicy& sizePolicy() const noexcept
+    {
+        return m_policy;
+    }
+
+    /** \brief Updates layout constraints. \param value New policy.
+     * \throws std::invalid_argument For negative or reversed limits. */
+    QOTIK_WIDGETS_EXPORT void setSizePolicy(const SizePolicy& value);
+    /** \brief Returns the size hint constrained by the policy. */
+    Size preferredSize() const
+    {
+        return m_policy.bounded(sizeHint());
+    }
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
@@ -315,6 +330,8 @@ private:
     bool m_focusable = false;
 
     const Style* m_style = nullptr;
+
+    SizePolicy m_policy;
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };

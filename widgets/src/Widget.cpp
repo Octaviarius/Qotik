@@ -356,4 +356,16 @@ void Widget::updateGeometry() const
         host->requestLayout();
     }
 }
+
+void Widget::setSizePolicy(const SizePolicy& value)
+{
+    if (value.minimum.width() < 0 || value.minimum.height() < 0 || value.maximum.width() < value.minimum.width()
+        || value.maximum.height() < value.minimum.height())
+    {
+        throw std::invalid_argument("Invalid size limits");
+    }
+
+    m_policy = value;
+    updateGeometry();
+}
 } // namespace qotik
