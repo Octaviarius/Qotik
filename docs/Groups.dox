@@ -6,13 +6,14 @@
  *
  * - \ref connections covers subscriptions, delivery modes and value changes.
  * - \ref events covers event delivery, timers, worker threads and shutdown.
+ * - \ref coroutines covers C++20 tasks, suspension and asynchronous results.
  * - \ref values covers enum flags, assertions and class operations.
  * - \ref logging covers message levels, categories and output handlers.
  * - \ref environment covers compile-time feature and version checks.
  *
  * \section snippets Using the examples
  *
- * Short examples in the reference show the body of a C++11 function.
+ * Examples use C++11 unless marked as C++20 coroutine examples.
  * Include the headers listed for the types in each example and \c &lt;cassert&gt;
  * for the checks. The complete application below includes its entry point.
  *
@@ -46,6 +47,13 @@
  *  A qotik::EventLoop::Handle lets another thread submit work without
  *  keeping the loop alive. Stop each worker and join it before destroying
  *  resources referenced by its tasks.
+ */
+
+/** \defgroup coroutines C++20 coroutines
+ *  \brief Suspend functions, switch event loops and return typed asynchronous results.
+ *
+ *  Include Task.h when QOTIK_HAS_COROUTINES is enabled. Use qotik::Task
+ *  to compose asynchronous operations and resume on a selected loop.
  */
 
 /** \defgroup values Flags and class declarations

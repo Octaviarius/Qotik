@@ -39,6 +39,33 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
         set_target_properties(Comparison PROPERTIES AUTOMOC ON CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
     endif()
 
+    # Probe the consumer language mode independently of the C++11 library.
+    if("cxx_std_20" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+        function(checkCoroutines)
+            include(CheckCXXSourceCompiles)
+            set(CMAKE_CXX_STANDARD 20)
+            set(CMAKE_CXX_STANDARD_REQUIRED ON)
+            set(CMAKE_REQUIRED_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}/include")
+            check_cxx_source_compiles("
+                #include <qotik/core/Compiler.h>
+                #if !QOTIK_HAS_COROUTINES
+                #error Missing coroutine support
+                #endif
+                #include <coroutine>
+                int main() { return 0; }
+            " QOTIK_TEST_COROUTINES)
+        endfunction()
+        checkCoroutines()
+    endif()
+
+    if(QOTIK_TEST_COROUTINES)
+        add_executable(TaskTest tests/TaskTest.cpp)
+        target_link_libraries(TaskTest PRIVATE Qotik::Core)
+        set_target_properties(TaskTest PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+        add_test(NAME core.Task COMMAND TaskTest)
+        set_tests_properties(core.Task PROPERTIES TIMEOUT 30)
+    endif()
+
     add_executable(MigrationStress tests/MigrationStress.cpp)
     target_link_libraries(MigrationStress PRIVATE Qotik::Core)
     set_target_properties(MigrationStress PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)

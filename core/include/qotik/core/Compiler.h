@@ -50,6 +50,15 @@
 /** \brief Expands to 1 if the compiler reports runtime type information, otherwise 0. */
 #define QOTIK_HAS_RTTI
 
+/**
+ * \brief Expands to 1 when this translation unit supports standard C++20 coroutines.
+ *
+ * Tests the active language mode, compiler support and the standard library.
+ * Include Task.h and guard uses of qotik::Task with \c \#if QOTIK_HAS_COROUTINES
+ * in programs that also support older language modes.
+ */
+#define QOTIK_HAS_COROUTINES
+
 #else
 
 #if defined(__clang__)
@@ -82,6 +91,19 @@
 #define QOTIK_HAS_RTTI 1
 #else
 #define QOTIK_HAS_RTTI 0
+#endif
+
+#if QOTIK_CXX_STANDARD >= 202002L && defined(__cpp_impl_coroutine) && __cpp_impl_coroutine >= 201902L
+#if __has_include(<version>)
+#include <version>
+#endif
+#endif
+
+#if QOTIK_CXX_STANDARD >= 202002L && defined(__cpp_impl_coroutine) && __cpp_impl_coroutine >= 201902L                  \
+    && defined(__cpp_lib_coroutine) && __cpp_lib_coroutine >= 201902L
+#define QOTIK_HAS_COROUTINES 1
+#else
+#define QOTIK_HAS_COROUTINES 0
 #endif
 
 #endif // QOTIK_DOXYGEN

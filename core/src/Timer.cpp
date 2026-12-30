@@ -164,12 +164,17 @@ Milliseconds Timer::remainingTime() const
 
 bool Timer::singleShot(Milliseconds delay, EventLoop& loop, EventLoop::Task task)
 {
+    return singleShot(delay, loop.handle(), std::move(task));
+}
+
+bool Timer::singleShot(Milliseconds delay, const EventLoop::Handle& target, EventLoop::Task task)
+{
     if (!validDelay(delay) || !task)
     {
         return false;
     }
 
-    return loop.handle().schedule(Clock::now() + delay, std::make_shared<EventLoop::Task>(std::move(task)));
+    return target.schedule(Clock::now() + delay, std::make_shared<EventLoop::Task>(std::move(task)));
 }
 
 bool Timer::singleShot(Milliseconds delay, const std::shared_ptr<Object>& context, EventLoop::Task task)

@@ -1,0 +1,265 @@
+#include <atomic>
+#include <chrono>
+#include <memory>
+#include <qotik/core/Task.h>
+#include <qotik/core/Thread.h>
+#include <stdexcept>
+#include <vector>
+
+namespace
+{
+using namespace qotik;
+using namespace std::chrono_literals;
+using Handle = EventLoop::Handle;
+
+void check(bool valid)
+{
+    if (!valid)
+    {
+        throw std::runtime_error("Coroutine invariant failed");
+    }
+}
+
+template <typename T>
+void checkError(Task<T>& task, std::future_errc reason)
+{
+    try
+    {
+        task.result();
+    }
+    catch (const std::future_error& error)
+    {
+        check(error.code() == std::make_error_code(reason));
+        return;
+    }
+
+    check(false);
+}
+
+Task<int> immediate()
+{
+    co_return 7;
+}
+
+Task<std::unique_ptr<int>> readValue(Handle worker, int value)
+{
+    co_await worker;
+    check(worker.isCurrentThread());
+    co_return std::make_unique<int>(value);
+}
+
+Task<> fail(Handle worker)
+{
+    co_await worker;
+    throw std::invalid_argument("worker exception");
+}
+
+Task<int> combine(EventLoop& loop, Handle worker)
+{
+    co_await loop;
+    auto first  = readValue(worker, 20);
+    auto second = readValue(worker, 15);
+    auto value  = co_await first;
+    check(loop.isCurrentThread());
+    checkError(first, std::future_errc::no_state);
+    auto other = co_await second;
+
+    try
+    {
+        co_await fail(worker);
+        check(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+        check(loop.isCurrentThread());
+    }
+
+    int extra = co_await immediate();
+    co_return *value + *other + extra;
+}
+
+Task<> yield(EventLoop& loop, std::vector<int>& order)
+{
+    order.push_back(1);
+    co_await loop;
+    order.push_back(2);
+    co_await loop.handle();
+    order.push_back(4);
+    co_await 0ms;
+    order.push_back(5);
+}
+
+void checkDispatch()
+{
+    EventLoop        loop;
+    std::vector<int> order;
+    Task             work = yield(loop, order);
+    check(!work.isFinished() && order == std::vector<int>({1}));
+    check(loop.post([&] { order.push_back(3); }));
+
+    check(loop.processEvents() && order == std::vector<int>({1, 2, 3}));
+    check(loop.processEvents() && order.back() == 4 && !work.isFinished());
+    check(loop.processEvents() && order.back() == 5 && work.isFinished());
+    work.result();
+    checkError(work, std::future_errc::no_state);
+
+    auto original = immediate();
+    auto moved    = std::move(original);
+    checkError(original, std::future_errc::no_state);
+    check(moved.isFinished() && moved.result() == 7);
+}
+
+Task<> delayed(Handle loop)
+{
+    try
+    {
+        co_await 1ms;
+        check(false);
+    }
+    catch (const std::logic_error&)
+    {
+    }
+
+    co_await loop;
+
+    for (auto delay : {-1ms, std::chrono::milliseconds::max()})
+    {
+        try
+        {
+            co_await delay;
+            check(false);
+        }
+        catch (const std::out_of_range&)
+        {
+        }
+    }
+
+    auto start = std::chrono::steady_clock::now();
+    co_await 5ms;
+    check(std::chrono::steady_clock::now() - start >= 5ms && loop.isCurrentThread());
+}
+
+Task<> pending(Handle loop, std::shared_ptr<int> token)
+{
+    co_await loop;
+    co_await 1h;
+    ++*token;
+}
+
+Task<> observe(Handle parent, Handle worker, std::shared_ptr<int> token)
+{
+    co_await parent;
+    co_await pending(worker, std::move(token));
+}
+
+void checkCancellation()
+{
+    EventLoop          parent;
+    EventLoop          worker;
+    auto               token = std::make_shared<int>(0);
+    std::weak_ptr<int> weak  = token;
+    auto               work  = observe(parent.handle(), worker.handle(), std::move(token));
+    check(parent.processEvents() && worker.processEvents() && !weak.expired());
+    worker.stop();
+    check(weak.expired() && !work.isFinished());
+    check(parent.processEvents() && work.isFinished());
+    checkError(work, std::future_errc::broken_promise);
+
+    auto handle = [] {
+        EventLoop loop;
+        return loop.handle();
+    }();
+
+    auto rejected = readValue(handle, 42);
+    check(rejected.isFinished());
+    checkError(rejected, std::future_errc::broken_promise);
+
+    EventLoop target;
+    auto      cancelled = combine(parent, target.handle());
+    check(parent.processEvents());
+    parent.stop();
+    check(target.processEvents() && cancelled.isFinished());
+    checkError(cancelled, std::future_errc::broken_promise);
+}
+
+Task<int> forwardValue(Handle target)
+{
+    auto value = co_await readValue(target, 42);
+    co_return *value;
+}
+
+void checkReturn()
+{
+    EventLoop parent;
+    EventLoop worker;
+    auto      work = combine(parent, worker.handle());
+
+    check(parent.processEvents());
+    check(worker.processEvents());
+    check(!work.isFinished() && parent.hasPendingEvents());
+    check(parent.processEvents() && worker.processEvents());
+    check(parent.processEvents() && work.result() == 42);
+
+    auto forwarded = forwardValue(worker.handle());
+    check(!forwarded.isFinished());
+    check(worker.processEvents() && forwarded.result() == 42);
+
+    auto failed = fail(worker.handle());
+    check(worker.processEvents());
+
+    try
+    {
+        failed.result();
+        check(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
+}
+
+Task<> countCalls(Handle target, std::atomic<int>& count)
+{
+    co_await target;
+    ++count;
+}
+
+void checkWorkers()
+{
+    Thread first;
+    Thread second;
+    first.start();
+    second.start();
+
+    auto target = second.eventLoop().handle();
+    delayed(target).result();
+    std::atomic<int>       count {0};
+    std::vector<Task<int>> tasks;
+
+    for (int i = 0; i < 1000; ++i)
+    {
+        countCalls(target, count);
+        tasks.push_back(combine(first.eventLoop(), target));
+    }
+
+    for (auto& task : tasks)
+    {
+        check(task.result() == 42);
+    }
+
+    first.stop();
+    second.stop();
+    first.join();
+    second.join();
+    check(count == 1000);
+}
+} // namespace
+
+int main()
+{
+    checkDispatch();
+    checkCancellation();
+    checkReturn();
+    checkWorkers();
+
+    return 0;
+}

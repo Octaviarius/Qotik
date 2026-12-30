@@ -29,6 +29,7 @@ Adapters can use those APIs and post tasks to an event loop.
 | `EventLoop` | Accepts tasks from multiple threads and runs tasks and timers on one thread. |
 | `Property<T>` | Compares values before assignment and emits `changed` on a change. |
 | `SignalBlocker` | Suppresses emissions for a scope. Nested blockers count independently. |
+| `Task<T>` | Returns one asynchronous result and suspends on a loop, delay or another task in C++20 and later. |
 | `Timer` | Schedules a single or recurring deadline and emits `timeout`. |
 | `Thread` | Owns a worker thread and its event loop. Handles stop requests and joining. |
 | `ScopeGuard` | Runs a cleanup action at scope exit unless dismissed. |
@@ -171,6 +172,41 @@ Stopping or restarting a timer changes its generation number. The loop
 discards callbacks from older generations, even if they are already in the
 ready queue. A periodic timer coalesces missed intervals into one callback.
 Its next deadline follows the original schedule and skips elapsed periods.
+
+## Coroutines
+
+[Task.h](../core/include/qotik/core/Task.h) supplies the coroutine promise
+in the consuming translation unit. The core library accepts ordinary
+callbacks through `EventLoop::Handle::post()` and `Timer::singleShot()`.
+The same C++11 library serves consumers in different language modes.
+
+A task starts on the caller. Awaiting a loop or its handle always posts a
+continuation, including a switch to the current loop. A duration in whole
+milliseconds uses the last selected handle. This selection belongs to the
+task and is independent of object migration. Before choosing a loop, a task
+can await another task but cannot await a delay.
+
+The task object owns the right to observe one result. A pending callback
+owns the suspended frame. Dispatch takes the frame before resuming it.
+If shutdown removes the callback first, releasing the callback destroys
+the frame. Local destructors can therefore run on the cancelling thread.
+A task already executing continues until it returns or suspends again.
+
+Awaiting a child consumes its result observer. The child's completion and
+the parent's registration share a mutex. If completion won the race,
+the parent reads the value inline. Otherwise the child schedules one
+continuation on the parent's selected loop after dropping the mutex.
+With no selected loop the child resumes the parent directly on the thread
+finishing or cancelling the child. Selecting a loop first makes the return
+thread predictable.
+
+A parent waiting for a child remains suspended until that child finishes.
+Stopping the parent's loop prevents its next queued continuation from
+running. Stopping the child's loop while its callback is pending reports
+`std::future_errc::broken_promise` to an active parent. An exception in
+the child propagates through `co_await` or `result()`. An unobserved error
+is discarded. Only `result()` blocks a thread, so avoid calling it on a
+loop needed to finish the task.
 
 ## Manual dispatch and delayed calls
 

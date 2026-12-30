@@ -110,6 +110,46 @@ defaults to `Auto`. Keep the receiver alive for as long as it should receive
 calls. Start the target thread before using `BlockingQueued`.
 A `qotik::Property<T>` emits `changed` only when its value changes.
 
+## Coroutines in C++20 and later
+
+Enable C++20 on the consuming target with
+`target_compile_features(myapp PRIVATE cxx_std_20)`. The library stays
+at C++11. Include `<qotik/core/Task.h>` and test `#if QOTIK_HAS_COROUTINES`
+when sharing source with older builds. The header checks both compiler
+and standard library support.
+
+```cpp
+#include <qotik/core/Task.h>
+
+qotik::Task<int> readValue(qotik::EventLoop::Handle worker)
+{
+    using namespace std::chrono_literals;
+
+    co_await worker;
+    co_await 10ms;
+    co_return 42;
+}
+
+qotik::Task<> refresh(qotik::EventLoop& mainLoop, qotik::EventLoop::Handle worker)
+{
+    co_await mainLoop;
+    int value = co_await readValue(worker);
+    mainLoop.stop(value == 42 ? 0 : 1);
+}
+```
+
+A task starts immediately. The first await above queues work on the worker.
+The timer releases that thread to run other tasks. In `refresh`, execution
+continues on `mainLoop` when the value is available. Use `Task<>` for a void
+return type. A variable can use class template argument deduction, as in
+`qotik::Task work = refresh(mainLoop, worker.eventLoop().handle());`.
+
+Await a task once, or call its blocking `result()` from outside the required
+loops. Both operations propagate errors. Discarding the task leaves it
+running. The [complete example](examples/TaskExample.cpp) handles errors
+and shuts down both loops. See [coroutine lifetime](docs/Architecture.md#coroutines)
+for cancellation and threading details.
+
 ## Core headers
 
 Use `<qotik/core/Version.h>` for `QOTIK_VERSION` and `QOTIK_VERSION_CHECK(major, minor, patch)`.

@@ -4,7 +4,10 @@
 #include <qotik/core/Export.h>
 #include <qotik/core/Flags.h>
 #include <qotik/core/Platform.h>
+#include <qotik/core/Task.h>
 #include <qotik/core/Version.h>
+
+static_assert(!QOTIK_HAS_COROUTINES, "C++11 must not enable coroutines");
 
 enum class Access : unsigned char
 {

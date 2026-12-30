@@ -133,6 +133,20 @@ public:
     static QOTIK_EXPORT bool singleShot(std::chrono::milliseconds delay, EventLoop& loop, EventLoop::Task task);
 
     /**
+     * \brief Queues a delayed callback through a non-owning loop handle.
+     * \param delay Time from now, from zero through INT_MAX milliseconds.
+     * \param target Destination handle. It can safely outlive its event loop.
+     * \param task Callback to run once on the target thread.
+     * \return True when accepted. An expired or stopped loop, invalid delay or empty task returns false.
+     *
+     * The handle does not keep the loop running. Shutdown discards a pending
+     * callback. A zero delay still waits for dispatch on the destination.
+     */
+    static QOTIK_EXPORT bool singleShot(std::chrono::milliseconds delay,
+                                        const EventLoop::Handle&  target,
+                                        EventLoop::Task           task);
+
+    /**
      * \brief Schedules a single callback using an integer delay.
      * \param milliseconds Nonnegative delay in milliseconds.
      * \param loop Destination loop.

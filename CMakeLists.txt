@@ -44,6 +44,7 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
                 "-Dtoolset=${CMAKE_GENERATOR_TOOLSET}"
                 "-Dcompiler=${CMAKE_CXX_COMPILER}"
                 "-Dconfig=$<CONFIG>"
+                "-Dcoroutines=${QOTIK_TEST_COROUTINES}"
                 "-DpackageDir=${packageDir}"
                 "-DbinDir=${CMAKE_INSTALL_BINDIR}"
                 -P "${PROJECT_SOURCE_DIR}/cmake/CheckPackage.cmake")
