@@ -257,6 +257,18 @@ protected:
     {
     }
 
+    /** \brief Handles a key press or repeat. \param event Borrowed until return. */
+    virtual void keyPressEvent(const KeyEvent& event)
+    {
+        (void)event;
+    }
+
+    /** \brief Handles a key release. \param event Borrowed until return. */
+    virtual void keyReleaseEvent(const KeyEvent& event)
+    {
+        (void)event;
+    }
+
 private:
     void detach() noexcept;
 

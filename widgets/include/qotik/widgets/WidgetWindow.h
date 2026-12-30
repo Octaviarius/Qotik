@@ -77,6 +77,12 @@ protected:
     /** \brief Cancels pending input on deactivation. \param event Window focus transition. */
     void focusEvent(const FocusEvent& event) override;
 
+    /** \brief Routes keys and traverses focus on Tab. \param event Window input. */
+    void keyPressEvent(const KeyEvent& event) override;
+
+    /** \brief Routes key releases. \param event Window input. */
+    void keyReleaseEvent(const KeyEvent& event) override;
+
 private:
     void resizeEvent(const ResizeEvent& event) override final;
     friend class Widget;
@@ -91,6 +97,9 @@ private:
 
     void    changeFocus(Widget* target);
     Widget* m_focus = nullptr;
+
+    struct Traversal;
+    void visit(Widget& node, Traversal& order);
 
     Widget m_root;
 };

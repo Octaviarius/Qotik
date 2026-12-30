@@ -226,4 +226,68 @@ void WidgetWindow::focusEvent(const FocusEvent& event)
         mouseLeaveEvent();
     }
 }
+
+struct WidgetWindow::Traversal
+{
+    Widget* first    = nullptr;
+    Widget* last     = nullptr;
+    Widget* previous = nullptr;
+    Widget* next     = nullptr;
+};
+
+void WidgetWindow::visit(Widget& node, Traversal& order)
+{
+    if (!node.isEnabled() || !node.isVisible())
+    {
+        return;
+    }
+
+    if (node.isFocusable())
+    {
+        if (!order.first)
+        {
+            order.first = &node;
+        }
+
+        if (&node == m_focus)
+        {
+            order.previous = order.last;
+        }
+
+        if (m_focus && order.last == m_focus)
+        {
+            order.next = &node;
+        }
+
+        order.last = &node;
+    }
+
+    for (auto* child : node.children())
+    {
+        visit(*child, order);
+    }
+}
+
+void WidgetWindow::keyPressEvent(const KeyEvent& event)
+{
+    if (event.key == KeyEvent::Tab && !event.control && !event.alt)
+    {
+        Traversal order;
+        visit(m_root, order);
+        auto* next = event.shift ? order.previous : order.next;
+        changeFocus(next ? next : (event.shift ? order.last : order.first));
+    }
+    else if (m_focus)
+    {
+        m_focus->keyPressEvent(event);
+    }
+}
+
+void WidgetWindow::keyReleaseEvent(const KeyEvent& event)
+{
+    if (m_focus && (event.key != KeyEvent::Tab || event.control || event.alt))
+    {
+        m_focus->keyReleaseEvent(event);
+    }
+}
 } // namespace qotik

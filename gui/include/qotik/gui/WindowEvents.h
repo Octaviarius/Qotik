@@ -31,6 +31,13 @@ struct MouseEvent
 /** \brief Reports a physical key transition. Letter and digit codes match uppercase ASCII. */
 struct KeyEvent
 {
+    /** \brief Common key values shared across backends. */
+    enum Code : unsigned
+    {
+        Tab   = 9, /**< Traverse focus. */
+        Space = 32 /**< Activate the focused control. */
+    };
+
     unsigned key;     /**< Virtual key code, platform-specific for non-alphanumeric keys. */
     bool     repeat;  /**< True for a repeated press. */
     bool     shift;   /**< Shift modifier is held. */
