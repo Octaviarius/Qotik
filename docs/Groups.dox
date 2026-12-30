@@ -7,6 +7,7 @@
  * - \ref connections covers subscriptions, delivery modes and value changes.
  * - \ref events covers event delivery, timers, worker threads and shutdown.
  * - \ref values covers enum flags, assertions and class operations.
+ * - \ref logging covers message levels, categories and output handlers.
  * - \ref environment covers compile-time feature and version checks.
  *
  * \section snippets Using the examples
@@ -53,6 +54,13 @@
  *  Use qotik::Flags for sets of options from one enum. The macros in
  *  ClassMacros.h delete special member functions at compile time. The
  *  assertions in Assert.h check runtime invariants in debug builds.
+ */
+
+/** \defgroup logging Diagnostics
+ *  \brief Filter stream messages and route them to a custom handler.
+ *
+ *  Set QOTIK_ENABLE_LOGGING to OFF at configure time to omit stream
+ *  formatting and handler dispatch from the library and its CMake consumers.
  */
 
 /** \defgroup environment Build information

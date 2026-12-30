@@ -31,6 +31,12 @@ Adapters can use those APIs and post tasks to an event loop.
 | `SignalBlocker` | Suppresses emissions for a scope. Nested blockers count independently. |
 | `Timer` | Schedules a single or recurring deadline and emits `timeout`. |
 | `Thread` | Owns a worker thread and its event loop. Handles stop requests and joining. |
+| `ScopeGuard` | Runs a cleanup action at scope exit unless dismissed. |
+| `ScopedValueRollback<T>` | Restores a saved variable on scope exit. |
+| `ElapsedTimer` | Measures intervals with a steady clock. |
+| `DeadlineTimer` | Shares a timeout budget across successive waits. |
+| `LoggingCategory` | Enables individual message levels for a set of logging sites. |
+| `Debug` | Formats and delivers a complete diagnostic message. |
 | `Application` | Owns the main loop. `exec()` runs it and `quit()` requests a stop. |
 
 Direct connections work without `Application`, `Object` or a running loop.
@@ -116,6 +122,39 @@ Stopping or restarting a timer changes its generation number. The loop
 discards callbacks from older generations, even if they are already in the
 ready queue. A periodic timer coalesces missed intervals into one callback.
 Its next deadline follows the original schedule and skips elapsed periods.
+
+## Manual dispatch and delayed calls
+
+Call `processEvents()` on an idle loop to dispatch the current queue and
+due timers once. Work posted during dispatch waits for the next call.
+Manual dispatch cannot overlap another dispatch or `run()`. The calling
+thread is the destination for automatic delivery during the batch, but
+blocking calls require a continuously running loop.
+
+Use `Timer::singleShot()` to defer a task on a loop or a shared object.
+The object overload checks the context again at delivery, just like
+`Signal::connect(context, callback)`. For one notification,
+`connectOnce()` disconnects before the first invocation. A queued
+invocation can still be cancelled until delivery.
+
+## Diagnostics
+
+Include `<qotik/core/Logging.h>` to use `debug()`, `warning()` and `critical()`.
+A stream writes one line to standard error at destruction. Pass a category
+to select a filter. Use `installMessageHandler()` to route complete messages
+to an application handler. Handlers run synchronously on emitting threads.
+
+```cpp
+qotik::LoggingCategory sensor("sensor");
+sensor.setEnabled(qotik::MessageType::Debug, false);
+
+qotik::warning(sensor) << "Read failed on channel" << 2;
+```
+
+Configure with `-DQOTIK_ENABLE_LOGGING=OFF` to omit the logging implementation.
+The CMake target propagates `QOTIK_NO_LOGGING` to consumers. Use the same
+definition when consuming that build manually. Stream operands still undergo
+normal C++ evaluation. Guard expensive work with `isEnabled()`.
 
 ## Shutdown
 
