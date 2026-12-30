@@ -5,6 +5,9 @@
 #include <mutex>
 #include <qotik/core/ClassMacros.h>
 #include <qotik/core/Connection.h>
+#include <qotik/core/ConnectionType.h>
+#include <qotik/core/Object.h>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -29,8 +32,38 @@ public:
         return subscribe(std::move(slot), {});
     }
 
+    Connection connect(EventLoop& loop, Slot slot, ConnectionType type = ConnectionType::Auto)
+    {
+        return subscribeToLoop(loop.handle(), std::move(slot), {}, type);
+    }
+
     template <typename T, typename Method>
-    Connection connect(const std::shared_ptr<T>& receiver, Method method)
+    typename std::enable_if<std::is_base_of<Object, T>::value, Connection>::type connect(
+        const std::shared_ptr<T>& receiver,
+        Method                    method,
+        ConnectionType            type = ConnectionType::Auto)
+    {
+        if (!receiver || !method)
+        {
+            return {};
+        }
+        std::weak_ptr<T> weak = receiver;
+        return subscribeToLoop(
+            receiver->eventLoop(),
+            [weak, method](Args... args) {
+                if (auto target = weak.lock())
+                {
+                    ((*target).*method)(args...);
+                }
+            },
+            [weak] { return weak.expired(); },
+            type);
+    }
+
+    template <typename T, typename Method>
+    typename std::enable_if<!std::is_base_of<Object, T>::value, Connection>::type connect(
+        const std::shared_ptr<T>& receiver,
+        Method                    method)
     {
         if (!receiver || !method)
         {
@@ -84,7 +117,14 @@ public:
                 Connection(entry).disconnect();
                 continue;
             }
-            entry->slot(args...);
+            if (entry->deliver)
+            {
+                entry->deliver(args...);
+            }
+            else
+            {
+                entry->slot(args...);
+            }
         }
     }
 
@@ -94,6 +134,7 @@ private:
     struct Entry : Connection::Record
     {
         Slot slot;
+        Slot deliver;
     };
     using Entries = std::vector<std::shared_ptr<Entry>>;
     struct State
@@ -104,15 +145,64 @@ private:
     };
     std::shared_ptr<State> m_state;
 
+    Connection subscribeToLoop(EventLoop::Handle target, Slot slot, std::function<bool()> expired, ConnectionType type)
+    {
+        if (type == ConnectionType::Direct)
+        {
+            return subscribe(std::move(slot), std::move(expired));
+        }
+        if (!slot || target.isStopped())
+        {
+            return {};
+        }
+        auto entry                   = std::make_shared<Entry>();
+        entry->slot                  = std::move(slot);
+        entry->expired               = [target, expired] { return target.isStopped() || (expired && expired()); };
+        std::weak_ptr<Entry> pending = entry;
+        entry->deliver               = [pending, target, type](Args... args) {
+            if (type == ConnectionType::Auto && target.isCurrentThread())
+            {
+                if (auto current = pending.lock())
+                {
+                    current->slot(args...);
+                }
+                return;
+            }
+            // Value captures own queued arguments, including const references.
+            auto task = [pending, args...]() mutable {
+                auto current = pending.lock();
+                if (current && current->isActive())
+                {
+                    current->slot(args...);
+                }
+            };
+            if (type == ConnectionType::BlockingQueued)
+            {
+                target.invokeBlocking(std::move(task));
+            }
+            else
+            {
+                target.post(std::move(task));
+            }
+        };
+
+        return attach(entry);
+    }
+
     Connection subscribe(Slot slot, std::function<bool()> expired)
     {
         if (!slot)
         {
             return {};
         }
-        auto entry                = std::make_shared<Entry>();
-        entry->slot               = std::move(slot);
-        entry->expired            = std::move(expired);
+        auto entry     = std::make_shared<Entry>();
+        entry->slot    = std::move(slot);
+        entry->expired = std::move(expired);
+        return attach(entry);
+    }
+
+    Connection attach(const std::shared_ptr<Entry>& entry)
+    {
         std::weak_ptr<State> weak = m_state;
         entry->remove             = [weak](Connection::Record* record) {
             if (auto state = weak.lock())

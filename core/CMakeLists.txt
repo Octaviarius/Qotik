@@ -1,11 +1,14 @@
-add_library(QotikCore INTERFACE)
+find_package(Threads REQUIRED)
+add_library(QotikCore STATIC src/EventLoop.cpp src/Thread.cpp src/Timer.cpp)
 add_library(Qotik::Core ALIAS QotikCore)
 
-target_include_directories(QotikCore INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_compile_features(QotikCore INTERFACE cxx_std_11)
+target_include_directories(QotikCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(QotikCore PUBLIC cxx_std_11)
+target_link_libraries(QotikCore PUBLIC Threads::Threads)
+set_target_properties(QotikCore PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
-    foreach(name IN ITEMS ClassMacros Foundations Signal)
+    foreach(name IN ITEMS ClassMacros Foundations Signal Delivery Timer)
         add_executable(${name}Test tests/${name}Test.cpp)
         target_link_libraries(${name}Test PRIVATE Qotik::Core)
         set_target_properties(${name}Test PROPERTIES

@@ -1,12 +1,28 @@
 # Qotik
 
-Qotik is a small C++11 event core inspired by Qt signals and slots. Its goal
-is to provide an event loop, timers and cross-thread calls using only the C++
-standard library, without external dependencies or code generators.
+Qotik is a small C++11 event core inspired by Qt signals and slots. It provides
+an event loop, timers and cross-thread calls using the standard library,
+without Qt or code generators.
 
-The `core` module provides macros for controlling special member functions.
-Direct signals work without an event loop. See the [architecture](docs/Architecture.md)
-for queued delivery and timers.
+## First event loop
+
+```cpp
+#include <qotik/core/Application.h>
+#include <qotik/core/Timer.h>
+
+int main()
+{
+    qotik::Application app;
+    qotik::Timer timer(app.eventLoop());
+    timer.timeout.connect([&] { app.quit(); });
+    timer.start(10, true);
+    return app.exec();
+}
+```
+
+A timer uses milliseconds. Pass `true` for one shot. A repeating interval
+must be positive. See the [architecture](docs/Architecture.md) for ordering,
+lifetime and shutdown rules.
 
 ## Signals
 
@@ -28,6 +44,12 @@ disconnects on destruction. Pass a shared receiver and a member function to
 `connect` for weak lifetime tracking. A `SignalBlocker` temporarily suppresses
 emissions from a signal and supports nesting.
 
+Use `changed.connect(loop, slot, qotik::ConnectionType::Queued)` for a callback
+on a specific loop. A shared `qotik::Object` receiver uses its own loop and
+defaults to `Auto`. Keep the receiver alive for as long as it should receive
+calls. Start the target thread before using `BlockingQueued`.
+A `qotik::Property<T>` emits `changed` only when its value changes.
+
 ## Core headers
 
 Use `<qotik/core/Version.h>` for `QOTIK_VERSION` and `QOTIK_VERSION_CHECK(major, minor, patch)`.
@@ -42,8 +64,7 @@ and update with `setFlag()`. A zero flag matches only an empty set.
 ## Core module
 
 Add Qotik to your CMake build with `add_subdirectory` and link your target
-with `target_link_libraries(myapp PRIVATE Qotik::Core)`. The module is currently
-header-only.
+with `target_link_libraries(myapp PRIVATE Qotik::Core)`. The default library is static.
 
 ```cpp
 #include <qotik/core/ClassMacros.h>

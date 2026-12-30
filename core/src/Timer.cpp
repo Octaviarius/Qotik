@@ -1,0 +1,124 @@
+#include <limits>
+#include <mutex>
+#include <qotik/core/Timer.h>
+
+namespace qotik
+{
+using Clock        = std::chrono::steady_clock;
+using Milliseconds = std::chrono::milliseconds;
+
+struct Timer::Data
+{
+    explicit Data(EventLoop& loop)
+        : target(loop.handle())
+    {
+    }
+    EventLoop::Handle                target;
+    std::mutex                       mutex;
+    Signal<>                         timeout;
+    Milliseconds                     interval {0};
+    Clock::time_point                deadline;
+    std::shared_ptr<EventLoop::Task> task;
+    bool                             single     = false;
+    unsigned long long               generation = 0;
+
+    void cancel()
+    {
+        ++generation;
+        if (task)
+        {
+            target.cancel(deadline, task);
+        }
+        task.reset();
+    }
+
+    void fire(unsigned long long expected)
+    {
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            if (!task || generation != expected)
+            {
+                return;
+            }
+            if (single)
+            {
+                task.reset();
+            }
+            else
+            {
+                // Keep the original cadence, coalescing any missed periods.
+                const auto late  = Clock::now() - deadline;
+                deadline        += interval * (late / interval + 1);
+                if (!target.schedule(deadline, task))
+                {
+                    task.reset();
+                }
+            }
+        }
+        timeout();
+    }
+};
+
+Timer::Timer(EventLoop& loop)
+    : m_data(std::make_shared<Data>(loop))
+    , timeout(m_data->timeout)
+{
+}
+Timer::~Timer()
+{
+    stop();
+    timeout.disconnectAll();
+}
+
+bool Timer::start(Milliseconds interval, bool singleShot)
+{
+    if (interval.count() < 0 || (!singleShot && interval.count() == 0)
+        || interval.count() > (std::numeric_limits<int>::max)())
+    {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(m_data->mutex);
+    m_data->cancel();
+    m_data->single                 = singleShot;
+    m_data->interval               = interval;
+    m_data->deadline               = Clock::now() + interval;
+    const auto          generation = m_data->generation;
+    std::weak_ptr<Data> weak       = m_data;
+    auto                task       = std::make_shared<EventLoop::Task>([weak, generation] {
+        if (auto data = weak.lock())
+        {
+            data->fire(generation);
+        }
+    });
+    if (!m_data->target.schedule(m_data->deadline, task))
+    {
+        return false;
+    }
+    m_data->task = task;
+    return true;
+}
+
+void Timer::stop()
+{
+    std::lock_guard<std::mutex> lock(m_data->mutex);
+    m_data->cancel();
+}
+
+bool Timer::isActive() const
+{
+    std::lock_guard<std::mutex> lock(m_data->mutex);
+    return m_data->task && !m_data->target.isStopped();
+}
+
+bool Timer::isSingleShot() const
+{
+    std::lock_guard<std::mutex> lock(m_data->mutex);
+    return m_data->single;
+}
+
+Milliseconds Timer::interval() const
+{
+    std::lock_guard<std::mutex> lock(m_data->mutex);
+    return m_data->interval;
+}
+} // namespace qotik

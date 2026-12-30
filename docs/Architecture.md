@@ -1,8 +1,7 @@
 # Qotik architecture
 
-This document describes the proposed event core. The `core` module already
-provides [class helper macros](../README.md#core-module). The API is still
-subject to change.
+The core provides typed signals, cross-thread delivery, timers and properties.
+The public API is still subject to change.
 
 ## Scope
 
@@ -11,7 +10,7 @@ slot immediately or post a task to the receiver's event loop. Each loop uses
 one ready queue for posted tasks and timer callbacks.
 
 The core uses C++11 and the standard library. All C++ types live in the
-`qotik` namespace. The proposed distribution is a static library with template
+`qotik` namespace. The default build creates a static library with template
 definitions in public headers. Applications can ship without a separate Qotik
 DLL and choose how to link the C++ runtime.
 
@@ -28,6 +27,8 @@ Adapters can use those APIs and post tasks to an event loop.
 | `ScopedConnection` | Owns a subscription and disconnects it on destruction. |
 | `Object` | Binds a receiver to a loop and lets connections track its lifetime. |
 | `EventLoop` | Accepts tasks from multiple threads and runs tasks and timers on one thread. |
+| `Property<T>` | Compares values before assignment and emits `changed` on a change. |
+| `SignalBlocker` | Suppresses emissions for a scope. Nested blockers count independently. |
 | `Timer` | Schedules a single or recurring deadline and emits `timeout`. |
 | `Thread` | Owns a worker thread and its event loop. Handles stop requests and joining. |
 | `Application` | Owns the main loop. `exec()` runs it and `quit()` requests a stop. |
@@ -56,6 +57,7 @@ Timer -> Sensor::poll()
 | `Direct` | Immediately on the thread emitting the signal. |
 | `Queued` | When the receiver's loop processes the task, even for a same-thread emission. |
 | `Auto` | Immediately if the current thread runs the receiver's loop, otherwise through its queue. |
+| `BlockingQueued` | Wait for the target loop to finish the call or cancel it during shutdown. |
 
 A bound receiver defaults to `Auto`. A free handler without a context defaults
 to `Direct`. Each emission evaluates `Auto` using the actual calling thread.
@@ -74,7 +76,11 @@ Applications must synchronize access when forcing `Direct` across threads.
 
 ## Lifetime and disconnection
 
-For tracked member functions, the proposed API accepts a `std::shared_ptr<T>`
+Use shared ownership for receivers of `Object::postEvent()`. It uses
+`shared_from_this()` and retains each event until dispatch or cancellation.
+Keep property reads and updates on one thread or synchronize them externally.
+
+For tracked member functions, the API accepts a `std::shared_ptr<T>`
 to the receiver. The subscription stores only a `std::weak_ptr<T>`. Immediately
 before calling the slot, the task calls `lock()` and holds the strong reference
 until the slot returns. If the receiver has expired, the task skips the call.
@@ -93,7 +99,8 @@ loops will require a policy for pending calls and timers.
 ## Event loop and timers
 
 One thread runs each loop. Ready tasks follow FIFO order. A
-`std::priority_queue` exposes the earliest timer deadline, measured with
+`std::multimap` orders timers by deadline and allows cancellation by deadline
+and task identity. The clock is
 `std::chrono::steady_clock`.
 
 1. Under the loop mutex, check for a stop request, append expired timers to
@@ -112,13 +119,24 @@ Its next deadline follows the original schedule and skips elapsed periods.
 
 ## Shutdown
 
-The proposed policy lets the running task finish and cancels pending tasks.
+The shutdown policy lets the running task finish and cancels pending tasks.
 Once a stop is requested, `post()` rejects new work. The loop wakes, cancels
 timers, releases queued tasks outside the lock and returns from `run()`.
 The worker's owner calls `join()` from another thread. Stopping the main loop
 leaves the application responsible for stopping its workers.
 
-## Implementation and verification
+Each loop and worker is single-use. Start and join a worker from its owner.
+An uncaught asynchronous callback exception stops the loop and propagates from
+`run()` or `Thread::join()`. A blocking callback exception propagates to the
+sender. The destructor joins a worker without reporting exceptions.
+
+`EventLoop::Handle` references the loop weakly. Its `invokeBlocking()` returns
+false if the destination has not started, has stopped or cancels pending work.
+A blocking signal skips such a call. A wait on the current thread or a cycle
+formed entirely by Qotik blocking calls throws `std::logic_error`. Application
+locks and arbitrary external waits are outside this check.
+
+## Verification
 
 | Stage | Checks |
 |---|---|
@@ -132,6 +150,5 @@ For a size comparison, build a minimal application and an example with a signal,
 a queue and a timer using the same compiler settings. Count the executable
 and all libraries shipped with it.
 
-Possible later additions include `Property<T>`, `moveToThread()`, `deleteLater()`
-and `BlockingQueued`. Blocking delivery needs a policy for circular waits and
-shutdown before it can be introduced.
+Moving active objects between loops and deferred object deletion remain outside
+the current API.
