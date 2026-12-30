@@ -35,7 +35,8 @@ int main()
     }
 
     app.eventLoop().processEvents();
-    if (w.frames != 1 || w.damage != Rect(0, 10, 40, 42))
+    if (w.frames != 1 || w.damage.intersected(Rect(0, 10, 40, 42)) != Rect(0, 10, 40, 42) || w.damage.width() > 42
+        || w.damage.height() > 46)
     {
         return 3;
     }

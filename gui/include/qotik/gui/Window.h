@@ -20,7 +20,7 @@ namespace qotik
  *
  * Construct after Application and destroy before it on the same thread.
  * Positions locate the outer frame. Sizes describe the drawable client area.
- * All coordinates use native client pixels. Native operation errors throw
+ * Client coordinates use logical pixels at 96 DPI. Screen positions use physical pixels. Native operation errors throw
  * std::system_error. Keep this object alive until callbacks have returned.
  */
 class Window
@@ -34,6 +34,9 @@ public:
 
     /** \brief Sets the caption. \param text UTF-8 title. \throws std::invalid_argument For invalid UTF-8. */
     QOTIK_GUI_EXPORT void setTitle(const std::string& text);
+
+    /** \brief Returns physical pixels per logical client pixel on the current monitor. */
+    QOTIK_GUI_EXPORT float devicePixelRatio() const noexcept;
 
     /** \brief Returns the client extent. */
     QOTIK_GUI_EXPORT Size size() const;

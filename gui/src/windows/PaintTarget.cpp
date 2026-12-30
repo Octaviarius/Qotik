@@ -26,8 +26,10 @@ ID2D1RenderTarget* Window::Private::prepare()
         throw std::logic_error("Window painting requires a paint event");
     }
 
-    const auto extent = size();
-    const auto pixels = D2D1::SizeU(extent.width(), extent.height());
+    const auto extent   = size();
+    RECT       physical = {};
+    detail::checkWin32(GetClientRect(handle, &physical), "GetClientRect");
+    const auto pixels = D2D1::SizeU(physical.right, physical.bottom);
     if (windowTarget)
     {
         const auto old = windowTarget->GetPixelSize();
@@ -48,7 +50,7 @@ ID2D1RenderTarget* Window::Private::prepare()
     if (!windowTarget)
     {
         auto props = D2D1::RenderTargetProperties();
-        props.dpiX = props.dpiY = 96;
+        props.dpiX = props.dpiY = static_cast<float>(dpi);
         const auto flags        = D2D1_PRESENT_OPTIONS_RETAIN_CONTENTS | D2D1_PRESENT_OPTIONS_IMMEDIATELY;
         const auto windowProps  = D2D1::HwndRenderTargetProperties(handle, pixels, flags);
         detail::checkResult(detail::factory()->CreateHwndRenderTarget(props, windowProps, windowTarget.GetAddressOf()),

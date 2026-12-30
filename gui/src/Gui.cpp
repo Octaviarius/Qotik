@@ -7,12 +7,16 @@
 
 namespace
 {
+#if defined(_WIN32)
+thread_local DPI_AWARENESS_CONTEXT previousDpi = nullptr;
+#endif
 thread_local qotik::Application* current = nullptr;
 
 void startup(qotik::Application& app)
 {
 #if defined(_WIN32)
     qotik::detail::installDispatcher(app);
+    previousDpi = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 #endif
     current = &app;
 }
@@ -22,6 +26,11 @@ void shutdown() noexcept
 #if defined(_WIN32)
     qotik::detail::releaseFonts();
     qotik::detail::releaseFactory();
+    if (previousDpi)
+    {
+        SetThreadDpiAwarenessContext(previousDpi);
+        previousDpi = nullptr;
+    }
 #endif
     current = nullptr;
 }

@@ -25,6 +25,8 @@ struct Window::Private final : detail::Surface
     bool                                  painting  = false;
     bool                                  capturing = false;
 
+    UINT dpi = 96;
+
     HWND handle = nullptr;
 };
 } // namespace qotik

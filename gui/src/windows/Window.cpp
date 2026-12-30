@@ -1,5 +1,6 @@
 #include "WindowState.h"
 
+#include <cmath>
 #include <exception>
 #include <qotik/core/Application.h>
 #include <windowsx.h>
@@ -41,6 +42,7 @@ Window::Window()
                                 GetModuleHandleW(nullptr),
                                 nullptr);
     detail::checkWin32(d->handle != nullptr, "CreateWindowExW");
+    d->dpi = GetDpiForWindow(d->handle);
     SetWindowLongPtrW(d->handle, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(d.get()));
 }
 
@@ -99,12 +101,15 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
                 return 0;
             }
 
-            const auto& r = paint.rcPaint;
-            const Rect  region(static_cast<int>(r.left),
-                               static_cast<int>(r.top),
-                               static_cast<int>(r.right - r.left),
-                               static_cast<int>(r.bottom - r.top));
-            painting = true;
+            const auto& r      = paint.rcPaint;
+            const auto  ratio  = owner.devicePixelRatio();
+            const int   x      = static_cast<int>(std::floor(r.left / ratio));
+            const int   y      = static_cast<int>(std::floor(r.top / ratio));
+            const Rect  region = owner.rect().intersected({x,
+                                                           y,
+                                                           static_cast<int>(std::ceil(r.right / ratio)) - x,
+                                                           static_cast<int>(std::ceil(r.bottom / ratio)) - y});
+            painting           = true;
             try
             {
                 if (!region.isEmpty())
@@ -155,7 +160,8 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
             }
 
             MouseEvent event = {
-                {static_cast<int>(pt.x), static_cast<int>(pt.y)},
+                {static_cast<int>(std::floor(pt.x / owner.devicePixelRatio())),
+                 static_cast<int>(std::floor(pt.y / owner.devicePixelRatio()))},
                 MouseButton::None,
                 0
             };
@@ -234,6 +240,27 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
         case WM_KILLFOCUS:
             owner.focusEvent({message == WM_SETFOCUS});
             break;
+        case WM_DPICHANGED:
+        {
+            const auto& r = *reinterpret_cast<const RECT*>(data);
+            dpi           = LOWORD(key);
+            if (windowTarget)
+            {
+                windowTarget->SetDpi(static_cast<float>(dpi), static_cast<float>(dpi));
+            }
+
+            detail::checkWin32(SetWindowPos(handle,
+                                            nullptr,
+                                            r.left,
+                                            r.top,
+                                            r.right - r.left,
+                                            r.bottom - r.top,
+                                            SWP_NOACTIVATE | SWP_NOZORDER),
+                               "Apply DPI");
+            owner.update();
+            return 0;
+        }
+
         case WM_SIZE:
             owner.update();
             owner.resizeEvent({owner.size()});
@@ -256,11 +283,16 @@ void Window::setTitle(const std::string& text)
     detail::checkWin32(SetWindowTextW(d->handle, detail::wide(text).c_str()), "SetWindowTextW");
 }
 
+float Window::devicePixelRatio() const noexcept
+{
+    return d->dpi / 96.f;
+}
+
 Size Window::size() const
 {
     RECT r;
     detail::checkWin32(GetClientRect(d->handle, &r), "GetClientRect");
-    return {static_cast<int>(r.right), static_cast<int>(r.bottom)};
+    return {MulDiv(r.right, 96, d->dpi), MulDiv(r.bottom, 96, d->dpi)};
 }
 
 Point Window::position() const
@@ -283,8 +315,8 @@ void Window::resize(int width, int height)
         throw std::invalid_argument("Window dimensions must be positive");
     }
 
-    RECT r = {0, 0, width, height};
-    detail::checkWin32(AdjustWindowRectEx(&r, WS_OVERLAPPEDWINDOW, FALSE, 0), "AdjustWindowRectEx");
+    RECT r = {0, 0, MulDiv(width, d->dpi, 96), MulDiv(height, d->dpi, 96)};
+    detail::checkWin32(AdjustWindowRectExForDpi(&r, WS_OVERLAPPEDWINDOW, FALSE, 0, d->dpi), "AdjustWindowRectExForDpi");
     detail::checkWin32(SetWindowPos(d->handle,
                                     nullptr,
                                     0,
@@ -328,7 +360,11 @@ void Window::update(Rect area)
     const auto region = rect().intersected(area);
     if (!region.isEmpty())
     {
-        RECT native = {region.left(), region.top(), region.right(), region.bottom()};
+        const auto ratio  = devicePixelRatio();
+        RECT       native = {static_cast<LONG>(std::floor(region.left() * ratio)),
+                             static_cast<LONG>(std::floor(region.top() * ratio)),
+                             static_cast<LONG>(std::ceil(region.right() * ratio)),
+                             static_cast<LONG>(std::ceil(region.bottom() * ratio))};
         detail::checkWin32(InvalidateRect(d->handle, &native, FALSE), "InvalidateRect");
     }
 }
