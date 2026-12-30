@@ -19,8 +19,8 @@ struct Metrics
     int   indicatorSize = 20; /**< Side of a toggle indicator. */
     int   minimumHeight = 36; /**< Minimum push button height. */
     float radius        = 6;  /**< Corner radius, clamped to half the short edge. */
-    float borderWidth   = 1;  /**< Outline width. */
-    float focusWidth    = 2;  /**< Keyboard focus ring width. */
+    float borderWidth   = 1;  /**< Inward outline width. */
+    float focusWidth    = 2;  /**< Inward keyboard focus ring width. */
 };
 
 /** \} */

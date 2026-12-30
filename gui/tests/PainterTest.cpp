@@ -33,6 +33,9 @@ struct Probe : Window
         circle.arcTo({100, 70, 50, 50}, 0, 360);
         p.fillPath(circle, Brush(Color::Green));
         p.strokePath(circle, Pen(Color::Blue, 3));
+        p.strokePathInside(circle, Pen(Color::Red, 1.5f));
+        p.strokePathInside(PainterPath(), Pen(Color::Blue));
+        p.strokePathInside(circle, Pen(Color::Blue, 0));
         p.drawLine({0, 0}, {15, 15});
         p.drawEllipse({20, 20, 40, 30});
         p.drawRect(Rect(40, 40, 20, 20));

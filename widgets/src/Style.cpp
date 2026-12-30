@@ -109,7 +109,7 @@ void Style::drawField(Painter& p, Rect r, States states) const
     const auto path = outline(Primitive::Field, r);
     p.fillPath(path, palette.field);
     const auto edge = states.testFlag(State::Focused) ? palette.focus : palette.border;
-    p.strokePath(path, Pen(edge, metrics.borderWidth));
+    p.strokePathInside(path, Pen(edge, metrics.borderWidth));
 }
 
 void Style::drawText(Painter& p, Rect r, States states, const std::string& text, Alignment alignment, TextRole role)
@@ -139,7 +139,7 @@ void Style::drawFocus(Painter& p, Rect r, States states, Primitive element) cons
 
     if (states.testFlag(State::Focused))
     {
-        p.strokePath(outline(element, r), Pen(palette.focus, metrics.focusWidth * 2));
+        p.strokePathInside(outline(element, r), Pen(palette.focus, metrics.focusWidth));
     }
 }
 
@@ -178,7 +178,7 @@ void Style::drawIndicator(Painter& p, Rect r, States states, IndicatorType type)
     const Color edge    = states.testFlag(State::Hovered) || checked ? accent : palette.border;
     const auto  path    = outline(type == IndicatorType::Radio ? Primitive::Handle : Primitive::Indicator, r);
     p.fillPath(path, checked ? accent : palette.field);
-    p.strokePath(path, Pen(edge, metrics.borderWidth));
+    p.strokePathInside(path, Pen(edge, metrics.borderWidth));
     if (!checked)
     {
         return;

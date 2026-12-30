@@ -1,4 +1,4 @@
-#include "Surface.h"
+#include "InnerStroke.h"
 
 #include <algorithm>
 #include <cmath>
@@ -249,5 +249,16 @@ void Painter::strokePath(const PainterPath& path, Pen pen)
     {
         d->target->DrawGeometry(path.d->native(), d->ink(pen.color()), pen.width());
     }
+}
+
+void Painter::strokePathInside(const PainterPath& path, Pen pen)
+{
+    if (path.isEmpty() || !pen.isEnabled())
+    {
+        return;
+    }
+
+    const auto border = detail::innerStroke(path.d->native(), pen.width());
+    d->target->FillGeometry(border.Get(), d->ink(pen.color()));
 }
 } // namespace qotik

@@ -196,6 +196,14 @@ public:
      */
     QOTIK_GUI_EXPORT void strokePath(const PainterPath& path, Pen pen);
 
+    /** \brief Draws the border of a closed path entirely inside its filled area.
+     * The stroke follows the original contour, including holes. Neither the clip
+     * nor the selected pen changes. Empty paths and disabled pens do nothing.
+     * \param path Closed local contours. \param pen Color and inward thickness in pixels.
+     * \throws std::system_error If native drawing resources cannot be created.
+     */
+    QOTIK_GUI_EXPORT void strokePathInside(const PainterPath& path, Pen pen);
+
     /** \brief Selects the text style. \param font Settings to copy. */
     QOTIK_GUI_EXPORT void setFont(const Font& font);
 

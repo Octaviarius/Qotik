@@ -57,6 +57,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 | PATH-011 ✓ | Build, fill and stroke arbitrary `PainterPath` contours with arcs and Bézier curves. Test whether a point lies inside a path. |
 | FONT-012 ✓ | Select system fonts, measure text with `FontMetrics` and draw aligned UTF-8 text through DirectWrite. |
 | TARGET-031 ✓ | Let `Painter` draw through a borrowed `PaintTarget` adapter, starting with `Window`. |
+| INSET-075 ✓ | Keep focus rings and control borders inside closed contours with `Painter::strokePathInside()`. |
 
 ### M5 · Extended drawing · P1
 
