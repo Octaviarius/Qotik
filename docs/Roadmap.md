@@ -4,8 +4,8 @@
 
 The first release target is a Windows window that accepts input and draws
 text and custom shapes. **M4 completes the minimum API for starting
-Qotik::Widgets.** The planned library covers widget trees, styles, layouts
-and controls. See the [widget design](Architecture.md#widget-design) for
+Qotik::Widgets.** The library provides widget trees, styles and controls.
+Automatic layouts are planned for Widgets M6. See the [widget design](Architecture.md#widget-design) for
 how simple controls share the same MVC approach.
 
 Follow the tables in order. A check mark identifies a completed feature. P0 covers
@@ -145,7 +145,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | PRESSABLE-052 ✓ | Share pointer and keyboard activation through `Pressable`. |
 | BUTTON-053 ✓ | Compose a push button from styled primitives. |
 | CHECKBOX-054 ✓ | Add checked state and toggle notifications. |
-| DEMO-055 | Demonstrate live style switching in a standalone example. |
+| DEMO-055 ✓ | Demonstrate live style switching in a standalone example. |
 
 ### M6 · Layout · P1
 

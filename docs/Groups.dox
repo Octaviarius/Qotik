@@ -102,4 +102,5 @@
 /** \defgroup widgets Widgets
  *  \brief Build lightweight widget trees with one native window per tree.
  *  Use these types on the GUI thread within the lifetime of Application.
+ *  \include WidgetsExample.cpp
  */

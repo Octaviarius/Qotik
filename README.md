@@ -66,6 +66,27 @@ Geometry, colors, pens and brushes are portable. Native windows, painting
 and font metrics currently require Windows. Set `QOTIK_BUILD_GUI=OFF`
 to build Core alone.
 
+## Widgets on Windows
+
+The [Widgets example](examples/WidgetsExample.cpp) runs as
+`build/debug/examples/WidgetsExample.exe`. Click **Next shape** to cycle
+through rounded, slanted and square buttons. Toggle **Dark mode** or
+**Enable button**. Try Tab, Shift+Tab and Space.
+
+```cmake
+find_package(Qotik 0.2 CONFIG REQUIRED COMPONENTS Widgets)
+target_link_libraries(myapp PRIVATE Qotik::Widgets)
+```
+
+Create a `WidgetWindow` after `Application`. Attach controls to `&window.root()`
+and place them in `layoutWidgets()`. The parent owns attached children.
+Declare stack children after their parents. `Style` overrides are borrowed.
+Keep them alive until detached. Use `Widget::setDefaultStyle()` for all
+windows or `setStyle()` for a subtree. Reinstall after editing style values.
+
+The module builds by default with the Windows Gui backend. Set
+`QOTIK_BUILD_WIDGETS=OFF` to omit it. See [widget design](docs/Architecture.md#widget-design).
+
 ## API reference
 
 Run `doxygen Doxyfile` from the repository root and open

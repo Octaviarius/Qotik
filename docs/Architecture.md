@@ -109,19 +109,19 @@ can be active. A later application starts the modules again.
 
 ## Widget design
 
-The planned `Qotik::Widgets` library will share one native `Window` and one
+The `Qotik::Widgets` library shares one native `Window` and one
 Core event loop across a widget tree. Simple controls keep MVC responsibilities
 in the widget without requiring separate model and controller classes.
 
 | Responsibility | How a control handles it |
 |---|---|
 | Model | Store values such as `text` and `checked` in `Property<T>`. Connect external data through signals and slots. |
-| View | Request a repaint when visible state changes. Delegate drawing to `Style` using the current `Painter&`. |
+| View | Request a repaint when visible state changes. Compose virtual `Style` primitives with the current `Painter&`. |
 | Controller | Handle input in widget event handlers, update properties and emit signals such as `clicked`. |
 
 `Label` derives directly from `Widget` and exposes text and alignment.
 `Button` and `CheckBox` share mouse and keyboard activation through
-`AbstractButton`. A `CheckBox` also tracks its checked state. For a shaped
+`Pressable`. A `CheckBox` also tracks its checked state. For a shaped
 control, drawing and hit testing use the same style-defined contour.
 
 Reserve separate model interfaces for structured data in list, table and
