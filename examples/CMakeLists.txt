@@ -17,20 +17,23 @@ function(addGuiExample)
     set_tests_properties(gui.Example PROPERTIES TIMEOUT 10)
 
     if(TARGET Qotik::Widgets)
-        add_executable(WidgetsExample WIN32 WidgetsExample.cpp)
-        target_link_libraries(WidgetsExample PRIVATE Qotik::Widgets)
-        set_target_properties(WidgetsExample PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
-        if(MSVC)
-            target_link_options(WidgetsExample PRIVATE /ENTRY:mainCRTStartup)
-        endif()
-        if(guiType STREQUAL "SHARED_LIBRARY")
-            add_custom_command(TARGET WidgetsExample POST_BUILD
-                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                    "$<TARGET_FILE:Qotik::Core>" "$<TARGET_FILE:Qotik::Gui>" "$<TARGET_FILE:Qotik::Widgets>"
-                    "$<TARGET_FILE_DIR:WidgetsExample>")
-        endif()
+        foreach(sample IN ITEMS WidgetsExample ControlsExample)
+            add_executable(${sample} WIN32 ${sample}.cpp)
+            target_link_libraries(${sample} PRIVATE Qotik::Widgets)
+            set_target_properties(${sample} PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+            if(MSVC)
+                target_link_options(${sample} PRIVATE /ENTRY:mainCRTStartup)
+            endif()
+            if(guiType STREQUAL "SHARED_LIBRARY")
+                add_custom_command(TARGET ${sample} POST_BUILD
+                    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                        "$<TARGET_FILE:Qotik::Core>" "$<TARGET_FILE:Qotik::Gui>" "$<TARGET_FILE:Qotik::Widgets>"
+                        "$<TARGET_FILE_DIR:${sample}>")
+            endif()
+        endforeach()
         add_test(NAME widgets.Example COMMAND WidgetsExample --smoke)
-        set_tests_properties(widgets.Example PROPERTIES TIMEOUT 10)
+        add_test(NAME widgets.Controls COMMAND ControlsExample --smoke)
+        set_tests_properties(widgets.Example widgets.Controls PROPERTIES TIMEOUT 10)
     endif()
 endfunction()
 

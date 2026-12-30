@@ -5,7 +5,7 @@
 The first release target is a Windows window that accepts input and draws
 text and custom shapes. **M4 completes the minimum API for starting
 Qotik::Widgets.** The library provides widget trees, styles and controls.
-Automatic layouts are planned for Widgets M6. See the [widget design](Architecture.md#widget-design) for
+Automatic layouts are available in Widgets M6. See the [widget design](Architecture.md#widget-design) for
 how simple controls share the same MVC approach.
 
 Follow the tables in order. A check mark identifies a completed feature. P0 covers

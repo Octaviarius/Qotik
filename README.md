@@ -62,6 +62,17 @@ borrows the destination and tracks its current size. Pass it by value to
 start a drawing session. Pass `Painter&` to helpers that share the active
 session, clip and translation.
 
+Use Windows 10 version 1703 or later for per-monitor DPI support. Client
+coordinates are logical pixels (96 per inch). `Window::devicePixelRatio()`
+maps them to device pixels. `Window::setCursor()` selects a system cursor.
+`Painter` supports affine transforms and linear or radial `Gradient` path
+fills. A transformed rectangular clip uses its axis-aligned bounding box.
+
+Load `Image` from a UTF-8 path through WIC or create a transparent bitmap
+with `Image image(Size(320, 200))`. Construct `Painter painter(image)` inside
+a scope. End that scope before reading pixels or drawing the image into
+another target with `drawImage()`. Images live on the GUI thread.
+
 Geometry, colors, pens and brushes are portable. Native windows, painting
 and font metrics currently require Windows. Set `QOTIK_BUILD_GUI=OFF`
 to build Core alone.
@@ -105,6 +116,20 @@ Register a default-constructible `Style` subclass with
 `StyleRegistry::add<MyStyle>("my-style")` on the GUI thread. Duplicate
 keys are rejected. Unknown keys return a null pointer from `create()`.
 Registrations last until Widgets shuts down.
+
+Run [ControlsExample](examples/ControlsExample.cpp) for automatic layouts,
+radio buttons, a slider, progress, text editing and three views of one
+shared `StringModel`. Select a cell, press F2 and confirm with Enter.
+The default `ItemDelegate` edits UTF-8 text. Escape cancels. Each view has
+its own single selection. `ListView` supports prefix search, `TableView`
+shares the width between columns and `TreeView` expands with Right or
+a click on an arrow. `LineEdit` moves by Unicode code point.
+
+Install `BoxLayout` or `GridLayout` on a widget with
+`setLayout<BoxLayout>(Orientation::Vertical, 8)`. The layout manages
+visible direct children in stacking order. Size policies, margins and
+spacers control the allocation. For a clipped viewport attach children to
+`ScrollArea::content()` and set the total extent with `setContentSize()`.
 
 The module builds by default with the Windows Gui backend. Set
 `QOTIK_BUILD_WIDGETS=OFF` to omit it. See [widget design](docs/Architecture.md#widget-design).
