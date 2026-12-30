@@ -214,6 +214,20 @@ the child propagates through `co_await` or `result()`. An unobserved error
 is discarded. Only `result()` blocks a thread, so avoid calling it on a
 loop needed to finish the task.
 
+### Composing operations
+
+`whenAll` consumes running tasks and collects their values in input order.
+Each child decrements a shared counter once. The last completion produces
+the tuple. `whenAny` claims one completion atomically and cancels the rest.
+The result variant retains the winning index even for repeated types.
+Both functions represent void with `std::monostate`.
+
+Use `co_await timeout(operation(), 5s)` after selecting a loop. The task
+competes with a single shot on that loop. The winner cancels the loser.
+A timeout raises `std::system_error` with `std::errc::timed_out`. An
+operation already executing can outlive that request. Pass its resources
+by value or share ownership until the last user has finished.
+
 ## Manual dispatch and delayed calls
 
 Call `processEvents()` on an idle loop to dispatch the current queue and

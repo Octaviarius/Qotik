@@ -21,14 +21,28 @@
 #include <qotik/core/Timer.h>
 #include <stdexcept>
 #include <stop_token>
+#include <system_error>
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <variant>
 
 namespace qotik
 {
 namespace detail
 {
+    template <bool All, typename... T>
+    class Group;
+
+    template <typename T>
+    struct Deadline;
+
+    struct Delay
+    {
+        EventLoop::Handle         loop;
+        std::chrono::milliseconds delay;
+    };
+
     // One callback owns a suspended frame. Cancellation and delivery race
     // for the address, never for the right to destroy a running coroutine.
     class Continuation : public std::enable_shared_from_this<Continuation>
@@ -210,6 +224,9 @@ class Task
 {
     template <typename>
     friend class Task;
+
+    template <bool, typename...>
+    friend class detail::Group;
 
     using Handle   = EventLoop::Handle;
     using Duration = std::chrono::milliseconds;
@@ -462,6 +479,30 @@ class Task
             }
         }
 
+        template <typename U>
+        auto await_transform(detail::Deadline<U> operation) const
+        {
+            if (!loop)
+            {
+                operation.task.cancel();
+                throw std::logic_error("Select a loop before awaiting a timeout");
+            }
+
+            if (operation.delay.count() < 0 || operation.delay.count() > (std::numeric_limits<int>::max)())
+            {
+                operation.task.cancel();
+                throw std::out_of_range("Invalid task timeout");
+            }
+
+            return await_transform(operation.start(*loop));
+        }
+
+        Dispatch await_transform(detail::Delay timer)
+        {
+            loop = timer.loop;
+            return await_transform(timer.delay);
+        }
+
         Dispatch await_transform(EventLoop& target)
         {
             return await_transform(target.handle());
@@ -636,6 +677,252 @@ private:
 
     std::shared_ptr<State> m_state;
 };
+
+/** \} */
+
+namespace detail
+{
+    template <bool All, typename... T>
+    class Group : public std::enable_shared_from_this<Group<All, T...>>
+    {
+        template <typename U>
+        using Output = std::conditional_t<std::is_void_v<U>, std::monostate, U>;
+
+        using Result  = std::conditional_t<All, std::tuple<Output<T>...>, std::variant<Output<T>...>>;
+        using Indices = std::index_sequence_for<T...>;
+
+        struct Stop
+        {
+            std::weak_ptr<Group> owner;
+
+            void operator()() const noexcept
+            {
+                if (auto group = owner.lock())
+                {
+                    group->cancel();
+                }
+            }
+        };
+
+    public:
+        static Task<Result> start(Task<T>... tasks)
+        {
+            auto group      = std::make_shared<Group>();
+            group->m_inputs = std::make_tuple(tasks.consume()...);
+            group->m_stop.emplace(group->m_result->stop.get_token(), Stop {group});
+
+            try
+            {
+                group->subscribe(Indices {});
+            }
+            catch (...)
+            {
+                group->cancel();
+                throw;
+            }
+
+            return Task<Result>(group->m_result);
+        }
+
+    private:
+        template <std::size_t... I>
+        void subscribe(std::index_sequence<I...>)
+        {
+            (observe<I>(), ...);
+        }
+
+        template <std::size_t I>
+        void observe()
+        {
+            auto& input = std::get<I>(m_inputs);
+
+            {
+                std::lock_guard lock(input->mutex);
+
+                if (m_done.load())
+                {
+                    return;
+                }
+
+                if (!input->finished)
+                {
+                    input->waiter = [self = this->shared_from_this()] { self->template complete<I>(); };
+                    return;
+                }
+            }
+
+            complete<I>();
+        }
+
+        void cancelInputs()
+        {
+            std::apply([](auto&... input) { (input->cancel(), ...); }, m_inputs);
+        }
+
+        void cancel()
+        {
+            if (!m_done.exchange(true))
+            {
+                cancelInputs();
+                m_result->finish();
+            }
+        }
+
+        template <std::size_t I>
+        auto take()
+        {
+            auto& input = std::get<I>(m_inputs);
+
+            if constexpr (std::is_void_v<decltype(input->take())>)
+            {
+                input->take();
+                return std::monostate {};
+            }
+            else
+            {
+                return input->take();
+            }
+        }
+
+        template <std::size_t... I>
+        void collect(std::index_sequence<I...>)
+        {
+            m_result->value.emplace(take<I>()...);
+        }
+
+        template <std::size_t I>
+        void complete() noexcept
+        {
+            if constexpr (All)
+            {
+                if (m_remaining.fetch_sub(1) != 1)
+                {
+                    return;
+                }
+            }
+
+            if (m_done.exchange(true))
+            {
+                return;
+            }
+
+            try
+            {
+                if constexpr (All)
+                {
+                    collect(Indices {});
+                }
+                else
+                {
+                    cancelInputs();
+                    m_result->value.emplace(std::in_place_index<I>, take<I>());
+                }
+            }
+            catch (...)
+            {
+                m_result->error = std::current_exception();
+            }
+
+            m_result->finish();
+        }
+
+        std::tuple<std::shared_ptr<typename Task<T>::State>...> m_inputs;
+        std::shared_ptr<typename Task<Result>::State> m_result = std::make_shared<typename Task<Result>::State>();
+        std::optional<std::stop_callback<Stop>>       m_stop;
+        std::atomic<std::size_t>                      m_remaining {sizeof...(T)};
+        std::atomic<bool>                             m_done {false};
+    };
+
+    template <typename T>
+    struct Deadline
+    {
+        Task<T>                   task;
+        std::chrono::milliseconds delay;
+
+        static Task<> alarm(Delay timeout)
+        {
+            co_await timeout;
+        }
+
+        Task<T> start(EventLoop::Handle loop)
+        {
+            return race(std::move(task), alarm({loop, delay}));
+        }
+
+        static Task<T> race(Task<T> work, Task<> timer)
+        {
+            auto result = co_await Group<false, T, void>::start(std::move(work), std::move(timer));
+
+            if (result.index() == 1)
+            {
+                throw std::system_error(std::make_error_code(std::errc::timed_out));
+            }
+
+            if constexpr (!std::is_void_v<T>)
+            {
+                co_return std::get<0>(std::move(result));
+            }
+        }
+    };
+} // namespace detail
+
+/** \addtogroup coroutines */
+/** \{ */
+
+/**
+ * \brief Waits for every task and collects values in argument order.
+ * \tparam T Result types of one or more already started tasks.
+ * \param tasks Tasks to consume. Move named tasks into the call.
+ * \return A task yielding a tuple with std::monostate for each void result.
+ *
+ * The tasks run independently. An input failure propagates once all inputs
+ * have finished. Cancelling the group requests cancellation of each input.
+ * \code{.cpp}
+ * auto [latency, bytes] = co_await qotik::whenAll(ping(), download());
+ * \endcode
+ */
+template <typename... T>
+    requires(sizeof...(T) > 0)
+auto whenAll(Task<T>... tasks)
+{
+    return detail::Group<true, T...>::start(std::move(tasks)...);
+}
+
+/**
+ * \brief Returns the first completion and requests cancellation of the other tasks.
+ * \tparam T Result types of the competing tasks.
+ * \param tasks One or more tasks to consume.
+ * \return A task yielding a variant. Its index identifies the winning argument,
+ * even for repeated types. A void result becomes std::monostate.
+ *
+ * Ready inputs are checked from left to right. A winning exception is
+ * rethrown at observation. Cancellation cannot interrupt running code,
+ * so keep shared inputs alive until all users have released them.
+ */
+template <typename... T>
+    requires(sizeof...(T) > 0)
+auto whenAny(Task<T>... tasks)
+{
+    return detail::Group<false, T...>::start(std::move(tasks)...);
+}
+
+/**
+ * \brief Limits the time spent awaiting a task on the current event loop.
+ * \tparam T Result of the operation, including void.
+ * \param task Operation to consume. It can already be running.
+ * \param delay Relative timeout from zero through INT_MAX milliseconds.
+ * \return An expression for use with \c co_await in a Qotik task.
+ *
+ * Await a loop first. Otherwise awaiting the expression throws std::logic_error.
+ * An invalid delay raises std::out_of_range. If the timer wins, cancellation
+ * is requested and the caller receives std::system_error with std::errc::timed_out.
+ * A busy loop may dispatch the timeout late. Success removes the timer.
+ */
+template <typename T>
+auto timeout(Task<T> task, std::chrono::milliseconds delay)
+{
+    return detail::Deadline<T> {std::move(task), delay};
+}
 
 /** \} */
 } // namespace qotik

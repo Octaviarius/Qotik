@@ -294,6 +294,73 @@ void checkSignals()
     }
 }
 
+Task<> timed(Handle target, Signal<int>& signal, bool expire)
+{
+    co_await target;
+
+    try
+    {
+        auto result = co_await timeout(nextValue(signal), expire ? 0ms : 1h);
+        check(!expire && result == 42);
+    }
+    catch (const std::system_error& error)
+    {
+        check(expire && error.code() == std::errc::timed_out);
+    }
+
+    check(target.isCurrentThread());
+}
+
+void checkComposition()
+{
+    EventLoop   loop;
+    Signal<int> first;
+    Signal<int> second;
+    auto        all = whenAll(nextValue(first), immediate(), nextValue(second));
+    second(2);
+    check(!all.isFinished());
+    first(1);
+    check(all.result() == std::make_tuple(1, 7, 2));
+
+    auto any = whenAny(nextValue(first), nextValue(second));
+    second(5);
+    auto value = any.result();
+    check(value.index() == 1 && std::get<1>(value) == 5 && !first.hasConnections());
+
+    auto cancelled = whenAll(nextValue(first), nextValue(second));
+    check(cancelled.cancel() && !first.hasConnections() && !second.hasConnections());
+    auto error = whenAny(fail(loop.handle()), nextValue(first));
+    check(loop.processEvents());
+
+    try
+    {
+        error.result();
+        check(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+        check(!first.hasConnections());
+    }
+
+    for (bool expire : {false, true})
+    {
+        auto work = timed(loop.handle(), first, expire);
+        check(loop.processEvents());
+
+        if (!expire)
+        {
+            first(42);
+        }
+
+        while (loop.processEvents())
+        {
+        }
+
+        check(work.isFinished() && !first.hasConnections());
+        work.result();
+    }
+}
+
 void checkWorkers()
 {
     Thread first;
@@ -332,6 +399,7 @@ int main()
     checkReturn();
     checkExplicitCancel();
     checkSignals();
+    checkComposition();
     checkWorkers();
 
     return 0;
