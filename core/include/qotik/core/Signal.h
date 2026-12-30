@@ -7,6 +7,7 @@
 #define QOTIK_CORE_SIGNAL_H
 
 #include <algorithm>
+#include <cstddef>
 #include <mutex>
 #include <qotik/core/ClassMacros.h>
 #include <qotik/core/Connection.h>
@@ -194,6 +195,59 @@ public:
     }
 
     /**
+     * \brief Subscribes a direct slot for at most one call.
+     * \param slot Callback to run on the first emitting thread that claims it.
+     * \return A handle for early cancellation, or an empty handle for an empty slot.
+     *
+     * The connection is removed before invoking user code. Concurrent and recursive
+     * emissions cannot invoke it twice, even if the callback throws.
+     */
+    Connection connectOnce(Slot slot)
+    {
+        return subscribe(std::move(slot), {}, true);
+    }
+
+    /**
+     * \brief Subscribes a slot until its first delivery on the selected thread.
+     * \param loop Destination for queued calls.
+     * \param slot Callback to invoke once.
+     * \param type Delivery policy evaluated for each emission.
+     * \return A cancellable handle, empty if the slot or destination is unavailable.
+     *
+     * A queued subscription remains active until delivery. Disconnecting it
+     * before the loop dispatches the first call cancels all pending calls.
+     */
+    Connection connectOnce(EventLoop& loop, Slot slot, ConnectionType type = ConnectionType::Auto)
+    {
+        return subscribeToLoop(loop.handle(), std::move(slot), {}, type, true);
+    }
+
+    /**
+     * \brief Returns the number of active subscriptions at the time of the check.
+     *
+     * Expired receivers and stopped destinations are excluded. Each subscription
+     * counts separately, even if several refer to the same callable.
+     */
+    std::size_t connectionCount() const
+    {
+        std::lock_guard<std::mutex> lock(m_state->mutex);
+
+        return std::count_if(m_state->entries.begin(), m_state->entries.end(), [](const std::shared_ptr<Entry>& entry) {
+            return entry->isActive();
+        });
+    }
+
+    /** \brief Returns true if any subscription is active, even while emissions are blocked. */
+    bool hasConnections() const
+    {
+        std::lock_guard<std::mutex> lock(m_state->mutex);
+
+        return std::any_of(m_state->entries.begin(), m_state->entries.end(), [](const std::shared_ptr<Entry>& entry) {
+            return entry->isActive();
+        });
+    }
+
+    /**
      * \brief Disconnects all current slots. Future subscriptions are unaffected.
      *
      * An earlier slot may call this function to skip the remaining slots
@@ -265,7 +319,7 @@ public:
             }
             else
             {
-                entry->slot(args...);
+                entry->invoke(args...);
             }
         }
     }
@@ -279,6 +333,22 @@ private:
     {
         Slot slot;
         Slot deliver;
+        bool once = false;
+
+        void invoke(Args&... args)
+        {
+            if (once)
+            {
+                if (!this->connected.exchange(false))
+                {
+                    return;
+                }
+
+                this->remove(this);
+            }
+
+            slot(args...);
+        }
     };
 
     using Entries = std::vector<std::shared_ptr<Entry>>;
@@ -292,11 +362,15 @@ private:
 
     std::shared_ptr<State> m_state;
 
-    Connection subscribeToLoop(EventLoop::Handle target, Slot slot, std::function<bool()> expired, ConnectionType type)
+    Connection subscribeToLoop(EventLoop::Handle     target,
+                               Slot                  slot,
+                               std::function<bool()> expired,
+                               ConnectionType        type,
+                               bool                  once = false)
     {
         if (type == ConnectionType::Direct)
         {
-            return subscribe(std::move(slot), std::move(expired));
+            return subscribe(std::move(slot), std::move(expired), once);
         }
 
         if (!slot || target.isStopped())
@@ -305,6 +379,7 @@ private:
         }
 
         auto entry     = std::make_shared<Entry>();
+        entry->once    = once;
         entry->slot    = std::move(slot);
         entry->expired = [target, expired] { return target.isStopped() || (expired && expired()); };
 
@@ -314,7 +389,7 @@ private:
             {
                 if (auto current = pending.lock())
                 {
-                    current->slot(args...);
+                    current->invoke(args...);
                 }
 
                 return;
@@ -326,7 +401,7 @@ private:
 
                 if (current && current->isActive())
                 {
-                    current->slot(args...);
+                    current->invoke(args...);
                 }
             };
 
@@ -343,7 +418,7 @@ private:
         return attach(entry);
     }
 
-    Connection subscribe(Slot slot, std::function<bool()> expired)
+    Connection subscribe(Slot slot, std::function<bool()> expired, bool once = false)
     {
         if (!slot)
         {
@@ -351,6 +426,7 @@ private:
         }
 
         auto entry     = std::make_shared<Entry>();
+        entry->once    = once;
         entry->slot    = std::move(slot);
         entry->expired = std::move(expired);
 
