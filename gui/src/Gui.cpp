@@ -1,5 +1,6 @@
 #if defined(_WIN32)
 #include "windows/Dispatcher.h"
+#include "windows/Native.h"
 #endif
 #include <qotik/core/Application.h>
 #include <qotik/gui/Gui.h>
@@ -28,3 +29,15 @@ bool qotik::isGuiThread() noexcept
 {
     return current != nullptr;
 }
+
+#if defined(_WIN32)
+qotik::Application& qotik::detail::application()
+{
+    if (!current)
+    {
+        throw std::logic_error("A GUI application is required on this thread");
+    }
+
+    return *current;
+}
+#endif

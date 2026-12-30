@@ -1,0 +1,20 @@
+#pragma once
+#include "Native.h"
+
+#include <qotik/gui/Window.h>
+
+namespace qotik
+{
+struct Window::Private
+{
+    explicit Private(Window& window)
+        : owner(window)
+    {
+    }
+
+    static LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM key, LPARAM data) noexcept;
+    LRESULT                 dispatch(UINT message, WPARAM key, LPARAM data);
+    Window&                 owner;
+    HWND                    handle = nullptr;
+};
+} // namespace qotik
