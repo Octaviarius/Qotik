@@ -1,0 +1,22 @@
+PROJECT_NAME           = Qotik
+PROJECT_BRIEF          = "C++11 signals, slots and event loops"
+OUTPUT_DIRECTORY       = build/docs
+INPUT                  = docs/Groups.dox core/include/qotik/core
+FILE_PATTERNS          = *.h *.dox
+EXAMPLE_PATH           = examples
+STRIP_FROM_PATH        = core/include
+STRIP_FROM_INC_PATH    = core/include
+SHOW_GROUPED_MEMB_INC  = YES
+GROUP_NESTED_COMPOUNDS = YES
+EXCLUDE_SYMBOLS        = qotik::Signal::Entry qotik::Signal::State qotik::Connection::Record
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+GENERATE_XML           = YES
+XML_PROGRAMLISTING     = NO
+HAVE_DOT               = NO
+QUIET                  = YES
+WARN_AS_ERROR          = FAIL_ON_WARNINGS
+WARN_IF_UNDOC_ENUM_VAL = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = QOTIK_DOXYGEN "QOTIK_EXPORT="

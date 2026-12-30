@@ -20,6 +20,14 @@ The format check requires clang-format. Tests use the standard library and
 CTest. The package test installs into the build tree and builds the
 [standalone example](examples/TimerExample.cpp) against the installed package.
 
+## API reference
+
+Run `doxygen Doxyfile` from the repository root and open
+`build/docs/html/index.html`. The reference covers signals and properties,
+event loops and threads, flags and class declarations, and build information.
+The same command writes XML to `build/docs/xml`. Doxygen is optional for
+building and using Qotik.
+
 ## Install and consume
 
 ```sh

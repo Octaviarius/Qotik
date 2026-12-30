@@ -11,6 +11,7 @@ namespace qotik
 namespace
 {
     using ThreadId = std::thread::id;
+
     std::mutex                   waitMutex;
     std::map<ThreadId, ThreadId> waitingFor;
 
@@ -22,19 +23,24 @@ namespace
         {
             std::lock_guard<std::mutex> lock(waitMutex);
             const auto                  current = std::this_thread::get_id();
+
             for (auto id = target;;)
             {
                 if (id == current)
                 {
                     throw std::logic_error("Circular blocking delivery");
                 }
+
                 auto it = waitingFor.find(id);
+
                 if (it == waitingFor.end())
                 {
                     break;
                 }
+
                 id = it->second;
             }
+
             waitingFor.emplace(current, target);
             m_sender = current;
         }
@@ -49,6 +55,7 @@ namespace
             // Release the edge before waking the sender. A reply can arrive
             // before the sender resumes its event loop.
             leave();
+
             if (error)
             {
                 m_promise.set_exception(error);
@@ -71,10 +78,12 @@ namespace
             {
                 return;
             }
+
             std::lock_guard<std::mutex> lock(waitMutex);
             waitingFor.erase(m_sender);
             m_sender = ThreadId();
         }
+
         ThreadId           m_sender;
         std::promise<bool> m_promise;
     };
@@ -87,8 +96,10 @@ struct EventLoop::State
         std::shared_ptr<Task>         task;
         std::shared_ptr<BlockingCall> completion;
     };
+
     using Queue  = std::deque<Job>;
     using Timers = std::multimap<Clock::time_point, std::shared_ptr<Task>>;
+
     Queue                   ready;
     Timers                  timers;
     std::condition_variable wake;
@@ -101,18 +112,23 @@ struct EventLoop::State
     {
         Queue  cancelled;
         Timers pending;
+
         {
             std::lock_guard<std::mutex> lock(mutex);
+
             if (stopped)
             {
                 return;
             }
+
             stopped = true;
             code    = exitCode;
             ready.swap(cancelled);
             timers.swap(pending);
         }
+
         wake.notify_all();
+
         for (auto& job : cancelled)
         {
             if (job.completion)
@@ -125,20 +141,24 @@ struct EventLoop::State
     Job take()
     {
         std::unique_lock<std::mutex> lock(mutex);
+
         while (!stopped)
         {
             const auto now = Clock::now();
+
             while (!timers.empty() && timers.begin()->first <= now)
             {
                 ready.push_back({timers.begin()->second, {}});
                 timers.erase(timers.begin());
             }
+
             if (!ready.empty())
             {
                 Job job = std::move(ready.front());
                 ready.pop_front();
                 return job;
             }
+
             if (timers.empty())
             {
                 wake.wait(lock);
@@ -149,6 +169,7 @@ struct EventLoop::State
                 wake.wait_until(lock, deadline);
             }
         }
+
         return {};
     }
 };
@@ -157,14 +178,17 @@ EventLoop::EventLoop()
     : m_state(std::make_shared<State>())
 {
 }
+
 EventLoop::~EventLoop()
 {
     stop();
 }
+
 void EventLoop::stop(int exitCode)
 {
     m_state->stop(exitCode);
 }
+
 bool EventLoop::hasPendingEvents() const
 {
     std::lock_guard<std::mutex> lock(m_state->mutex);
@@ -179,42 +203,53 @@ int EventLoop::run()
 int EventLoop::run(std::promise<void>* started)
 {
     auto state = m_state;
+
     {
         std::lock_guard<std::mutex> lock(state->mutex);
+
         if (state->runner != ThreadId())
         {
             auto error = std::make_exception_ptr(std::logic_error("Event loop is already running"));
+
             if (started)
             {
                 started->set_exception(error);
             }
+
             std::rethrow_exception(error);
         }
+
         if (!state->stopped)
         {
             state->runner = std::this_thread::get_id();
         }
+
         if (started)
         {
             started->set_value();
         }
+
         if (state->stopped)
         {
             return state->code;
         }
     }
+
     try
     {
         for (;;)
         {
             auto job = state->take();
+
             if (!job.task)
             {
                 break;
             }
+
             try
             {
                 (*job.task)();
+
                 if (job.completion)
                 {
                     job.completion->finish(true);
@@ -226,6 +261,7 @@ int EventLoop::run(std::promise<void>* started)
                 {
                     throw;
                 }
+
                 job.completion->finish(false, std::current_exception());
             }
         }
@@ -233,10 +269,12 @@ int EventLoop::run(std::promise<void>* started)
     catch (...)
     {
         state->stop(1);
+
         std::lock_guard<std::mutex> lock(state->mutex);
         state->runner = ThreadId();
         throw;
     }
+
     std::lock_guard<std::mutex> lock(state->mutex);
     state->runner = ThreadId();
     return state->code;
@@ -249,16 +287,22 @@ bool EventLoop::Handle::post(Task task) const
     {
         return false;
     }
+
     auto call = std::make_shared<Task>(std::move(task));
+
     {
         std::lock_guard<std::mutex> lock(state->mutex);
+
         if (state->stopped)
         {
             return false;
         }
+
         state->ready.push_back({call, {}});
     }
+
     state->wake.notify_one();
+
     return true;
 }
 
@@ -269,18 +313,23 @@ bool EventLoop::Handle::invokeBlocking(Task task) const
     {
         return false;
     }
+
     auto call       = std::make_shared<Task>(std::move(task));
     auto completion = std::make_shared<BlockingCall>();
     auto result     = completion->result();
+
     {
         std::lock_guard<std::mutex> lock(state->mutex);
+
         if (state->stopped || state->runner == ThreadId())
         {
             return false;
         }
+
         completion->enter(state->runner);
         state->ready.push_back({call, completion});
     }
+
     state->wake.notify_one();
     return result.get();
 }
@@ -292,15 +341,20 @@ bool EventLoop::Handle::schedule(Clock::time_point deadline, const std::shared_p
     {
         return false;
     }
+
     {
         std::lock_guard<std::mutex> lock(state->mutex);
+
         if (state->stopped)
         {
             return false;
         }
+
         state->timers.emplace(deadline, task);
     }
+
     state->wake.notify_one();
+
     return true;
 }
 
@@ -311,8 +365,10 @@ void EventLoop::Handle::cancel(Clock::time_point deadline, const std::shared_ptr
     {
         return;
     }
+
     std::lock_guard<std::mutex> lock(state->mutex);
     auto                        range = state->timers.equal_range(deadline);
+
     for (auto it = range.first; it != range.second; ++it)
     {
         if (it->second == task)
@@ -331,6 +387,7 @@ bool EventLoop::Handle::isCurrentThread() const
     {
         return false;
     }
+
     std::lock_guard<std::mutex> lock(state->mutex);
     return !state->stopped && state->runner == std::this_thread::get_id();
 }
@@ -342,6 +399,7 @@ bool EventLoop::Handle::isRunning() const
     {
         return false;
     }
+
     std::lock_guard<std::mutex> lock(state->mutex);
     return !state->stopped && state->runner != ThreadId();
 }
@@ -353,6 +411,7 @@ bool EventLoop::Handle::isStopped() const
     {
         return true;
     }
+
     std::lock_guard<std::mutex> lock(state->mutex);
     return state->stopped;
 }

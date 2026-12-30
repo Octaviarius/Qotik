@@ -6,6 +6,7 @@ int main()
     qotik::Application app;
     qotik::Timer       timer(app.eventLoop());
     int                calls = 0;
+
     timer.timeout.connect(
         app.eventLoop(),
         [&] {
@@ -13,10 +14,13 @@ int main()
             app.quit();
         },
         qotik::ConnectionType::Queued);
+
     if (!timer.start(10, true))
     {
         return 1;
     }
+
     const int result = app.exec();
+
     return result == 0 && calls == 1 ? 0 : 2;
 }

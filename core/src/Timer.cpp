@@ -13,6 +13,7 @@ struct Timer::Data
         : target(loop.handle())
     {
     }
+
     EventLoop::Handle                target;
     std::mutex                       mutex;
     Signal<>                         timeout;
@@ -25,10 +26,12 @@ struct Timer::Data
     void cancel()
     {
         ++generation;
+
         if (task)
         {
             target.cancel(deadline, task);
         }
+
         task.reset();
     }
 
@@ -40,6 +43,7 @@ struct Timer::Data
             {
                 return;
             }
+
             if (single)
             {
                 task.reset();
@@ -55,6 +59,7 @@ struct Timer::Data
                 }
             }
         }
+
         timeout();
     }
 };
@@ -64,6 +69,7 @@ Timer::Timer(EventLoop& loop)
     , timeout(m_data->timeout)
 {
 }
+
 Timer::~Timer()
 {
     stop();
@@ -77,11 +83,14 @@ bool Timer::start(Milliseconds interval, bool singleShot)
     {
         return false;
     }
+
     std::lock_guard<std::mutex> lock(m_data->mutex);
     m_data->cancel();
-    m_data->single                 = singleShot;
-    m_data->interval               = interval;
-    m_data->deadline               = Clock::now() + interval;
+
+    m_data->single   = singleShot;
+    m_data->interval = interval;
+    m_data->deadline = Clock::now() + interval;
+
     const auto          generation = m_data->generation;
     std::weak_ptr<Data> weak       = m_data;
     auto                task       = std::make_shared<EventLoop::Task>([weak, generation] {
@@ -90,11 +99,14 @@ bool Timer::start(Milliseconds interval, bool singleShot)
             data->fire(generation);
         }
     });
+
     if (!m_data->target.schedule(m_data->deadline, task))
     {
         return false;
     }
+
     m_data->task = task;
+
     return true;
 }
 

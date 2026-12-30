@@ -30,6 +30,7 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
             "core/*.h" "core/*.cpp" "examples/*.cpp")
         add_custom_target(check-format
             COMMAND "${QOTIK_CLANG_FORMAT}" --style=file --dry-run --Werror ${formatFiles}
+            COMMAND "${CMAKE_COMMAND}" "-Dfiles=${formatFiles}" -P "${PROJECT_SOURCE_DIR}/cmake/CheckSpacing.cmake"
             VERBATIM)
     endif()
 

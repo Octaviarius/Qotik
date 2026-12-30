@@ -1,0 +1,65 @@
+/**
+ * \mainpage Qotik public API
+ *
+ * Qotik delivers typed signals directly or through an event loop using C++11.
+ * Link the CMake target \c Qotik::Core and include the header for each type.
+ *
+ * - \ref connections covers subscriptions, delivery modes and value changes.
+ * - \ref events covers event delivery, timers, worker threads and shutdown.
+ * - \ref values covers enum flags, assertions and class operations.
+ * - \ref environment covers compile-time feature and version checks.
+ *
+ * \section snippets Using the examples
+ *
+ * Short examples in the reference show the body of a C++11 function.
+ * Include the headers listed for the types in each example and \c &lt;cassert&gt;
+ * for the checks. The complete application below includes its entry point.
+ *
+ * \section firstTimer Deliver a timer signal through the queue
+ *
+ * The timer posts the callback to the main loop. The callback requests a
+ * clean shutdown after one delivery.
+ *
+ * \include TimerExample.cpp
+ */
+
+/** \namespace qotik
+ *  \brief Public types for Qotik applications.
+ */
+
+/** \defgroup connections Signals and properties
+ *  \brief Connect callbacks, control their lifetime and observe value changes.
+ *
+ *  Start with qotik::Signal and choose a qotik::ConnectionType for each slot.
+ *  Store a qotik::ScopedConnection to end a subscription with its owner.
+ *  Use qotik::SignalBlocker to suppress notifications temporarily while
+ *  keeping subscriptions in place. A qotik::Property couples a stored value
+ *  to its change signal.
+ */
+
+/** \defgroup events Event loops and threads
+ *  \brief Run a queue, schedule timers and deliver events to bound receivers.
+ *
+ *  Use qotik::Application for the main queue and qotik::Thread for a worker.
+ *  Pass their loops to qotik::Timer or qotik::Object when constructing them.
+ *  A qotik::EventLoop::Handle lets another thread submit work without
+ *  keeping the loop alive. Stop each worker and join it before destroying
+ *  resources referenced by its tasks.
+ */
+
+/** \defgroup values Flags and class declarations
+ *  \brief Combine enum values, check assumptions and disable class operations.
+ *
+ *  Use qotik::Flags for sets of options from one enum. The macros in
+ *  ClassMacros.h delete special member functions at compile time. The
+ *  assertions in Assert.h check runtime invariants in debug builds.
+ */
+
+/** \defgroup environment Build information
+ *  \brief Check library versions, compiler features and target platforms.
+ *
+ *  Version.h describes the headers being compiled. Compiler.h reports the
+ *  language mode and enabled features. Platform.h describes the target
+ *  system, including cross builds. The reference lists all supported
+ *  targets together. Each compilation selects one OS and one architecture.
+ */

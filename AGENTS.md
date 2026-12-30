@@ -29,6 +29,16 @@ Use the commit subject format `what: action description`.
 - Give each public type, operation and header a clear purpose. Name operations
   for what they do. Keep implementation helpers and utilities private. Group
   related operations together and avoid catch-all APIs such as `Helpers` or `Utils`.
+- Write detailed Doxygen comments in English for the entire public API,
+  including overloads, nested types, enum values, macros and protected hooks.
+  Start with `\brief`. Explain how and when to use the API, ownership,
+  threading, side effects, failure cases and exceptions where applicable.
+  Document parameters, template arguments and results. Include short C++11
+  examples for behavior that is hard to infer from the declaration.
+- Define Doxygen groups in `docs/Groups.dox`. In each public header, use
+  `\addtogroup` and wrap the related declarations in one shared block with
+  `/** \{ */` and `/** \} */`. Run `doxygen Doxyfile` and verify the examples
+  when changing API documentation.
 - Use `UpperCamelCase` for types and enum values. Use `lowerCamelCase` for
   functions, methods, signals, slots, parameters and variables. Treat acronyms
   as words, as in `XmlReader`, `readXml()` and `eventId`.
@@ -48,8 +58,10 @@ Use the commit subject format `what: action description`.
   on separate lines for functions and control statements, and type-aligned
   pointers and references such as `Object*` and `const Event&`.
 - Leave one blank line between independent brace-delimited blocks, including
-  adjacent function definitions. Keep attached clauses such as `else` and
-  `catch` with their preceding block.
+  inline methods in headers, test functions and standalone scopes. Separate
+  a closing brace from the next declaration, its documentation or the next
+  statement. Keep attached clauses such as `else` and `catch` with their
+  preceding block. Run `cmake --build --preset check-format` after formatting.
 - Group statements by purpose. Keep related statements together and separate
   successive groups with one blank line. Review the grouping after formatting.
 - Format changed C++ files with `clang-format --style=file -i <files>`.

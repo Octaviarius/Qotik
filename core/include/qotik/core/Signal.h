@@ -1,3 +1,8 @@
+/**
+ * \file
+ * \brief Typed signals with direct and queued delivery.
+ */
+
 #ifndef QOTIK_CORE_SIGNAL_H
 #define QOTIK_CORE_SIGNAL_H
 
@@ -13,30 +18,122 @@
 
 namespace qotik
 {
+/** \addtogroup connections */
+/** \{ */
+
+/**
+ * \brief Invokes a set of slots in subscription order or posts them to their destination loops.
+ * \tparam Args Parameter types shared by the signal and its slots.
+ *
+ * A signal snapshots connections before calling user code. A slot may connect,
+ * disconnect or emit recursively. New slots join the next emission. Concurrent
+ * emissions can run direct callbacks simultaneously. Synchronize shared state.
+ *
+ * Each connect() call adds an independent subscription, even for the same
+ * callable. Store a Connection to remove one subscription later, or a
+ * ScopedConnection to tie it to a scope. Discarding a Connection leaves
+ * the subscription active. The signal, a tracked receiver or a destination
+ * loop can end the subscription independently of the handle.
+ *
+ * \par Mixing direct and queued delivery
+ * The direct slot runs before the signal call returns. The queued slot
+ * runs when the loop processes its queue. Different loops progress
+ * independently, so subscription order determines the order of submission
+ * but cannot guarantee the order in which those slots finish.
+ *
+ * \code{.cpp}
+ * qotik::EventLoop loop;
+ * qotik::Signal<int> sample;
+ * int latest = 0;
+ *
+ * sample.connect([&](int value) { latest = value; });
+ * sample.connect(loop, [&](int value) { loop.stop(value); }, qotik::ConnectionType::Queued);
+ *
+ * sample(7);
+ * assert(latest == 7);
+ * const int result = loop.run();
+ *
+ * assert(result == 7);
+ * \endcode
+ *
+ * \see ConnectionType, SignalBlocker
+ */
 template <typename... Args>
 class Signal
 {
 public:
+    /**
+     * \brief Copyable callable compatible with the signal's parameter types.
+     *
+     * The signal holds the callable by value. Capturing a shared pointer
+     * keeps its object alive while the callable is retained. Use a tracked
+     * member function connection to avoid extending the receiver's lifetime.
+     */
     using Slot = std::function<void(Args...)>;
+
+    /** \brief Creates an unblocked signal without subscribers. */
     Signal()
         : m_state(std::make_shared<State>())
     {
     }
+
+    /** \brief Disconnects all slots. Pending deliveries skip disconnected subscriptions. */
     ~Signal()
     {
         disconnectAll();
     }
 
+    /**
+     * \brief Subscribes a function or lambda for synchronous delivery on the emitting thread.
+     * \param slot Callback to store. Manage the lifetime of any captured references.
+     * \return A connection handle, or an empty handle for an empty callback.
+     *
+     * The emitter waits for this slot to return before visiting the next
+     * subscription. Use this overload when the slot can run on any thread
+     * that might emit the signal. No event loop is required.
+     */
     Connection connect(Slot slot)
     {
         return subscribe(std::move(slot), {});
     }
 
+    /**
+     * \brief Subscribes a callback with an explicit destination loop.
+     * \param loop Destination for queued calls. Direct delivery ignores loop lifetime.
+     * \param slot Callback to store. Capturing a raw pointer does not extend its lifetime.
+     * \param type Delivery policy, evaluated on every emission.
+     * \return A connection handle, or an empty handle if the slot or destination is unavailable.
+     *
+     * Queued calls copy arguments, including values passed by reference. Raw pointers remain non-owning.
+     *
+     * With ConnectionType::Auto, a loop that has not started yet queues
+     * the call for its first run. ConnectionType::BlockingQueued requires
+     * a running destination and skips the call if the loop is idle. Both
+     * policies stop delivering once the destination has stopped.
+     *
+     * \warning A blocking emission on the destination thread throws
+     * std::logic_error. Avoid holding a lock that the slot will need.
+     */
     Connection connect(EventLoop& loop, Slot slot, ConnectionType type = ConnectionType::Auto)
     {
         return subscribeToLoop(loop.handle(), std::move(slot), {}, type);
     }
 
+    /**
+     * \brief Tracks a receiver derived from Object and uses its event loop.
+     * \tparam T Receiver type derived from Object.
+     * \tparam Method Compatible member function pointer type.
+     * \param receiver Shared receiver. The subscription retains only a weak reference.
+     * \param method Member function invoked while the receiver is alive.
+     * \param type Delivery policy. Auto uses the actual emitting thread.
+     * \return A connection handle, or an empty handle for a null receiver, null method or unavailable loop.
+     *
+     * The destination comes from Object::eventLoop(). Releasing the last
+     * owner before a queued call begins prevents the method from running.
+     * Once the method starts, the receiver stays alive until it returns.
+     *
+     * \see Object::postEvent()
+     */
     template <typename T, typename Method>
     typename std::enable_if<std::is_base_of<Object, T>::value, Connection>::type connect(
         const std::shared_ptr<T>& receiver,
@@ -47,7 +144,9 @@ public:
         {
             return {};
         }
+
         std::weak_ptr<T> weak = receiver;
+
         return subscribeToLoop(
             receiver->eventLoop(),
             [weak, method](Args... args) {
@@ -60,6 +159,18 @@ public:
             type);
     }
 
+    /**
+     * \brief Tracks a receiver that does not derive from Object and calls it directly.
+     * \tparam T Receiver type independent of Object.
+     * \tparam Method Compatible member function pointer type.
+     * \param receiver Shared receiver. Only an active invocation retains a strong reference.
+     * \param method Member function to invoke on the emitting thread.
+     * \return A connection handle, or an empty handle for a null receiver or method.
+     *
+     * The receiver's lifetime is checked on each emission. If another thread
+     * can emit concurrently, protect the receiver's mutable state. To select
+     * a destination loop explicitly, use the loop and callback overload.
+     */
     template <typename T, typename Method>
     typename std::enable_if<!std::is_base_of<Object, T>::value, Connection>::type connect(
         const std::shared_ptr<T>& receiver,
@@ -69,7 +180,9 @@ public:
         {
             return {};
         }
+
         std::weak_ptr<T> weak = receiver;
+
         return subscribe(
             [weak, method](Args... args) {
                 if (auto target = weak.lock())
@@ -80,12 +193,21 @@ public:
             [weak] { return weak.expired(); });
     }
 
+    /**
+     * \brief Disconnects all current slots. Future subscriptions are unaffected.
+     *
+     * An earlier slot may call this function to skip the remaining slots
+     * in the current emission. It does not wait for concurrent invocations
+     * already in progress. Outstanding handles report a disconnected state.
+     */
     void disconnectAll()
     {
         Entries retired;
+
         {
             std::lock_guard<std::mutex> lock(m_state->mutex);
             retired.swap(m_state->entries);
+
             for (const auto& entry : retired)
             {
                 entry->connected = false;
@@ -93,22 +215,41 @@ public:
         }
     }
 
+    /** \brief Returns true while any SignalBlocker suppresses emissions from this signal. */
     bool isBlocked() const
     {
         return m_state->blocks.load() != 0;
     }
 
+    /**
+     * \brief Emits the signal unless blocked.
+     * \param args Arguments passed to each active slot.
+     *
+     * Exceptions from direct or blocking calls propagate to the emitter and end this emission.
+     * A queued call rechecks the connection and receiver before delivery.
+     *
+     * A blocked emission is discarded. Blocking the signal from inside a
+     * slot affects subsequent emissions, including recursive ones. It does
+     * not interrupt the current traversal. A slot disconnected before its
+     * turn is skipped.
+     *
+     * \throws std::logic_error If a blocking call would wait on the emitting
+     * thread itself or complete a cycle of blocking Qotik calls.
+     */
     void operator()(Args... args) const
     {
         if (isBlocked())
         {
             return;
         }
+
         Entries current;
+
         {
             std::lock_guard<std::mutex> lock(m_state->mutex);
             current = m_state->entries;
         }
+
         // Keep the snapshot alive even if a callback destroys the signal.
         for (const auto& entry : current)
         {
@@ -117,6 +258,7 @@ public:
                 Connection(entry).disconnect();
                 continue;
             }
+
             if (entry->deliver)
             {
                 entry->deliver(args...);
@@ -130,19 +272,24 @@ public:
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Signal)
+
     friend class SignalBlocker;
+
     struct Entry : Connection::Record
     {
         Slot slot;
         Slot deliver;
     };
+
     using Entries = std::vector<std::shared_ptr<Entry>>;
+
     struct State
     {
         std::mutex            mutex;
         Entries               entries;
         std::atomic<unsigned> blocks {0};
     };
+
     std::shared_ptr<State> m_state;
 
     Connection subscribeToLoop(EventLoop::Handle target, Slot slot, std::function<bool()> expired, ConnectionType type)
@@ -151,13 +298,16 @@ private:
         {
             return subscribe(std::move(slot), std::move(expired));
         }
+
         if (!slot || target.isStopped())
         {
             return {};
         }
-        auto entry                   = std::make_shared<Entry>();
-        entry->slot                  = std::move(slot);
-        entry->expired               = [target, expired] { return target.isStopped() || (expired && expired()); };
+
+        auto entry     = std::make_shared<Entry>();
+        entry->slot    = std::move(slot);
+        entry->expired = [target, expired] { return target.isStopped() || (expired && expired()); };
+
         std::weak_ptr<Entry> pending = entry;
         entry->deliver               = [pending, target, type](Args... args) {
             if (type == ConnectionType::Auto && target.isCurrentThread())
@@ -166,16 +316,20 @@ private:
                 {
                     current->slot(args...);
                 }
+
                 return;
             }
+
             // Value captures own queued arguments, including const references.
             auto task = [pending, args...]() mutable {
                 auto current = pending.lock();
+
                 if (current && current->isActive())
                 {
                     current->slot(args...);
                 }
             };
+
             if (type == ConnectionType::BlockingQueued)
             {
                 target.invokeBlocking(std::move(task));
@@ -195,9 +349,11 @@ private:
         {
             return {};
         }
+
         auto entry     = std::make_shared<Entry>();
         entry->slot    = std::move(slot);
         entry->expired = std::move(expired);
+
         return attach(entry);
     }
 
@@ -209,20 +365,26 @@ private:
             {
                 std::lock_guard<std::mutex> lock(state->mutex);
                 auto&                       list = state->entries;
+
                 auto it = std::find_if(list.begin(), list.end(), [record](const std::shared_ptr<Entry>& item) {
                     return item.get() == record;
                 });
+
                 if (it != list.end())
                 {
                     list.erase(it);
                 }
             }
         };
+
         std::lock_guard<std::mutex> lock(m_state->mutex);
         m_state->entries.push_back(entry);
+
         return Connection(entry);
     }
 };
+
+/** \} */
 } // namespace qotik
 
 #endif // QOTIK_CORE_SIGNAL_H

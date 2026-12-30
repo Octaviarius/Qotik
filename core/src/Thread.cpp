@@ -11,6 +11,7 @@ Thread::Thread()
 Thread::~Thread()
 {
     stop();
+
     if (m_thread.joinable())
     {
         // A final owner can be released inside a worker callback.
@@ -31,12 +32,15 @@ void Thread::start()
     {
         throw std::logic_error("Thread cannot be restarted");
     }
-    auto                      loop    = m_loop;
-    auto                      started = std::make_shared<std::promise<void>>();
-    auto                      ready   = started->get_future();
+
+    auto loop    = m_loop;
+    auto started = std::make_shared<std::promise<void>>();
+    auto ready   = started->get_future();
+
     std::packaged_task<int()> task([loop, started] { return loop->run(started.get()); });
     m_result = task.get_future();
     m_thread = std::thread(std::move(task));
+
     started.reset();
     ready.get();
 }
@@ -47,10 +51,12 @@ void Thread::join()
     {
         return;
     }
+
     if (m_thread.get_id() == std::this_thread::get_id())
     {
         throw std::logic_error("Cannot join the current thread");
     }
+
     m_thread.join();
     m_result.get();
 }
