@@ -10,6 +10,7 @@
 namespace qotik
 {
 class Window;
+class Image;
 namespace detail
 {
     struct Surface;
@@ -36,6 +37,9 @@ namespace detail
 class PaintTarget
 {
 public:
+    /** \brief Borrows a bitmap for offscreen drawing. \param image Owner that must outlive the painter. */
+    QOTIK_GUI_EXPORT PaintTarget(Image& image) noexcept;
+
     /** \brief Borrows a window without allocating drawing resources.
      * \param window Window to draw on during its paintEvent() callback.
      */

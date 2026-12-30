@@ -20,18 +20,24 @@ namespace qotik
 class Image
 {
 public:
+    /** \brief Creates a transparent drawable bitmap. \param extent Positive pixel dimensions.
+     * \throws std::invalid_argument For empty dimensions. */
+    QOTIK_GUI_EXPORT explicit Image(Size extent);
+
     /** \brief Decodes the first frame and releases the file. \param path UTF-8 file name. */
     QOTIK_GUI_EXPORT explicit Image(const std::string& path);
     /** \brief Releases bitmap resources. */
     QOTIK_GUI_EXPORT ~Image();
     /** \brief Returns pixel dimensions. */
     QOTIK_GUI_EXPORT Size size() const noexcept;
-    /** \brief Reads one straight-alpha pixel. \param point Pixel location.
+    /** \brief Reads one straight-alpha pixel after painting. \throws std::logic_error While a painter is active. \param
+     * point Pixel location.
      * \throws std::out_of_range Outside the bitmap. */
     QOTIK_GUI_EXPORT Color pixel(Point point) const;
 
 private:
     friend class Painter;
+    friend class PaintTarget;
     struct Private;
     std::unique_ptr<Private> d;
 };

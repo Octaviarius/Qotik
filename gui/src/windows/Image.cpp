@@ -32,12 +32,48 @@ namespace
     };
 } // namespace
 
-struct Image::Private
+struct Image::Private final : detail::Surface
 {
     Apartment                          apartment;
     detail::ComPtr<IWICImagingFactory> factory;
     detail::ComPtr<IWICBitmap>         bitmap;
     Size                               extent;
+    detail::ComPtr<ID2D1RenderTarget>  canvas;
+    Size                               size() const override
+    {
+        return extent;
+    }
+
+    void check() const
+    {
+        if (target)
+        {
+            throw std::logic_error("Cannot read an active paint target");
+        }
+
+        detail::checkResult(result, "Image EndDraw");
+    }
+
+    ID2D1RenderTarget* prepare() override
+    {
+        check();
+        if (!canvas)
+        {
+            auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+                                                      D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                                                                        D2D1_ALPHA_MODE_PREMULTIPLIED),
+                                                      96,
+                                                      96);
+            detail::checkResult(detail::factory()->CreateWicBitmapRenderTarget(bitmap.Get(),
+                                                                               props,
+                                                                               canvas.GetAddressOf()),
+                                "Image target");
+        }
+
+        damage = Rect({}, extent);
+        return canvas.Get();
+    }
+
     Private()
     {
         detail::checkResult(CoCreateInstance(CLSID_WICImagingFactory,
@@ -47,6 +83,34 @@ struct Image::Private
                             "WIC factory");
     }
 };
+
+PaintTarget::PaintTarget(Image& image) noexcept
+    : d(image.d.get())
+{
+}
+
+Image::Image(Size extent)
+    : d(new Private)
+{
+    if (extent.isEmpty())
+    {
+        throw std::invalid_argument("Empty image");
+    }
+
+    d->extent = extent;
+    detail::checkResult(d->factory->CreateBitmap(extent.width(),
+                                                 extent.height(),
+                                                 GUID_WICPixelFormat32bppPBGRA,
+                                                 WICBitmapCacheOnLoad,
+                                                 d->bitmap.GetAddressOf()),
+                        "Create bitmap");
+    {
+        Painter painter(*this);
+        painter.clear(Color::Transparent);
+    }
+
+    d->check();
+}
 
 Image::Image(const std::string& path)
     : d(new Private)
@@ -91,6 +155,7 @@ Size Image::size() const noexcept
 
 Color Image::pixel(Point point) const
 {
+    d->check();
     if (!Rect({}, size()).contains(point))
     {
         throw std::out_of_range("Image pixel");
@@ -116,6 +181,7 @@ void Painter::drawImage(RectF dest, const Image& image)
         return;
     }
 
+    image.d->check();
     detail::ComPtr<ID2D1Bitmap> bitmap;
     detail::checkResult(d->target->CreateBitmapFromWicBitmap(image.d->bitmap.Get(), nullptr, bitmap.GetAddressOf()),
                         "Upload image");
