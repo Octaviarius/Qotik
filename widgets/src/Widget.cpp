@@ -199,4 +199,30 @@ void Widget::update(Rect area) const
         }
     }
 }
+
+void Widget::raise()
+{
+    if (!m_parent || m_parent->m_children.back() == this)
+    {
+        return;
+    }
+
+    auto& list = m_parent->m_children;
+    auto  it   = std::find(list.begin(), list.end(), this);
+    std::rotate(it, it + 1, list.end());
+    update();
+}
+
+void Widget::lower()
+{
+    if (!m_parent || m_parent->m_children.front() == this)
+    {
+        return;
+    }
+
+    auto& list = m_parent->m_children;
+    auto  it   = std::find(list.begin(), list.end(), this);
+    std::rotate(list.begin(), it, it + 1);
+    update();
+}
 } // namespace qotik

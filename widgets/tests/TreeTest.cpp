@@ -38,5 +38,18 @@ int main()
 
     child->setParent(nullptr);
     delete child;
+    Widget one(&a), two(&a), three(&a);
+    one.raise();
+    if (a.children().back() != &one || a.children().front() != &two)
+    {
+        return 4;
+    }
+
+    three.lower();
+    if (a.children().front() != &three || a.children().back() != &one)
+    {
+        return 5;
+    }
+
     return destroyed == 2 && b.children().empty() ? 0 : 3;
 }

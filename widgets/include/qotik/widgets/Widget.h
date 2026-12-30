@@ -139,6 +139,12 @@ public:
      */
     void update(Rect area) const;
 
+    /** \brief Moves this node above all siblings and invalidates its area. */
+    void raise();
+
+    /** \brief Moves this node below all siblings and invalidates its area. */
+    void lower();
+
 protected:
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
     virtual void resizeEvent(const ResizeEvent& event)
