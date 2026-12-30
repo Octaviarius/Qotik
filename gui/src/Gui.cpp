@@ -1,6 +1,6 @@
 #if defined(_WIN32)
 #include "windows/Dispatcher.h"
-#include "windows/Native.h"
+#include "windows/Surface.h"
 #endif
 #include <qotik/core/Application.h>
 #include <qotik/gui/Gui.h>
@@ -19,6 +19,9 @@ void startup(qotik::Application& app)
 
 void shutdown() noexcept
 {
+#if defined(_WIN32)
+    qotik::detail::releaseFactory();
+#endif
     current = nullptr;
 }
 } // namespace

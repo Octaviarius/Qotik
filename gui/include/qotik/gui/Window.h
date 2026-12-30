@@ -140,6 +140,7 @@ protected:
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Window)
+    friend class Painter;
     struct Private;
     std::unique_ptr<Private> d;
 };

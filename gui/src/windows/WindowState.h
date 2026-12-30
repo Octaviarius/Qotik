@@ -1,5 +1,5 @@
 #pragma once
-#include "Native.h"
+#include "Surface.h"
 
 #include <qotik/gui/Window.h>
 
@@ -14,6 +14,7 @@ struct Window::Private
 
     static LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM key, LPARAM data) noexcept;
     LRESULT                 dispatch(UINT message, WPARAM key, LPARAM data);
+    detail::Surface         surface;
     Window&                 owner;
     bool                    painting = false;
     HWND                    handle   = nullptr;

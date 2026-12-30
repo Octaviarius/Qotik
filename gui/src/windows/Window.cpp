@@ -51,6 +51,8 @@ Window::~Window()
         --visible;
     }
 
+    d->surface.solid.Reset();
+    d->surface.target.Reset();
     SetWindowLongPtrW(d->handle, GWLP_USERDATA, 0);
     DestroyWindow(d->handle);
 }
@@ -108,7 +110,9 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
             {
                 if (!region.isEmpty())
                 {
+                    surface.damage = region;
                     owner.paintEvent({region});
+                    surface.checkFrame(handle);
                 }
             }
             catch (...)
