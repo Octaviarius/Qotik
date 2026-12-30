@@ -4,6 +4,8 @@ Qotik is a small C++11 event core inspired by Qt signals and slots. It provides
 an event loop, timers and cross-thread calls using the standard library,
 without Qt or code generators.
 
+See the [roadmap](docs/Roadmap.md) for planned features and GUI milestones.
+
 ## Version and license
 
 Qotik 0.2.0 is distributed under the [MIT license](LICENSE).

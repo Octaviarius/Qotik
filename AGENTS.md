@@ -22,7 +22,7 @@ Write and review Qotik code in the style of Qt. Follow the
 [Qt API design principles](https://wiki.qt.io/API_Design_Principles).
 Apply the following Qotik conventions wherever they differ from Qt.
 Write documentation, code comments and commit messages in English.
-Use the commit subject format `what: action description`.
+Follow the [feature workflow](#features) and [commit rules](#commits) below.
 
 - Use the lowercase C++ namespace `qotik`. Keep type names unprefixed inside it,
   for example `qotik::EventLoop`. Prefix public macros with `QOTIK_`.
@@ -90,19 +90,37 @@ void updateInterval(int interval)
 }
 ```
 
+## Features
+
+Only a concrete change in functionality gets a feature ID. Standalone
+documentation, formatting and other small maintenance changes keep the
+existing naming convention and consume no number.
+
+Use the [roadmap](docs/Roadmap.md) as the project-wide feature register.
+Each feature has one stable ID in the form `FEATURENAME-number`.
+
+- Choose a short, descriptive uppercase name, such as `GEOMETRY` or `FONT`.
+- Use one sequence across all names, modules and milestones. For an existing
+  feature use its assigned ID. For a new feature take the highest number in the
+  register plus one and pad to at least three digits. Planned features already
+  reserve their numbers. Keep completed and cancelled entries in the register.
+- Keep the ID when priorities or execution order change. Record a new feature
+  in the roadmap and update its status as part of the same feature branch.
+
 ## Branches
 
 Work on `dev` by default. Keep `main` and `dev` as permanent branches.
-Close each temporary branch automatically once its implementation and checks
-are complete, unless the user asks to keep it open. For sequential tasks,
-close the current branch before opening the next one from the same parent.
-The following commands apply to temporary branches, including nested branches.
+Use one branch per feature. Open it, implement and verify that feature, then
+close it before starting the next one. Close temporary branches automatically
+after checks pass unless the user asks to keep them open.
 
 ### Open a branch
 
 1. Check the current branch and working tree. Use the current branch as the
    parent unless the user specifies another one.
-2. Use the requested name or choose a short name that describes the task.
+2. For a feature, include the exact ID in the branch name. Use the ID itself
+   by default, for example `GEOMETRY-002`. For other work use a short
+   descriptive name such as `docs/roadmap`.
 3. Run `git switch -c <child> <parent>`. Record the parent locally with
    `git config --local "branch.<child>.qotikParent" "<parent>"`.
 
@@ -123,10 +141,13 @@ The following commands apply to temporary branches, including nested branches.
 
 ## Commits
 
-Use `what: action description` for every subject, including squash commits.
-Start with a lowercase component or area, then a colon and a space. Describe
-the change in English with an imperative verb. Write any commit body in English.
+Write the action in English with an imperative verb. Write any body in English.
 
-- `readme: introduce Qotik`
-- `signal: disconnect expired receivers`
-- `timer: wake the event loop on an earlier deadline`
+- Inside a feature branch, omit the feature name and number. Use an action
+  such as `add point and size templates`.
+- When closing a feature branch, use `FEATURENAME-number: action description`
+  for the single squash commit on the parent, for example
+  `GEOMETRY-002: add template geometry types to Gui`.
+- For non-feature changes, keep `what: action description` on both the
+  working branch and the parent. Use a lowercase component or area for
+  `what`, for example `docs: update the roadmap`.
