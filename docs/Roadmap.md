@@ -44,7 +44,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 
 | Feature | Deliverable |
 |---|---|
-| COLOR-007 | Represent RGB and RGBA colors and convert between supported representations. |
+| COLOR-007 ✓ | Represent RGB and RGBA colors and convert between supported representations. |
 | PAINT-008 | Configure strokes and fills with `Pen` and `Brush`. |
 | PAINTER-009 | Draw with a Direct2D-backed `Painter` supporting save, restore, clipping and translation. |
 | SHAPES-010 | Draw lines, rectangles, rounded rectangles, ellipses and polygons. |
