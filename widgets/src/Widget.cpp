@@ -59,4 +59,34 @@ void Widget::setParent(Widget* parent)
     detach();
     m_parent = parent;
 }
+
+void Widget::setGeometry(Rect bounds)
+{
+    if (bounds.width() < 0 || bounds.height() < 0)
+    {
+        throw std::invalid_argument("Negative widget extent");
+    }
+
+    if (m_bounds == bounds)
+    {
+        return;
+    }
+
+    const auto previous = size();
+    m_bounds            = bounds;
+    if (previous != size())
+    {
+        resizeEvent({size()});
+    }
+}
+
+Point Widget::mapToWindow(Point point) const noexcept
+{
+    for (auto* p = this; p; p = p->m_parent)
+    {
+        point = point + p->m_bounds.topLeft();
+    }
+
+    return point;
+}
 } // namespace qotik

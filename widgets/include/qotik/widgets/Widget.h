@@ -5,6 +5,7 @@
 #pragma once
 
 #include <qotik/core/ClassMacros.h>
+#include <qotik/gui/WindowEvents.h>
 #include <qotik/widgets/Widgets.h>
 #include <vector>
 
@@ -47,11 +48,64 @@ public:
      */
     void setParent(Widget* parent);
 
+    /** \brief Returns bounds relative to the parent. */
+    Rect geometry() const noexcept
+    {
+        return m_bounds;
+    }
+
+    /** \brief Returns local bounds at the origin. */
+    Rect rect() const noexcept
+    {
+        return {Point(), size()};
+    }
+
+    /** \brief Returns the drawable extent. */
+    Size size() const noexcept
+    {
+        return m_bounds.size();
+    }
+
+    /** \brief Sets parent-relative bounds. \param bounds New rectangle.
+     * \throws std::invalid_argument For negative dimensions.
+     */
+    void setGeometry(Rect bounds);
+
+    /** \brief Moves without resizing. \param position New top left in parent coordinates. */
+    void move(Point position)
+    {
+        setGeometry({position, size()});
+    }
+
+    /** \brief Changes the extent. \param extent Nonnegative dimensions. */
+    void resize(Size extent)
+    {
+        setGeometry({m_bounds.topLeft(), extent});
+    }
+
+    /** \brief Maps to window coordinates. \param point Local point. */
+    Point mapToWindow(Point point) const noexcept;
+
+    /** \brief Maps from window coordinates. \param point Client point. */
+    Point mapFromWindow(Point point) const noexcept
+    {
+        return point - mapToWindow({});
+    }
+
+protected:
+    /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
+    virtual void resizeEvent(const ResizeEvent& event)
+    {
+        (void)event;
+    }
+
 private:
     void detach() noexcept;
 
     Widget*              m_parent = nullptr;
     std::vector<Widget*> m_children;
+
+    Rect m_bounds;
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };
