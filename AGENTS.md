@@ -47,9 +47,36 @@ Use the commit subject format `what: action description`.
   examples. It sets four-space indentation, a 120-column limit, opening braces
   on separate lines for functions and control statements, and type-aligned
   pointers and references such as `Object*` and `const Event&`.
+- Leave one blank line between independent brace-delimited blocks, including
+  adjacent function definitions. Keep attached clauses such as `else` and
+  `catch` with their preceding block.
+- Group statements by purpose. Keep related statements together and separate
+  successive groups with one blank line. Review the grouping after formatting.
 - Format changed C++ files with `clang-format --style=file -i <files>`.
   Verify with `clang-format --style=file --dry-run --Werror <files>`.
   Review names and file paths separately because the formatter cannot check them.
+
+### Example
+
+```cpp
+void updateInterval(int interval)
+{
+    if (interval < 0)
+    {
+        return;
+    }
+
+    if (interval == m_interval)
+    {
+        return;
+    }
+
+    m_interval = interval;
+    restartTimer();
+
+    intervalChanged(interval);
+}
+```
 
 ## Branches
 
