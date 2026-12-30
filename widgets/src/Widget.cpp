@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <qotik/gui/Painter.h>
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/WidgetWindow.h>
 #include <stdexcept>
@@ -132,5 +133,22 @@ WidgetWindow* Widget::window() const noexcept
     }
 
     return node->m_host;
+}
+
+void Widget::render(Painter& painter)
+{
+    if (!m_states.testFlag(State::Visible) || rect().isEmpty())
+    {
+        return;
+    }
+
+    painter.save();
+    paintEvent(painter);
+    painter.restore();
+
+    for (auto* child : m_children)
+    {
+        child->render(painter);
+    }
 }
 } // namespace qotik

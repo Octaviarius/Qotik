@@ -1,3 +1,4 @@
+#include <qotik/gui/Painter.h>
 #include <qotik/widgets/WidgetWindow.h>
 
 namespace qotik
@@ -17,5 +18,12 @@ void WidgetWindow::resizeEvent(const ResizeEvent&)
 {
     m_root.setGeometry(rect());
     layoutWidgets();
+}
+
+void WidgetWindow::paintEvent(const PaintEvent&)
+{
+    Painter painter(*this);
+    painter.clear(Color::White);
+    m_root.render(painter);
 }
 } // namespace qotik

@@ -15,6 +15,8 @@ namespace qotik
 /** \addtogroup widgets */
 /** \{ */
 
+class Painter;
+
 class WidgetWindow;
 
 /**
@@ -135,6 +137,12 @@ protected:
     /** \brief Changes a local flag. \param flag State to modify. \param on New value. */
     void setState(State flag, bool on);
 
+    /** \brief Draws this node before its children. \param painter Shared painter borrowed until return. */
+    virtual void paintEvent(Painter& painter)
+    {
+        (void)painter;
+    }
+
 private:
     void detach() noexcept;
 
@@ -147,6 +155,8 @@ private:
 
     friend class WidgetWindow;
     WidgetWindow* m_host = nullptr;
+
+    void render(Painter& painter);
 
     QOTIK_DISABLE_COPY_MOVE(Widget)
 };

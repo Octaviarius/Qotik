@@ -37,6 +37,9 @@ protected:
     {
     }
 
+    /** \brief Paints the damaged part of the tree. \param event Window damage. */
+    void paintEvent(const PaintEvent& event) override final;
+
 private:
     void   resizeEvent(const ResizeEvent& event) override final;
     Widget m_root;
