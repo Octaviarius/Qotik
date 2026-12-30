@@ -21,6 +21,7 @@
 #include <qotik/core/Timer.h>
 #include <stdexcept>
 #include <stop_token>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -179,6 +180,13 @@ namespace detail
  * before selecting a loop throws std::logic_error. Delays outside zero to
  * INT_MAX milliseconds throw std::out_of_range. Zero still yields to the loop.
  *
+ * \par Awaiting signals
+ * Await a Signal lvalue to subscribe once. A signal without arguments
+ * returns void. One argument yields an owned value and multiple arguments
+ * yield a tuple of decayed values. A selected loop receives the continuation.
+ * A disconnected or destroyed signal reports a broken promise. Cancelling
+ * the task disconnects its slot. Blocked emissions do not count.
+ *
  * \par Awaiting another task
  * Both \c co_await and result() consume the task, including a named lvalue.
  * An already finished task returns inline. Otherwise the parent resumes on
@@ -302,6 +310,59 @@ class Task
         }
     };
 
+    struct Subscription
+    {
+        struct Disconnect
+        {
+            Connection connection;
+
+            void operator()() const noexcept
+            {
+                connection.disconnect();
+            }
+        };
+
+        std::shared_ptr<State>                        state = std::make_shared<State>();
+        std::optional<std::stop_callback<Disconnect>> stop;
+
+        ~Subscription()
+        {
+            if (state)
+            {
+                state->finish();
+            }
+        }
+
+        template <typename... Args>
+        void receive(Args&&... args)
+        {
+            // connectOnce selects one emitter before invoking the slot.
+            auto result = std::move(state);
+
+            try
+            {
+                result->value.emplace(std::forward<Args>(args)...);
+            }
+            catch (...)
+            {
+                result->error = std::current_exception();
+            }
+
+            result->finish();
+        }
+    };
+
+    template <typename... Args>
+    static Task subscribe(Signal<Args...>& signal)
+    {
+        auto slot       = std::make_shared<Subscription>();
+        auto state      = slot->state;
+        auto connection = signal.connectOnce([slot](Args... args) { slot->receive(std::forward<Args>(args)...); });
+        slot->stop.emplace(state->stop.get_token(), typename Subscription::Disconnect {connection});
+
+        return Task(std::move(state));
+    }
+
     struct AwaitResult
     {
         std::shared_ptr<State> state;
@@ -380,6 +441,25 @@ class Task
         void unhandled_exception() noexcept
         {
             state->error = std::current_exception();
+        }
+
+        template <typename... Args>
+        auto await_transform(Signal<Args...>& signal) const
+        {
+            using Values = std::tuple<std::decay_t<Args>...>;
+
+            if constexpr (sizeof...(Args) == 0)
+            {
+                return await_transform(Task<void>::subscribe(signal));
+            }
+            else if constexpr (sizeof...(Args) == 1)
+            {
+                return await_transform(Task<std::tuple_element_t<0, Values>>::subscribe(signal));
+            }
+            else
+            {
+                return await_transform(Task<Values>::subscribe(signal));
+            }
         }
 
         Dispatch await_transform(EventLoop& target)

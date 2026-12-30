@@ -150,6 +150,13 @@ running. The [complete example](examples/TaskExample.cpp) handles errors
 and shuts down both loops. See [coroutine lifetime](docs/Architecture.md#coroutines)
 for cancellation and threading details.
 
+A coroutine can await the next emission of a signal. For example, with
+`qotik::Signal<int, std::string> received`, use
+`auto [id, text] = co_await received;`. The task subscribes once and copies
+the values before returning to the selected loop. A zero-argument signal
+yields void and a single argument yields the value directly. Calling
+`task.cancel()` disconnects the pending subscription.
+
 ## Core headers
 
 Use `<qotik/core/Version.h>` for `QOTIK_VERSION` and `QOTIK_VERSION_CHECK(major, minor, patch)`.

@@ -246,6 +246,54 @@ void checkExplicitCancel()
     check(calls == 0);
 }
 
+Task<int> nextValue(Signal<int>& signal)
+{
+    co_return co_await signal;
+}
+
+Task<> awaitSignals(Handle target, Signal<>& ready, Signal<int, const std::string&>& data)
+{
+    co_await target;
+    co_await ready;
+    auto [id, text] = co_await data;
+    check(target.isCurrentThread() && id == 7 && text == "saved");
+}
+
+void checkSignals()
+{
+    EventLoop                       loop;
+    Signal<>                        ready;
+    Signal<int, const std::string&> data;
+    auto                            work = awaitSignals(loop.handle(), ready, data);
+    check(loop.processEvents() && ready.connectionCount() == 1);
+    ready();
+    check(!ready.hasConnections() && loop.processEvents());
+    std::thread sender([&] { data(7, "saved"); });
+    sender.join();
+    check(!work.isFinished() && loop.processEvents());
+    work.result();
+
+    Signal<int> signal;
+    auto        cancelled = nextValue(signal);
+    check(cancelled.cancel() && !signal.hasConnections() && cancelled.isFinished());
+    checkError(cancelled, std::future_errc::broken_promise);
+
+    auto transient = std::make_unique<Signal<int>>();
+    auto expired   = nextValue(*transient);
+    transient.reset();
+    checkError(expired, std::future_errc::broken_promise);
+
+    for (int i = 0; i < 50; ++i)
+    {
+        auto        result = nextValue(signal);
+        std::thread other([&] { signal(1); });
+        signal(2);
+        other.join();
+        auto value = result.result();
+        check((value == 1 || value == 2) && !signal.hasConnections());
+    }
+}
+
 void checkWorkers()
 {
     Thread first;
@@ -283,6 +331,7 @@ int main()
     checkCancellation();
     checkReturn();
     checkExplicitCancel();
+    checkSignals();
     checkWorkers();
 
     return 0;
