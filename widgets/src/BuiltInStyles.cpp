@@ -89,6 +89,12 @@ namespace
         void drawText(Painter& p, Rect r, States states, const std::string& text, Alignment alignment, TextRole role)
             const override
         {
+            if (states.testFlag(State::Selected))
+            {
+                Style::drawText(p, r, states, text, alignment, role);
+                return;
+            }
+
             if (role == TextRole::OnAccent && pressed(states))
             {
                 r = r.adjusted(2, 2, 0, 0);

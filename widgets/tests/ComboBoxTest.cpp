@@ -7,6 +7,8 @@ struct Host : WidgetWindow
 {
     using WidgetWindow::keyPressEvent;
     using WidgetWindow::mousePressEvent;
+    using WidgetWindow::mouseReleaseEvent;
+    using WidgetWindow::wheelEvent;
 };
 
 int main()
@@ -48,5 +50,35 @@ int main()
     key(KeyEvent::Space);
     key(KeyEvent::Down);
     key(KeyEvent::Enter);
-    return box.currentIndex() == 2 ? 0 : 4;
+
+    if (box.currentIndex() != 2)
+    {
+        return 4;
+    }
+
+    w.mouseReleaseEvent({
+        {10, 80},
+        MouseButton::Left,
+        0
+    });
+
+    w.resize(300, 144);
+    box.setItems({"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"});
+    key(KeyEvent::Space);
+    for (int i = 0; i < 12; ++i)
+    {
+        w.wheelEvent({
+            {10, 60},
+            MouseButton::None,
+            -120
+        });
+    }
+
+    w.mousePressEvent({
+        {10, 120},
+        MouseButton::Left,
+        0
+    });
+
+    return box.currentText() == "J" ? 0 : 5;
 }

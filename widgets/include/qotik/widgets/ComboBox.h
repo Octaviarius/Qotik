@@ -62,6 +62,9 @@ protected:
     QOTIK_WIDGETS_EXPORT void mousePressEvent(const WidgetMouseEvent& event) override;
     /** \brief Highlights an item. \param event Pointer input. */
     QOTIK_WIDGETS_EXPORT void mouseMoveEvent(const WidgetMouseEvent& event) override;
+    /** \brief Scrolls choices while the list is open. \param event Wheel input. */
+    QOTIK_WIDGETS_EXPORT void wheelEvent(const WidgetMouseEvent& event) override;
+
     /** \brief Navigates choices. \param event Key input. */
     QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
     /** \brief Dismisses the list. */

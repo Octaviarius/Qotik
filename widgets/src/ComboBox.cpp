@@ -111,9 +111,11 @@ void ComboBox::paintPopup(Painter& p)
             p.fillRect(row, s.palette.accent.normal);
         }
 
+        auto flags = states();
+        flags.setFlag(State::Selected, i == highlighted);
         s.drawText(p,
                    row.adjusted(s.metrics.padding, 0, 0, 0),
-                   states(),
+                   flags,
                    labels[i],
                    Alignment::Left,
                    i == highlighted ? TextRole::OnAccent : TextRole::Normal);
@@ -126,8 +128,27 @@ void ComboBox::mouseMoveEvent(const WidgetMouseEvent& e)
     const auto point = mapToWindow(e.position);
     if (area.contains(point))
     {
-        highlight(first + (point.y() - area.y()) / rowHeight());
+        const int row = first + (point.y() - area.y()) / rowHeight();
+        if (row != highlighted && row < count())
+        {
+            highlight(row);
+        }
     }
+}
+
+void ComboBox::wheelEvent(const WidgetMouseEvent& e)
+{
+    if (!isOpen())
+    {
+        Widget::wheelEvent(e);
+        return;
+    }
+
+    const int rows  = (std::max)(1, popupRect().height() / rowHeight());
+    const int delta = e.wheelDelta > 0 ? -1 : e.wheelDelta < 0 ? 1 : 0;
+    const int next  = (std::max)(0, (std::min)(count() - rows, first + delta));
+    highlight((std::min)(count() - 1, (std::max)(0, highlighted + next - first)));
+    first = next;
 }
 
 void ComboBox::mousePressEvent(const WidgetMouseEvent& e)
