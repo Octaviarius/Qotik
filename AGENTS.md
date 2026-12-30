@@ -15,6 +15,39 @@ See the [architecture](docs/Architecture.md) for the proposed design.
   For code changes, build in C++11 mode and run the relevant tests.
   Keep unrelated changes out of the commit.
 
+## Qotik coding prompt
+
+Write and review Qotik code in the style of Qt. Follow the
+[Qt coding style](https://wiki.qt.io/Qt_Coding_Style) and
+[Qt API design principles](https://wiki.qt.io/API_Design_Principles).
+Apply the following Qotik conventions wherever they differ from Qt.
+Write documentation, code comments and commit messages in English.
+Use the commit subject format `what: action description`.
+
+- Use the lowercase C++ namespace `qotik`. Keep type names unprefixed inside it,
+  for example `qotik::EventLoop`. Prefix public macros with `QOTIK_`.
+- Use `UpperCamelCase` for types and enum values. Use `lowerCamelCase` for
+  functions, methods, signals, slots, parameters and variables. Treat acronyms
+  as words, as in `XmlReader`, `readXml()` and `eventId`.
+- Name functions for their effect. Use `interval()`, `setInterval()` and
+  `intervalChanged` for a property and its notification. Use predicates such
+  as `isActive()` and `hasPendingEvents()` for boolean queries.
+- Use `UpperCamelCase` file stems for headers, sources, tests and documentation.
+  Choose the shortest clear name using complete words. Avoid abbreviations,
+  redundant qualifiers and module names already present in the path.
+  Match a class to its files, for example `EventLoop.h`, `EventLoop.cpp` and
+  `EventLoopTest.cpp`. Name shared headers by purpose, such as `ClassMacros.h`.
+  Keep directory names lowercase and preserve conventional filenames such as
+  `README.md`, `AGENTS.md`, `CMakeLists.txt` and `.clang-format`.
+  Match the spelling and case of paths in includes, CMake files and links.
+- The root [`.clang-format`](.clang-format) takes precedence over Qt formatting
+  examples. It sets four-space indentation, a 120-column limit, opening braces
+  on separate lines for functions and control statements, and type-aligned
+  pointers and references such as `Object*` and `const Event&`.
+- Format changed C++ files with `clang-format --style=file -i <files>`.
+  Verify with `clang-format --style=file --dry-run --Werror <files>`.
+  Review names and file paths separately because the formatter cannot check them.
+
 ## Branches
 
 Work on `dev` by default. Keep `main` and `dev` as permanent branches.
