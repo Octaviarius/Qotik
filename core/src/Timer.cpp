@@ -7,6 +7,14 @@ namespace qotik
 using Clock        = std::chrono::steady_clock;
 using Milliseconds = std::chrono::milliseconds;
 
+namespace
+{
+    bool validDelay(Milliseconds delay)
+    {
+        return delay.count() >= 0 && delay.count() <= (std::numeric_limits<int>::max)();
+    }
+} // namespace
+
 struct Timer::Data
 {
     explicit Data(EventLoop& loop)
@@ -78,8 +86,7 @@ Timer::~Timer()
 
 bool Timer::start(Milliseconds interval, bool singleShot)
 {
-    if (interval.count() < 0 || (!singleShot && interval.count() == 0)
-        || interval.count() > (std::numeric_limits<int>::max)())
+    if (!validDelay(interval) || (!singleShot && interval.count() == 0))
     {
         return false;
     }
@@ -132,5 +139,54 @@ Milliseconds Timer::interval() const
 {
     std::lock_guard<std::mutex> lock(m_data->mutex);
     return m_data->interval;
+}
+
+Milliseconds Timer::remainingTime() const
+{
+    std::lock_guard<std::mutex> lock(m_data->mutex);
+
+    if (!m_data->task || m_data->target.isStopped())
+    {
+        return Milliseconds(-1);
+    }
+
+    const auto left = m_data->deadline - Clock::now();
+
+    if (left <= Clock::duration::zero())
+    {
+        return Milliseconds::zero();
+    }
+
+    const auto whole = std::chrono::duration_cast<Milliseconds>(left);
+
+    return whole < left ? whole + Milliseconds(1) : whole;
+}
+
+bool Timer::singleShot(Milliseconds delay, EventLoop& loop, EventLoop::Task task)
+{
+    if (!validDelay(delay) || !task)
+    {
+        return false;
+    }
+
+    return loop.handle().schedule(Clock::now() + delay, std::make_shared<EventLoop::Task>(std::move(task)));
+}
+
+bool Timer::singleShot(Milliseconds delay, const std::shared_ptr<Object>& context, EventLoop::Task task)
+{
+    if (!context || !validDelay(delay) || !task)
+    {
+        return false;
+    }
+
+    std::weak_ptr<Object> weak     = context;
+    auto                  callback = std::make_shared<EventLoop::Task>([weak, task] {
+        if (auto owner = weak.lock())
+        {
+            task();
+        }
+    });
+
+    return context->eventLoop().schedule(Clock::now() + delay, callback);
 }
 } // namespace qotik

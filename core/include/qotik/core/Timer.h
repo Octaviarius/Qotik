@@ -111,6 +111,65 @@ public:
     /** \brief Returns the configured interval, initially zero milliseconds. */
     QOTIK_EXPORT std::chrono::milliseconds interval() const;
 
+    /**
+     * \brief Reports the time to the next scheduled timeout.
+     * \return Whole milliseconds rounded up, zero when due, or minus one when inactive.
+     *
+     * The result is a snapshot. A busy loop may deliver the timeout after the
+     * reported delay, and a periodic timer advances its deadline before delivery.
+     */
+    QOTIK_EXPORT std::chrono::milliseconds remainingTime() const;
+
+    /**
+     * \brief Queues one delayed task without requiring a persistent Timer object.
+     * \param delay Time from now, in the range zero through INT_MAX milliseconds.
+     * \param loop Destination that owns the pending task.
+     * \param task Callback invoked on the loop thread. Keep captured references alive.
+     * \return False for an invalid delay, empty callback or stopped destination.
+     *
+     * Zero delay still requires the loop to dispatch the task. Shutdown cancels
+     * pending work. Use an owned Timer instead when explicit cancellation is needed.
+     */
+    static QOTIK_EXPORT bool singleShot(std::chrono::milliseconds delay, EventLoop& loop, EventLoop::Task task);
+
+    /**
+     * \brief Schedules a single callback using an integer delay.
+     * \param milliseconds Nonnegative delay in milliseconds.
+     * \param loop Destination loop.
+     * \param task Callback to enqueue.
+     * \return True when the loop accepts the task.
+     */
+    static bool singleShot(int milliseconds, EventLoop& loop, EventLoop::Task task)
+    {
+        return singleShot(std::chrono::milliseconds(milliseconds), loop, std::move(task));
+    }
+
+    /**
+     * \brief Defers a callback until the deadline if the context remains alive.
+     * \param delay Time from now, in the range zero through INT_MAX milliseconds.
+     * \param context Object supplying the loop and the lifetime check.
+     * \param task Callback invoked while the context is held alive during dispatch.
+     * \return True when accepted. A null context or empty task is rejected.
+     *
+     * The pending task stores a weak reference to the context. Avoid keeping
+     * the context alive through a shared pointer captured by the callback.
+     */
+    static QOTIK_EXPORT bool singleShot(std::chrono::milliseconds      delay,
+                                        const std::shared_ptr<Object>& context,
+                                        EventLoop::Task                task);
+
+    /**
+     * \brief Schedules one context-bound callback using an integer delay.
+     * \param milliseconds Nonnegative delay in milliseconds.
+     * \param context Object that must survive until delivery.
+     * \param task Callback executed on the object's loop.
+     * \return True if scheduled. Context destruction can still prevent delivery.
+     */
+    static bool singleShot(int milliseconds, const std::shared_ptr<Object>& context, EventLoop::Task task)
+    {
+        return singleShot(std::chrono::milliseconds(milliseconds), context, std::move(task));
+    }
+
 private:
     QOTIK_DISABLE_COPY_MOVE(Timer)
 };
