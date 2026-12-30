@@ -417,12 +417,27 @@ struct EventLoop::State
         target.ready.append(std::move(batch));
     }
 
-    std::condition_variable wake;
-    std::mutex              mutex;
-    ThreadId                runner;
-    ThreadId                dispatcher;
-    bool                    stopped = false;
-    int                     code    = 0;
+    // Publish once. Posts can notify outside the queue lock and keep State alive.
+    std::unique_ptr<EventDispatcher> source;
+    std::atomic<bool>                hasSource {false};
+    std::condition_variable          wake;
+    std::mutex                       mutex;
+    ThreadId                         runner;
+    ThreadId                         dispatcher;
+    bool                             stopped = false;
+    int                              code    = 0;
+
+    void wakeRunner() noexcept
+    {
+        if (hasSource.load())
+        {
+            source->wakeUp();
+        }
+        else
+        {
+            wake.notify_one();
+        }
+    }
 
     void stop(int exitCode)
     {
@@ -446,7 +461,7 @@ struct EventLoop::State
             timers.groups.swap(pending);
         }
 
-        wake.notify_all();
+        wakeRunner();
 
         for (auto& batch : cancelled)
         {
@@ -526,7 +541,7 @@ struct EventLoop::State
             if (it->second == task)
             {
                 removeTimer(index, it);
-                wake.notify_one();
+                wakeRunner();
                 return;
             }
         }
@@ -556,7 +571,7 @@ struct EventLoop::State
 
         if (notify)
         {
-            wake.notify_one();
+            wakeRunner();
         }
 
         return true;
@@ -591,6 +606,18 @@ struct EventLoop::State
         {
             if (wait)
             {
+                if (source)
+                {
+                    lock.unlock();
+                    source->processEvents();
+                    lock.lock();
+
+                    if (stopped)
+                    {
+                        return {};
+                    }
+                }
+
                 enqueueDueTimers();
             }
 
@@ -611,7 +638,15 @@ struct EventLoop::State
                 return {};
             }
 
-            if (timers.groups.empty())
+            if (source)
+            {
+                const auto deadline = timers.groups.empty() ? Clock::time_point::max() :
+                                                              timers.groups.front()->first().first;
+                lock.unlock();
+                source->waitUntil(deadline);
+                lock.lock();
+            }
+            else if (timers.groups.empty())
             {
                 wake.wait(lock);
             }
@@ -657,7 +692,7 @@ bool Object::schedule(std::chrono::steady_clock::time_point deadline, const std:
         state->schedule(deadline, task, m_route);
     }
 
-    state->wake.notify_one();
+    state->wakeRunner();
 
     return true;
 }
@@ -703,7 +738,7 @@ bool Object::moveToThread(EventLoop& destination)
     source->transfer(*m_route, *target);
 
     m_route->loop = destination.handle();
-    target->wake.notify_one();
+    target->wakeRunner();
 
     return true;
 }
@@ -785,7 +820,7 @@ bool Object::moveTree(EventLoop& destination)
         route.loop = destination.handle();
     }
 
-    target->wake.notify_one();
+    target->wakeRunner();
     return true;
 }
 
@@ -797,6 +832,19 @@ EventLoop::EventLoop()
 EventLoop::~EventLoop()
 {
     stop();
+}
+
+void EventLoop::installDispatcher(std::unique_ptr<EventDispatcher> source)
+{
+    std::lock_guard<std::mutex> lock(m_state->mutex);
+    if (!source || m_state->source || m_state->stopped || m_state->runner != ThreadId()
+        || m_state->dispatcher != ThreadId())
+    {
+        throw std::logic_error("Cannot install event dispatcher");
+    }
+
+    m_state->source = std::move(source);
+    m_state->hasSource.store(true);
 }
 
 void EventLoop::stop(int exitCode)
@@ -837,6 +885,11 @@ bool EventLoop::processEvents()
 
     try
     {
+        if (state->source)
+        {
+            processed = state->source->processEvents();
+        }
+
         for (std::size_t i = 0; i < count; ++i)
         {
             auto job = state->take(false);
@@ -999,7 +1052,7 @@ bool EventLoop::Handle::invokeBlocking(Task task) const
         state->push(std::move(job));
     }
 
-    state->wake.notify_one();
+    state->wakeRunner();
     return result.get();
 }
 
@@ -1022,7 +1075,7 @@ bool EventLoop::Handle::schedule(Clock::time_point deadline, const std::shared_p
         state->schedule(deadline, task, {});
     }
 
-    state->wake.notify_one();
+    state->wakeRunner();
 
     return true;
 }

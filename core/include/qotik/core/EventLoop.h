@@ -11,6 +11,7 @@
 #include <memory>
 #include <qotik/core/ClassMacros.h>
 #include <qotik/core/Connection.h>
+#include <qotik/core/EventDispatcher.h>
 #include <qotik/core/Export.h>
 #include <utility>
 
@@ -170,6 +171,13 @@ public:
     /** \brief Requests shutdown and cancels pending work. */
     QOTIK_EXPORT ~EventLoop();
 
+    /**
+     * \brief Attaches a native event source once, before running the loop.
+     * \param source Dispatcher whose ownership transfers to the loop.
+     * \throws std::logic_error For a null source or a running, stopped or configured loop.
+     */
+    QOTIK_EXPORT void installDispatcher(std::unique_ptr<EventDispatcher> source);
+
     /** \brief Returns a copyable, non-owning endpoint for this loop. */
     Handle handle() const
     {
@@ -209,7 +217,7 @@ public:
     QOTIK_EXPORT bool hasPendingEvents() const;
 
     /**
-     * \brief Dispatches one batch of ready tasks and due timers on the calling thread.
+     * \brief Dispatches native input and one batch of ready tasks and due timers on the calling thread.
      * \return True if at least one queued job ran. Empty or stopped loops return false.
      * \throws std::logic_error If run() or processEvents() is already active on this loop.
      *

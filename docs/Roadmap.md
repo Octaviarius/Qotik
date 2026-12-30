@@ -35,7 +35,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 
 | Feature | Deliverable |
 |---|---|
-| DISPATCH-003 | Integrate Win32 message dispatch with Core tasks, wakeups and timer deadlines in the existing event loop. |
+| DISPATCH-003 ✓ | Integrate Win32 message dispatch with Core tasks, wakeups and timer deadlines in the existing event loop. |
 | WINDOW-004 | Create, show, hide, move, resize and close a native window. |
 | EVENTS-005 | Deliver mouse, keyboard, focus, resize and close events to the window. |
 | REPAINT-006 | Coalesce `update()` requests and deliver a deferred `PaintEvent` for the affected area. |

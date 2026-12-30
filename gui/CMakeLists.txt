@@ -5,6 +5,12 @@ target_include_directories(QotikGui PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 set_target_properties(QotikGui PROPERTIES EXPORT_NAME Gui CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(WIN32)
+    target_sources(QotikGui PRIVATE src/windows/Dispatcher.cpp)
+    target_link_libraries(QotikGui PRIVATE user32)
+    target_compile_definitions(QotikGui PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
+
 if(BUILD_SHARED_LIBS)
     target_compile_definitions(QotikGui PRIVATE QOTIK_BUILD_GUI_LIBRARY)
     set_target_properties(QotikGui PROPERTIES VERSION "${PROJECT_VERSION}" SOVERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
@@ -21,7 +27,7 @@ endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set(portableTests Geometry Module)
-    set(windowsTests)
+    set(windowsTests Dispatcher)
     if(WIN32)
         list(APPEND portableTests ${windowsTests})
     endif()
