@@ -6,7 +6,7 @@
 
 #include <qotik/gui/Gui.h>
 
-/** \addtogroup gui */
+/** \addtogroup widgets */
 /** \{ */
 
 /**
