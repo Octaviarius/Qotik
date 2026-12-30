@@ -1,4 +1,4 @@
-add_library(QotikWidgets src/WidgetWindow.cpp src/Widget.cpp src/Widgets.cpp)
+add_library(QotikWidgets src/Style.cpp src/WidgetWindow.cpp src/Widget.cpp src/Widgets.cpp)
 add_library(Qotik::Widgets ALIAS QotikWidgets)
 target_link_libraries(QotikWidgets PUBLIC Qotik::Gui)
 target_include_directories(QotikWidgets PUBLIC
@@ -20,7 +20,7 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
 endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
-    foreach(name IN ITEMS Metrics Style Palette Keyboard Focus Capture Input Picking Damage Clip Render Host State Bounds Tree Module)
+    foreach(name IN ITEMS Outline Metrics Style Palette Keyboard Focus Capture Input Picking Damage Clip Render Host State Bounds Tree Module)
         add_executable(Widgets${name}Test tests/${name}Test.cpp)
         target_link_libraries(Widgets${name}Test PRIVATE Qotik::Widgets)
         set_target_properties(Widgets${name}Test PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
