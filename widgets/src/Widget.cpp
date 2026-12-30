@@ -137,11 +137,14 @@ WidgetWindow* Widget::window() const noexcept
 
 void Widget::render(Painter& painter)
 {
-    if (!m_states.testFlag(State::Visible) || rect().isEmpty())
+    if (!m_states.testFlag(State::Visible) || painter.clipRect().intersected(RectF(m_bounds)).isEmpty())
     {
         return;
     }
 
+    painter.save();
+    painter.translate(m_bounds.x(), m_bounds.y());
+    painter.intersectClipRect(rect());
     painter.save();
     paintEvent(painter);
     painter.restore();
@@ -150,5 +153,7 @@ void Widget::render(Painter& painter)
     {
         child->render(painter);
     }
+
+    painter.restore();
 }
 } // namespace qotik

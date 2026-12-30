@@ -113,7 +113,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | Feature | Deliverable |
 |---|---|
 | RENDER-037 ✓ | Paint the tree in order with a single `Painter`. |
-| CLIP-038 | Isolate painting with local origins and intersected clips. |
+| CLIP-038 ✓ | Isolate painting with local origins and intersected clips. |
 | INVALIDATE-039 | Map damage to the window and coalesce deferred repaints. |
 | STACK-040 | Raise and lower siblings. |
 

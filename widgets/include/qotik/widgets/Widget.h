@@ -137,7 +137,8 @@ protected:
     /** \brief Changes a local flag. \param flag State to modify. \param on New value. */
     void setState(State flag, bool on);
 
-    /** \brief Draws this node before its children. \param painter Shared painter borrowed until return. */
+    /** \brief Draws in local coordinates clipped to this node, its ancestors and the current damage. \param painter
+     * Shared painter borrowed until return. */
     virtual void paintEvent(Painter& painter)
     {
         (void)painter;
