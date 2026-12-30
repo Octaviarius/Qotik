@@ -34,11 +34,17 @@ namespace detail
         drawingFactory.Reset();
     }
 
+    void Surface::applyTransform()
+    {
+        const auto& t = state.transform;
+        target->SetTransform(D2D1::Matrix3x2F(t.a, t.b, t.c, t.d, t.x, t.y));
+    }
+
     void Surface::apply()
     {
         target->SetTransform(D2D1::Matrix3x2F::Identity());
         target->PushAxisAlignedClip(bounds(state.clip), D2D1_ANTIALIAS_MODE_ALIASED);
-        target->SetTransform(D2D1::Matrix3x2F::Translation(state.origin.x(), state.origin.y()));
+        applyTransform();
     }
 
     ID2D1Brush* Surface::ink(Color color)
@@ -121,20 +127,32 @@ Brush Painter::brush() const
     return d->state.brush;
 }
 
+Transform Painter::transform() const
+{
+    return d->state.transform;
+}
+
+void Painter::setTransform(Transform value)
+{
+    value.inverted();
+    d->state.transform = value;
+    d->applyTransform();
+}
+
 void Painter::translate(float x, float y)
 {
-    d->state.origin = origin() + PointF(x, y);
-    d->target->SetTransform(D2D1::Matrix3x2F::Translation(origin().x(), origin().y()));
+    d->state.transform.translate(x, y);
+    d->applyTransform();
 }
 
 PointF Painter::origin() const
 {
-    return d->state.origin;
+    return transform().map({});
 }
 
 void Painter::intersectClipRect(RectF area)
 {
-    area.translate(origin().x(), origin().y());
+    area          = transform().mapRect(area);
     d->state.clip = d->state.clip.intersected(area);
     d->target->PopAxisAlignedClip();
     d->apply();
@@ -142,9 +160,7 @@ void Painter::intersectClipRect(RectF area)
 
 RectF Painter::clipRect() const
 {
-    auto rect = d->state.clip;
-    rect.translate(-origin().x(), -origin().y());
-    return rect;
+    return transform().inverted().mapRect(d->state.clip);
 }
 
 void Painter::fillRect(RectF rect, Color color)

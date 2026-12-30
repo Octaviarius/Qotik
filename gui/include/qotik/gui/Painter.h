@@ -3,7 +3,6 @@
  * \brief Scoped drawing on a paint target.
  */
 #pragma once
-
 #include <qotik/core/ClassMacros.h>
 #include <qotik/gui/Brush.h>
 #include <qotik/gui/Font.h>
@@ -11,6 +10,7 @@
 #include <qotik/gui/PaintTarget.h>
 #include <qotik/gui/Pen.h>
 #include <qotik/gui/Rect.h>
+#include <qotik/gui/Transform.h>
 #include <vector>
 
 namespace qotik
@@ -85,6 +85,35 @@ public:
     /** \brief Returns current fill settings. */
     QOTIK_GUI_EXPORT Brush brush() const;
 
+    /** \brief Returns the current local-to-target transformation. */
+    QOTIK_GUI_EXPORT Transform transform() const;
+    /** \brief Replaces the transformation without moving existing clips.
+     * \param value Invertible mapping. \throws std::domain_error For singular maps. */
+    QOTIK_GUI_EXPORT void setTransform(Transform value);
+    /** \brief Rotates subsequent drawing. \param degrees Clockwise angle. */
+    void rotate(float degrees)
+    {
+        auto t = transform();
+        t.rotate(degrees);
+        setTransform(t);
+    }
+
+    /** \brief Scales subsequent drawing. \param x Horizontal factor. \param y Vertical factor. */
+    void scale(float x, float y)
+    {
+        auto t = transform();
+        t.scale(x, y);
+        setTransform(t);
+    }
+
+    /** \brief Shears subsequent drawing. \param x Horizontal slope. \param y Vertical slope. */
+    void shear(float x, float y)
+    {
+        auto t = transform();
+        t.shear(x, y);
+        setTransform(t);
+    }
+
     /** \brief Moves the origin without moving existing clips.
      * \param x Horizontal offset. \param y Vertical offset.
      */
@@ -93,7 +122,7 @@ public:
     /** \brief Returns the accumulated offset in client coordinates. */
     QOTIK_GUI_EXPORT PointF origin() const;
 
-    /** \brief Intersects the current clip with local bounds. \param area Local rectangle. */
+    /** \brief Intersects the clip with the mapped axis-aligned bounding box. \param area Local rectangle. */
     QOTIK_GUI_EXPORT void intersectClipRect(RectF area);
 
     /** \brief Returns current clipping bounds in local coordinates. */

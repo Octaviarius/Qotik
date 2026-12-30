@@ -36,11 +36,11 @@ namespace detail
 
     struct DrawingState
     {
-        Font   font;
-        Pen    pen;
-        Brush  brush;
-        PointF origin;
-        RectF  clip;
+        Font      font;
+        Pen       pen;
+        Brush     brush;
+        Transform transform;
+        RectF     clip;
     };
 
     struct Surface
@@ -48,6 +48,7 @@ namespace detail
         virtual Size               size() const = 0;
         virtual ID2D1RenderTarget* prepare()    = 0;
 
+        void        applyTransform();
         void        apply();
         ID2D1Brush* ink(Color color);
         void        drawGeometry(ID2D1Geometry* geometry);

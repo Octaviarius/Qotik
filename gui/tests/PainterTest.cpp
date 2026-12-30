@@ -40,6 +40,12 @@ struct Probe : Window
         p.drawEllipse({20, 20, 40, 30});
         p.drawRect(Rect(40, 40, 20, 20));
         p.drawRoundedRect({60, 60, 30, 30}, 50);
+        p.save();
+        p.rotate(30);
+        p.shear(.1f, 0);
+        p.scale(2, 1);
+        p.drawRect({1, 1, 10, 10});
+        p.restore();
         p.drawPolygon({
             {120, 10},
             {170, 10},
