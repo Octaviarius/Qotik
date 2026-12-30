@@ -1,7 +1,7 @@
 PROJECT_NAME           = Qotik
 PROJECT_BRIEF          = "C++11 signals, slots and event loops"
 OUTPUT_DIRECTORY       = build/docs
-INPUT                  = docs/Groups.dox core/include/qotik/core gui/include/qotik/gui
+INPUT                  = docs/Groups.dox core/include/qotik/core gui/include/qotik/gui widgets/include/qotik/widgets
 FILE_PATTERNS          = *.h *.dox
 EXAMPLE_PATH           = examples
 STRIP_FROM_PATH        = core/include
@@ -19,4 +19,4 @@ WARN_AS_ERROR          = FAIL_ON_WARNINGS
 WARN_IF_UNDOC_ENUM_VAL = YES
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES
-PREDEFINED             = QOTIK_DOXYGEN "QOTIK_EXPORT=" "QOTIK_GUI_EXPORT="
+PREDEFINED             = QOTIK_DOXYGEN "QOTIK_EXPORT=" "QOTIK_GUI_EXPORT=" "QOTIK_WIDGETS_EXPORT="

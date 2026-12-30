@@ -25,6 +25,12 @@ add_subdirectory(core)
 option(QOTIK_BUILD_GUI "Build the Gui module" ON)
 if(QOTIK_BUILD_GUI)
     add_subdirectory(gui)
+    if(WIN32)
+        option(QOTIK_BUILD_WIDGETS "Build the Widgets module" ON)
+        if(QOTIK_BUILD_WIDGETS)
+            add_subdirectory(widgets)
+        endif()
+    endif()
 endif()
 
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
@@ -45,7 +51,7 @@ if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     find_program(QOTIK_CLANG_FORMAT NAMES clang-format)
     if(QOTIK_CLANG_FORMAT)
         file(GLOB_RECURSE formatFiles CONFIGURE_DEPENDS
-            "core/*.h" "core/*.cpp" "gui/*.h" "gui/*.cpp" "examples/*.cpp")
+            "core/*.h" "core/*.cpp" "gui/*.h" "gui/*.cpp" "widgets/*.h" "widgets/*.cpp" "examples/*.cpp")
         add_custom_target(check-format
             COMMAND "${QOTIK_CLANG_FORMAT}" --style=file --dry-run --Werror ${formatFiles}
             COMMAND "${CMAKE_COMMAND}" "-Dfiles=${formatFiles}" -P "${PROJECT_SOURCE_DIR}/cmake/CheckSpacing.cmake"

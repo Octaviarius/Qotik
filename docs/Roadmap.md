@@ -90,3 +90,93 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 | WAYLAND-028 | Add native Wayland window and event support. |
 | DRAG-029 | Support drag and drop. |
 | TOUCH-030 | Deliver touchscreen input. |
+
+## Qotik::Widgets
+
+Use [simple MVC responsibilities](Architecture.md#widget-design). Widgets compose
+virtual style primitives. The style has no registry of widget classes. Each
+tree shares a window, one Core loop and a painter per pass. Widgets adds no
+worker threads, locks or platform APIs. P0 covers M1 through M5.
+
+### M1 · Library and tree · P0
+
+| Feature | Deliverable |
+|---|---|
+| WIDGETS-032 ✓ | Install and register `Qotik::Widgets` with a dependency on Gui. |
+| WIDGET-033 | Manage parent ownership and safe reparenting in a widget tree. |
+| BOUNDS-034 | Map local coordinates and handle moves and resizes. |
+| STATE-035 | Represent local and inherited visibility and enabled state. |
+| HOST-036 | Host the root widget in one native `WidgetWindow`. |
+
+### M2 · Painting · P0
+
+| Feature | Deliverable |
+|---|---|
+| RENDER-037 | Paint the tree in order with a single `Painter`. |
+| CLIP-038 | Isolate painting with local origins and intersected clips. |
+| INVALIDATE-039 | Map damage to the window and coalesce deferred repaints. |
+| STACK-040 | Raise and lower siblings. |
+
+### M3 · Input · P0
+
+| Feature | Deliverable |
+|---|---|
+| HITTEST-041 | Find the topmost widget and its `PartId` in one traversal. |
+| MOUSE-042 | Route local mouse and wheel events and track hovered parts. |
+| CAPTURE-043 | Route drags and releases to the original target and handle cancellation. |
+| FOCUS-044 | Manage keyboard focus within a window. |
+| KEYBOARD-045 | Deliver key events and traverse focus with Tab and Shift+Tab. |
+
+### M4 · Styles · P0
+
+| Feature | Deliverable |
+|---|---|
+| PALETTE-046 | Define color roles and state-dependent colors. |
+| STYLE-047 | Inherit application and subtree styles. |
+| METRICS-048 | Define spacing and size hints. |
+| OUTLINE-049 | Share primitive outlines between painting and hit testing. |
+| PRIMITIVES-050 | Draw panels, buttons, fields, text, indicators, tracks, handles, progress, arrows, focus and separators. |
+
+### M5 · Controls · P0
+
+| Feature | Deliverable |
+|---|---|
+| LABEL-051 | Draw text with configurable alignment. |
+| PRESSABLE-052 | Share pointer and keyboard activation through `Pressable`. |
+| BUTTON-053 | Compose a push button from styled primitives. |
+| CHECKBOX-054 | Add checked state and toggle notifications. |
+| DEMO-055 | Demonstrate live style switching in a standalone example. |
+
+### M6 · Layout · P1
+
+| Feature | Deliverable |
+|---|---|
+| SIZEPOLICY-056 | Define size limits and policies. |
+| LAYOUT-057 | Arrange widgets automatically. |
+| BOXLAYOUT-058 | Share horizontal and vertical box layout logic. |
+| SPACER-059 | Support stretch and spacing. |
+| GRIDLAYOUT-060 | Arrange widgets in a grid. |
+
+### M7 · More controls · P1
+
+| Feature | Deliverable |
+|---|---|
+| RADIO-061 | Group exclusive radio buttons. |
+| FRAME-062 | Style framed containers. |
+| PROGRESS-063 | Show progress. |
+| SLIDER-064 | Drag a slider handle. |
+| SCROLL-065 | Scroll bars and viewports. |
+| LINEEDIT-066 | Edit single-line text. |
+| COMBOBOX-067 | Select from a drop-down list. |
+
+### M8 · Model and view · P2
+
+| Feature | Deliverable |
+|---|---|
+| ITEMMODEL-068 | Define model indices and change notifications. |
+| ITEMVIEW-069 | Define the shared item view. |
+| SELECTION-070 | Track selected items. |
+| DELEGATE-071 | Draw and edit individual items. |
+| LISTVIEW-072 | Display lists. |
+| TABLEVIEW-073 | Display tables. |
+| TREEVIEW-074 | Display trees. |
