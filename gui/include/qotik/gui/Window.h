@@ -15,6 +15,19 @@ namespace qotik
 /** \addtogroup gui */
 /** \{ */
 
+/** \brief System cursor shapes for the window client area. */
+enum class Cursor
+{
+    Arrow,            /**< Default pointer. */
+    Hand,             /**< Link or action. */
+    Text,             /**< Insertion point. */
+    Cross,            /**< Precise targeting. */
+    Wait,             /**< Busy indicator. */
+    Move,             /**< Move in any direction. */
+    HorizontalResize, /**< Resize horizontally. */
+    VerticalResize    /**< Resize vertically. */
+};
+
 /**
  * \brief Owns one top-level window on the GUI thread.
  *
@@ -31,6 +44,12 @@ public:
 
     /** \brief Releases native resources without requesting application exit. */
     QOTIK_GUI_EXPORT virtual ~Window();
+
+    /** \brief Returns the selected client cursor, initially Arrow. */
+    QOTIK_GUI_EXPORT Cursor cursor() const noexcept;
+    /** \brief Chooses a system cursor and refreshes it under the pointer.
+     * \param shape Client cursor. \throws std::invalid_argument For unknown shapes. */
+    QOTIK_GUI_EXPORT void setCursor(Cursor shape);
 
     /** \brief Sets the caption. \param text UTF-8 title. \throws std::invalid_argument For invalid UTF-8. */
     QOTIK_GUI_EXPORT void setTitle(const std::string& text);

@@ -27,6 +27,9 @@ struct Window::Private final : detail::Surface
 
     UINT dpi = 96;
 
+    Cursor  shape   = Cursor::Arrow;
+    HCURSOR pointer = nullptr;
+
     HWND handle = nullptr;
 };
 } // namespace qotik

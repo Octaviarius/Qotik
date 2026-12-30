@@ -91,6 +91,15 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
 {
     switch (message)
     {
+        case WM_SETCURSOR:
+            if (LOWORD(data) == HTCLIENT && pointer)
+            {
+                SetCursor(pointer);
+                return TRUE;
+            }
+
+            break;
+
         case WM_ERASEBKGND:
             return 1;
         case WM_PAINT:
@@ -385,6 +394,36 @@ void Window::close()
         if (!visible)
         {
             detail::application().quit();
+        }
+    }
+}
+
+Cursor Window::cursor() const noexcept
+{
+    return d->shape;
+}
+
+void Window::setCursor(Cursor shape)
+{
+    // Shared Win32 system resource identifiers, independent of UNICODE.
+    static const WORD ids[] = {32512, 32649, 32513, 32515, 32514, 32646, 32644, 32645};
+    const unsigned    index = static_cast<unsigned>(shape);
+    if (index >= sizeof(ids) / sizeof(*ids))
+    {
+        throw std::invalid_argument("Unknown cursor");
+    }
+
+    auto pointer = LoadCursorW(nullptr, MAKEINTRESOURCEW(ids[index]));
+    detail::checkWin32(pointer != nullptr, "LoadCursorW");
+    d->pointer = pointer;
+    d->shape   = shape;
+    POINT point;
+    if (GetCursorPos(&point) && WindowFromPoint(point) == d->handle && ScreenToClient(d->handle, &point))
+    {
+        RECT area;
+        if (GetClientRect(d->handle, &area) && PtInRect(&area, point))
+        {
+            SetCursor(pointer);
         }
     }
 }
