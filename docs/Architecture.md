@@ -1,6 +1,8 @@
 # Qotik architecture
 
-This document describes the proposed event core. The API is still subject to change.
+This document describes the proposed event core. The `core` module already
+provides [class helper macros](../README.md#core-module). The API is still
+subject to change.
 
 ## Scope
 

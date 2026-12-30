@@ -26,6 +26,9 @@ Use the commit subject format `what: action description`.
 
 - Use the lowercase C++ namespace `qotik`. Keep type names unprefixed inside it,
   for example `qotik::EventLoop`. Prefix public macros with `QOTIK_`.
+- Give each public type, operation and header a clear purpose. Name operations
+  for what they do. Keep implementation helpers and utilities private. Group
+  related operations together and avoid catch-all APIs such as `Helpers` or `Utils`.
 - Use `UpperCamelCase` for types and enum values. Use `lowerCamelCase` for
   functions, methods, signals, slots, parameters and variables. Treat acronyms
   as words, as in `XmlReader`, `readXml()` and `eventId`.
