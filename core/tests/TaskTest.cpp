@@ -223,6 +223,29 @@ Task<> countCalls(Handle target, std::atomic<int>& count)
     ++count;
 }
 
+void checkExplicitCancel()
+{
+    EventLoop          parent;
+    EventLoop          worker;
+    auto               token = std::make_shared<int>(0);
+    std::weak_ptr<int> weak  = token;
+    auto               task  = observe(parent.handle(), worker.handle(), std::move(token));
+    auto               stop  = task.stopToken();
+    check(parent.processEvents() && worker.processEvents());
+    check(!stop.stop_requested() && !task.isCancelled());
+    check(task.cancel() && !task.cancel() && task.isCancelled());
+    check(stop.stop_requested() && weak.expired() && task.isFinished());
+    checkError(task, std::future_errc::broken_promise);
+
+    auto complete = immediate();
+    check(!complete.cancel() && !complete.isCancelled());
+    std::atomic<int> calls {0};
+    auto             queued = countCalls(parent.handle(), calls);
+    check(queued.cancel() && queued.isFinished());
+    parent.processEvents();
+    check(calls == 0);
+}
+
 void checkWorkers()
 {
     Thread first;
@@ -259,6 +282,7 @@ int main()
     checkDispatch();
     checkCancellation();
     checkReturn();
+    checkExplicitCancel();
     checkWorkers();
 
     return 0;

@@ -94,15 +94,15 @@
 #endif
 
 #if QOTIK_CXX_STANDARD >= 202002L && defined(__cpp_impl_coroutine) && __cpp_impl_coroutine >= 201902L
-#if __has_include(<version>)
+#if __has_include(<version>) && __has_include(<stop_token>)
 #include <version>
+#if defined(__cpp_lib_coroutine) && __cpp_lib_coroutine >= 201902L
+#define QOTIK_HAS_COROUTINES 1
+#endif
 #endif
 #endif
 
-#if QOTIK_CXX_STANDARD >= 202002L && defined(__cpp_impl_coroutine) && __cpp_impl_coroutine >= 201902L                  \
-    && defined(__cpp_lib_coroutine) && __cpp_lib_coroutine >= 201902L
-#define QOTIK_HAS_COROUTINES 1
-#else
+#ifndef QOTIK_HAS_COROUTINES
 #define QOTIK_HAS_COROUTINES 0
 #endif
 

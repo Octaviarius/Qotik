@@ -200,6 +200,12 @@ With no selected loop the child resumes the parent directly on the thread
 finishing or cancelling the child. Selecting a loop first makes the return
 thread predictable.
 
+Calling `cancel()` publishes a stop request and forwards it to the child
+currently being awaited. A pending delay is removed from the timer index.
+Delivery and cancellation claim a suspended frame through an atomic exchange.
+Only the winner can resume or destroy it. Running user code may finish before
+the task reports completion. The stop token tracks explicit requests.
+
 A parent waiting for a child remains suspended until that child finishes.
 Stopping the parent's loop prevents its next queued continuation from
 running. Stopping the child's loop while its callback is pending reports

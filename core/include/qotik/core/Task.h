@@ -20,11 +20,145 @@
 #include <optional>
 #include <qotik/core/Timer.h>
 #include <stdexcept>
+#include <stop_token>
 #include <type_traits>
 #include <utility>
 
 namespace qotik
 {
+namespace detail
+{
+    // One callback owns a suspended frame. Cancellation and delivery race
+    // for the address, never for the right to destroy a running coroutine.
+    class Continuation : public std::enable_shared_from_this<Continuation>
+    {
+        struct Cancel
+        {
+            std::weak_ptr<Continuation> target;
+
+            void operator()() const noexcept
+            {
+                if (auto owner = target.lock())
+                {
+                    owner->cancel();
+                }
+            }
+        };
+
+    public:
+        explicit Continuation(std::stop_token token)
+            : m_token(std::move(token))
+        {
+        }
+
+        ~Continuation()
+        {
+            if (auto frame = m_frame.load())
+            {
+                std::coroutine_handle<>::from_address(frame).destroy();
+            }
+        }
+
+        void arm(std::coroutine_handle<> frame)
+        {
+            m_frame.store(frame.address());
+        }
+
+        void watch()
+        {
+            m_watch.emplace(m_token, Cancel {weak_from_this()});
+        }
+
+        void resume()
+        {
+            if (auto address = m_frame.exchange(nullptr))
+            {
+                auto frame = std::coroutine_handle<>::from_address(address);
+
+                if (m_token.stop_requested())
+                {
+                    frame.destroy();
+                }
+                else
+                {
+                    frame.resume();
+                }
+            }
+        }
+
+        void deliver(const std::optional<EventLoop::Handle>& loop) noexcept
+        {
+            if (!loop || m_token.stop_requested())
+            {
+                resume();
+                return;
+            }
+
+            try
+            {
+                loop->post([self = shared_from_this()] { self->resume(); });
+                watch();
+            }
+            catch (...)
+            {
+                cancel();
+            }
+        }
+
+        void dispatch(EventLoop::Handle                        loop,
+                      std::optional<std::chrono::milliseconds> delay,
+                      std::coroutine_handle<>                  frame)
+        {
+            auto resume = [self = shared_from_this()] { self->resume(); };
+            arm(frame);
+
+            try
+            {
+                if (delay)
+                {
+                    auto task  = std::make_shared<EventLoop::Task>(resume);
+                    m_loop     = loop;
+                    m_deadline = std::chrono::steady_clock::now() + *delay;
+                    m_timer    = task;
+                    loop.schedule(m_deadline, task);
+                }
+                else
+                {
+                    loop.post(resume);
+                }
+            }
+            catch (...)
+            {
+                m_frame.store(nullptr);
+                throw;
+            }
+
+            watch();
+        }
+
+    private:
+        void cancel()
+        {
+            if (auto frame = m_frame.exchange(nullptr))
+            {
+                if (auto task = m_timer.lock())
+                {
+                    m_loop->cancel(m_deadline, task);
+                }
+
+                std::coroutine_handle<>::from_address(frame).destroy();
+            }
+        }
+
+        std::atomic<void*>                        m_frame {nullptr};
+        std::stop_token                           m_token;
+        std::optional<std::stop_callback<Cancel>> m_watch;
+        std::optional<EventLoop::Handle>          m_loop;
+        std::chrono::steady_clock::time_point     m_deadline;
+        std::weak_ptr<EventLoop::Task>            m_timer;
+    };
+} // namespace detail
+
 /** \addtogroup coroutines */
 /** \{ */
 
@@ -72,30 +206,11 @@ class Task
     using Handle   = EventLoop::Handle;
     using Duration = std::chrono::milliseconds;
 
-    // The last copy of an undelivered callback owns cancellation. Take
-    // the frame before resuming so a later suspension has a distinct owner.
-    struct Continuation
-    {
-        std::coroutine_handle<> frame;
-
-        ~Continuation()
-        {
-            if (frame)
-            {
-                frame.destroy();
-            }
-        }
-
-        void resume()
-        {
-            std::exchange(frame, {}).resume();
-        }
-    };
-
     struct Dispatch
     {
         Handle                  target;
         std::optional<Duration> delay;
+        std::stop_token         token;
 
         bool await_ready() const noexcept
         {
@@ -104,30 +219,8 @@ class Task
 
         void await_suspend(std::coroutine_handle<> frame) const
         {
-            // Another thread may complete and destroy this awaiter during post().
-            auto loop     = target;
-            auto interval = delay;
-            auto next     = std::make_shared<Continuation>();
-            auto resume   = [next] { next->resume(); };
-            next->frame   = frame;
-
-            try
-            {
-                if (interval)
-                {
-                    Timer::singleShot(*interval, loop, resume);
-                }
-                else
-                {
-                    loop.post(resume);
-                }
-            }
-            catch (...)
-            {
-                // Throwing from await_suspend returns ownership to the runtime.
-                next->frame = {};
-                throw;
-            }
+            auto next = std::make_shared<detail::Continuation>(token);
+            next->dispatch(target, delay, frame);
         }
 
         void await_resume() const noexcept
@@ -150,13 +243,35 @@ class Task
         std::exception_ptr      error;
         EventLoop::Task         waiter;
 
+        std::stop_source stop;
+        bool             cancelled = false;
+
+        bool cancel()
+        {
+            {
+                std::lock_guard lock(mutex);
+
+                if (finished || cancelled)
+                {
+                    return false;
+                }
+
+                cancelled = true;
+            }
+
+            stop.request_stop();
+
+            return true;
+        }
+
         void finish() noexcept
         {
             EventLoop::Task notify;
 
             {
                 std::lock_guard lock(mutex);
-                finished = true;
+                cancelled = cancelled || (!value && !error);
+                finished  = true;
                 notify.swap(waiter);
             }
 
@@ -170,14 +285,14 @@ class Task
 
         T take()
         {
+            if (cancelled)
+            {
+                throw std::future_error(std::future_errc::broken_promise);
+            }
+
             if (error)
             {
                 std::rethrow_exception(error);
-            }
-
-            if (!value)
-            {
-                throw std::future_error(std::future_errc::broken_promise);
             }
 
             if constexpr (!std::is_void_v<T>)
@@ -191,15 +306,32 @@ class Task
     {
         std::shared_ptr<State> state;
         std::optional<Handle>  target;
+        std::stop_token        token;
+
+        struct CancelChild
+        {
+            std::weak_ptr<State> state;
+
+            void operator()() const noexcept
+            {
+                if (auto child = state.lock())
+                {
+                    child->cancel();
+                }
+            }
+        };
+
+        std::optional<std::stop_callback<CancelChild>> cancellation;
 
         bool await_ready() const noexcept
         {
             return false;
         }
 
-        bool await_suspend(std::coroutine_handle<> frame) const
+        bool await_suspend(std::coroutine_handle<> frame)
         {
-            auto            result = state;
+            auto result = state;
+            cancellation.emplace(token, CancelChild {result});
             std::lock_guard lock(result->mutex);
 
             if (result->finished)
@@ -207,25 +339,10 @@ class Task
                 return false;
             }
 
-            auto next      = std::make_shared<Continuation>();
-            result->waiter = [next, loop = target] {
-                if (!loop)
-                {
-                    next->resume();
-                    return;
-                }
+            auto next      = std::make_shared<detail::Continuation>(token);
+            result->waiter = [next, loop = target] { next->deliver(loop); };
+            next->arm(frame);
 
-                try
-                {
-                    loop->post([next] { next->resume(); });
-                }
-                catch (...)
-                {
-                    // Failure to post cancels the caller just like loop shutdown.
-                }
-            };
-
-            next->frame = frame;
             return true;
         }
 
@@ -273,7 +390,7 @@ class Task
         Dispatch await_transform(Handle target)
         {
             loop = target;
-            return {target, {}};
+            return {target, {}, state->stop.get_token()};
         }
 
         Dispatch await_transform(Duration delay) const
@@ -288,13 +405,13 @@ class Task
                 throw std::out_of_range("Invalid coroutine delay");
             }
 
-            return {*loop, delay};
+            return {*loop, delay, state->stop.get_token()};
         }
 
         template <typename U>
         auto await_transform(Task<U>& child) const
         {
-            return typename Task<U>::AwaitResult {child.consume(), loop};
+            return typename Task<U>::AwaitResult {child.consume(), loop, state->stop.get_token(), {}};
         }
 
         template <typename U>
@@ -336,6 +453,48 @@ public:
      * \return This task.
      */
     Task& operator=(Task&& other) noexcept = default;
+
+    /**
+     * \brief Requests cooperative cancellation of pending work and the child being awaited.
+     * \return True for the first request before completion. Later requests return false.
+     * \throws std::future_error If this task no longer has a result observer.
+     *
+     * A suspended frame can be destroyed on the requesting thread. Running code
+     * is never interrupted. The next suspension or return observes the request.
+     * result() and an awaiting parent receive std::future_errc::broken_promise.
+     */
+    bool cancel()
+    {
+        requireState();
+        auto state = m_state;
+        return state->cancel();
+    }
+
+    /**
+     * \brief Reports explicit cancellation or disposal of a suspended continuation.
+     * \return True once cancellation is requested, even while a running step finishes.
+     * \throws std::future_error If the task has been consumed or moved from.
+     */
+    bool isCancelled() const
+    {
+        requireState();
+        std::lock_guard lock(m_state->mutex);
+        return m_state->cancelled;
+    }
+
+    /**
+     * \brief Returns a token for observing explicit cancellation from another thread.
+     * \return A copyable token that remains valid after moving the task.
+     * \throws std::future_error If the task has been consumed or moved from.
+     *
+     * Register callbacks before starting work that needs the notification.
+     * Callbacks run synchronously during cancel() and must not throw.
+     */
+    std::stop_token stopToken() const
+    {
+        requireState();
+        return m_state->stop.get_token();
+    }
 
     /**
      * \brief Checks for completion, cancellation or failure without waiting.

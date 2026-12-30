@@ -17,6 +17,11 @@
 
 namespace qotik
 {
+namespace detail
+{
+    class Continuation;
+} // namespace detail
+
 /** \addtogroup events */
 /** \{ */
 
@@ -142,6 +147,7 @@ public:
         friend class EventLoop;
         friend class Object;
         friend class Timer;
+        friend class detail::Continuation;
 
         template <typename...>
         friend class Signal;
@@ -153,8 +159,8 @@ public:
         {
         }
 
-        bool                 schedule(Clock::time_point deadline, const std::shared_ptr<Task>& task) const;
-        void                 cancel(Clock::time_point deadline, const std::shared_ptr<Task>& task) const;
+        QOTIK_EXPORT bool    schedule(Clock::time_point deadline, const std::shared_ptr<Task>& task) const;
+        QOTIK_EXPORT void    cancel(Clock::time_point deadline, const std::shared_ptr<Task>& task) const;
         std::weak_ptr<State> m_state;
     };
 
