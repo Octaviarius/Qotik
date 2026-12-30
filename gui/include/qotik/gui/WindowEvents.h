@@ -50,6 +50,12 @@ struct ResizeEvent
     Size size; /**< New client dimensions. */
 };
 
+/** \brief Describes a coalesced request to repaint a client area. */
+struct PaintEvent
+{
+    Rect rect; /**< Bounding rectangle of the damaged pixels in client coordinates. */
+};
+
 /** \brief Carries a close request, accepted by default. */
 class CloseEvent
 {

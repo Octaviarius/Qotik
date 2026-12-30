@@ -67,7 +67,23 @@ public:
     /** \brief Sends a cancellable request. Closing the last visible window requests exit. */
     QOTIK_GUI_EXPORT void close();
 
+    /** \brief Requests a deferred repaint of all client pixels. Repeated requests coalesce. */
+    QOTIK_GUI_EXPORT void update();
+
+    /** \brief Invalidates the intersection with the client rectangle.
+     * \param area Client pixels to repaint. Empty requests have no effect.
+     */
+    QOTIK_GUI_EXPORT void update(Rect area);
+
 protected:
+    /** \brief Repaints invalid pixels. Calling update() here requests a later frame.
+     * \param event Borrowed damage description valid until return.
+     */
+    virtual void paintEvent(const PaintEvent& event)
+    {
+        (void)event;
+    }
+
     /** \brief Handles a mouse press. \param event Borrowed until return. */
     virtual void mousePressEvent(const MouseEvent& event)
     {

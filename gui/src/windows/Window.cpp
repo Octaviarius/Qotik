@@ -88,6 +88,41 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
 {
     switch (message)
     {
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_PAINT:
+        {
+            PAINTSTRUCT paint = {};
+            if (!BeginPaint(handle, &paint))
+            {
+                return 0;
+            }
+
+            const auto& r = paint.rcPaint;
+            const Rect  region(static_cast<int>(r.left),
+                               static_cast<int>(r.top),
+                               static_cast<int>(r.right - r.left),
+                               static_cast<int>(r.bottom - r.top));
+            painting = true;
+            try
+            {
+                if (!region.isEmpty())
+                {
+                    owner.paintEvent({region});
+                }
+            }
+            catch (...)
+            {
+                painting = false;
+                EndPaint(handle, &paint);
+                throw;
+            }
+
+            painting = false;
+            EndPaint(handle, &paint);
+            return 0;
+        }
+
         case WM_MOUSEMOVE:
         case WM_MOUSEWHEEL:
         case WM_LBUTTONDOWN:
@@ -180,6 +215,7 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
             owner.focusEvent({message == WM_SETFOCUS});
             break;
         case WM_SIZE:
+            owner.update();
             owner.resizeEvent({owner.size()});
             return 0;
         default:
@@ -260,6 +296,21 @@ void Window::hide()
 bool Window::isVisible() const
 {
     return IsWindowVisible(d->handle) != FALSE;
+}
+
+void Window::update()
+{
+    detail::checkWin32(InvalidateRect(d->handle, nullptr, FALSE), "InvalidateRect");
+}
+
+void Window::update(Rect area)
+{
+    const auto region = rect().intersected(area);
+    if (!region.isEmpty())
+    {
+        RECT native = {region.left(), region.top(), region.right(), region.bottom()};
+        detail::checkWin32(InvalidateRect(d->handle, &native, FALSE), "InvalidateRect");
+    }
 }
 
 void Window::close()

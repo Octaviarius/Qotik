@@ -27,7 +27,7 @@ endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set(portableTests Geometry Module)
-    set(windowsTests Events Window Dispatcher)
+    set(windowsTests Repaint Events Window Dispatcher)
     if(WIN32)
         list(APPEND portableTests ${windowsTests})
     endif()

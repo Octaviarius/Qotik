@@ -15,6 +15,7 @@ struct Window::Private
     static LRESULT CALLBACK procedure(HWND handle, UINT message, WPARAM key, LPARAM data) noexcept;
     LRESULT                 dispatch(UINT message, WPARAM key, LPARAM data);
     Window&                 owner;
-    HWND                    handle = nullptr;
+    bool                    painting = false;
+    HWND                    handle   = nullptr;
 };
 } // namespace qotik
