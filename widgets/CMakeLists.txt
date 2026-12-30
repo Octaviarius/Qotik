@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/Frame.cpp
     src/RadioButton.cpp
     src/GridLayout.cpp
     src/BoxLayout.cpp
@@ -41,6 +42,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            Frame
             RadioButton
             GridLayout
             Spacer
