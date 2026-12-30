@@ -3,9 +3,10 @@
  * \brief Shared model viewport.
  */
 #pragma once
-
 #include <qotik/core/ScopedConnection.h>
+#include <qotik/widgets/ItemDelegate.h>
 #include <qotik/widgets/ItemModel.h>
+#include <qotik/widgets/LineEdit.h>
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/Widgets.h>
 
@@ -73,6 +74,17 @@ public:
     Signal<ModelIndex>        currentChanged; /**< Selection changed or cleared. */
     Signal<ModelIndex>        activated;      /**< User pressed Enter on the selected cell. */
 
+    /** \brief Replaces drawing and editing policy. \param value Shared delegate or null for the default. */
+    QOTIK_WIDGETS_EXPORT void setDelegate(std::shared_ptr<ItemDelegate> value);
+    /** \brief Begins a single-line edit. F2 edits the current cell. Enter commits. Escape cancels.
+     * \param index Displayed cell. \return True if the editor was shown. */
+    QOTIK_WIDGETS_EXPORT bool edit(ModelIndex index);
+    /** \brief Returns the active editor until editing ends, or null. */
+    LineEdit* editor() const noexcept
+    {
+        return input && input->isVisible() ? input : nullptr;
+    }
+
 protected:
     /** \brief Returns the number of displayed columns. */
     virtual int columnCount() const
@@ -104,6 +116,11 @@ protected:
     void resizeEvent(const ResizeEvent& event) override
     {
         (void)event;
+        if (input)
+        {
+            input->setVisible(false);
+        }
+
         setFirstRow(first);
     }
 
@@ -113,12 +130,14 @@ protected:
     QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
 
 private:
-    ModelIndex                 current;
-    Rect                       bounds(int row, int column) const;
-    int                        first     = 0;
-    int                        remainder = 0;
-    std::shared_ptr<ItemModel> source;
-    ScopedConnection           dataConnection, insertConnection, resetConnection;
+    std::shared_ptr<ItemDelegate> delegate;
+    LineEdit*                     input = nullptr;
+    ModelIndex                    current;
+    Rect                          bounds(int row, int column) const;
+    int                           first     = 0;
+    int                           remainder = 0;
+    std::shared_ptr<ItemModel>    source;
+    ScopedConnection              dataConnection, insertConnection, resetConnection;
 };
 
 /** \} */

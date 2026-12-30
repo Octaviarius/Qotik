@@ -45,8 +45,9 @@ struct KeyEvent
         Down      = 40, /**< Move down. */
         Delete    = 46, /**< Delete the following character. */
 
-        Tab   = 9, /**< Traverse focus. */
-        Space = 32 /**< Activate the focused control. */
+        Tab   = 9,  /**< Traverse focus. */
+        Space = 32, /**< Activate the focused control. */
+        F2    = 113 /**< Edit the current item. */
     };
 
     unsigned key;     /**< Virtual key code, platform-specific for non-alphanumeric keys. */

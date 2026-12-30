@@ -2,9 +2,24 @@
 #include <qotik/widgets/ItemView.h>
 namespace qotik
 {
+namespace
+{
+    class CellEditor : public LineEdit
+    {
+    public:
+        using LineEdit::LineEdit;
+
+    protected:
+        void focusOutEvent() override
+        {
+            setVisible(false);
+        }
+    };
+} // namespace
 ItemView::ItemView(Widget* parent)
     : Widget(parent)
 {
+    delegate = std::make_shared<ItemDelegate>();
     setFocusable(true);
 }
 
@@ -48,6 +63,11 @@ void ItemView::setFirstRow(int row)
     if (next == first)
     {
         return;
+    }
+
+    if (input)
+    {
+        input->setVisible(false);
     }
 
     first = next;
@@ -116,21 +136,13 @@ void ItemView::paintEvent(Painter& p)
 
 void ItemView::drawCell(Painter& p, Rect area, ModelIndex index) const
 {
-
     auto flags = states();
     flags.setFlag(State::Selected, current == index);
-    if (current == index)
-    {
-        p.fillRect(area, style().palette.accent.normal);
-        style().drawFocus(p, area, flags, Primitive::Panel);
-    }
-
-    style().drawText(p,
-                     area.adjusted(style().metrics.padding, 0, 0, 0),
-                     flags,
-                     model()->data(index),
-                     Alignment::Left,
-                     current == index ? TextRole::OnAccent : TextRole::Normal);
+    flags.setFlag(State::Focused, current == index && hasFocus());
+    p.save();
+    p.intersectClipRect(area);
+    delegate->paint(p, area, style(), flags, index);
+    p.restore();
 }
 
 bool ItemView::setCurrentIndex(ModelIndex index)
@@ -161,6 +173,11 @@ bool ItemView::setCurrentIndex(ModelIndex index)
 
     if (current != index)
     {
+        if (input)
+        {
+            input->setVisible(false);
+        }
+
         current = index;
         update();
         currentChanged(current);
@@ -210,6 +227,9 @@ void ItemView::keyPressEvent(const KeyEvent& event)
         case KeyEvent::End:
             row = rowCount() - 1;
             break;
+        case KeyEvent::F2:
+            edit(current);
+            return;
         case KeyEvent::Enter:
             if (current.isValid())
             {
@@ -223,5 +243,64 @@ void ItemView::keyPressEvent(const KeyEvent& event)
 
     setCurrentIndex(
         cell((std::max)(0, (std::min)(row, rowCount() - 1)), (std::max)(0, (std::min)(column, columnCount() - 1))));
+}
+
+void ItemView::setDelegate(std::shared_ptr<ItemDelegate> value)
+{
+    if (input)
+    {
+        input->setVisible(false);
+    }
+
+    delegate = value ? std::move(value) : std::make_shared<ItemDelegate>();
+    update();
+}
+
+bool ItemView::edit(ModelIndex index)
+{
+    if (!index.isValid() || !isEnabled() || !isVisible() || !setCurrentIndex(index) || current != index)
+    {
+        return false;
+    }
+
+    const Rect area = visualRect(index);
+    if (area.isEmpty())
+    {
+        return false;
+    }
+
+    const auto text = delegate->editorText(index);
+    if (text.find_first_of("\r\n") != std::string::npos)
+    {
+        return false;
+    }
+
+    if (!input)
+    {
+        input = new CellEditor(this);
+        input->setVisible(false);
+        input->accepted.connect([this]() {
+            const auto target = source;
+            const auto policy = delegate;
+            if (target && policy->commit(*target, current, input->text()))
+            {
+                input->setVisible(false);
+                setFocus();
+            }
+        });
+
+        input->canceled.connect([this]() {
+            input->setVisible(false);
+            setFocus();
+        });
+    }
+
+    input->setGeometry(area);
+    input->setText(text);
+    input->selectAll();
+    input->setVisible(true);
+    input->raise();
+    input->setFocus();
+    return true;
 }
 } // namespace qotik
