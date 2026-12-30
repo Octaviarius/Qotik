@@ -872,6 +872,13 @@ bool EventLoop::Handle::post(Task task) const
     return state->post(State::Job(std::move(task), {}, {}));
 }
 
+bool EventLoop::Handle::enqueue(const std::shared_ptr<Task>& task) const
+{
+    auto state = m_state.lock();
+
+    return state && state->post(State::Job(task, {}));
+}
+
 bool EventLoop::Handle::enqueue(Delivery delivery) const
 {
     auto state = m_state.lock();

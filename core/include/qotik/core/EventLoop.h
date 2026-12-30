@@ -153,6 +153,7 @@ public:
         friend class Signal;
 
         QOTIK_EXPORT bool enqueue(Delivery delivery) const;
+        QOTIK_EXPORT bool enqueue(const std::shared_ptr<Task>& task) const;
 
         explicit Handle(const std::shared_ptr<State>& state)
             : m_state(state)

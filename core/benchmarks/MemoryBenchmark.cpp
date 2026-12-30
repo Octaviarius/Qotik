@@ -1,66 +1,9 @@
-#include <cstddef>
-#include <cstdlib>
+#include "Allocation.h"
+
 #include <iostream>
-#include <limits>
-#include <new>
 #include <qotik/core/Signal.h>
 #include <stdexcept>
 #include <vector>
-
-namespace
-{
-struct alignas(std::max_align_t) Header
-{
-    std::size_t size;
-};
-
-std::size_t live = 0;
-std::size_t peak = 0;
-} // namespace
-
-// This static benchmark only dispatches on the submitting thread. Exclude
-// the measurement header and the allocator's own bookkeeping from the totals.
-void* operator new(std::size_t size)
-{
-    if (size > std::numeric_limits<std::size_t>::max() - sizeof(Header) - 1)
-    {
-        throw std::bad_alloc();
-    }
-
-    auto memory = std::malloc(sizeof(Header) + (size ? size : 1));
-
-    if (!memory)
-    {
-        throw std::bad_alloc();
-    }
-
-    auto header  = new (memory) Header {size};
-    live        += size;
-
-    if (live > peak)
-    {
-        peak = live;
-    }
-
-    return header + 1;
-}
-
-void operator delete(void* data) noexcept
-{
-    if (data)
-    {
-        auto header  = static_cast<Header*>(data) - 1;
-        live        -= header->size;
-        std::free(header);
-    }
-}
-
-#if defined(__cpp_sized_deallocation)
-void operator delete(void* data, std::size_t) noexcept
-{
-    ::operator delete(data);
-}
-#endif
 
 namespace
 {

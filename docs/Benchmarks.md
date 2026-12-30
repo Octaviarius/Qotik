@@ -122,6 +122,35 @@ After draining the single large queue, retained bytes above baseline fell
 from 328,240 to 3,488. With 10,000 receivers, the cached connection
 snapshots and heap index remain live. Both versions retained about 691 kB.
 
+## Coroutine scheduling
+
+Build `TaskBenchmark` with the static Release preset. The driver requires
+C++20 and the library uses C++11. These are medians of nine pairs on MinGW
+15.2 after a warm-up pair, alternating the order. The same driver ran on
+`38e2bdf` and the optimized implementation.
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Immediate task and result, ns | 124.56 | 87.59 |
+| Allocations per immediate task | 3 | 2 |
+| Peak bytes for 100,000 waiting tasks | 62,525,264 | 56,925,264 |
+| Allocations per waiting task | 6.063 | 4.063 |
+| Yield to the same loop, ns | 230.98 | 179.71 |
+| Allocations per yield | 3.00 | 1.00 |
+| Switch between two workers, ns | 1,238.2 | 939.7 |
+
+The first allocation for the single-suspension integer coroutine was 128
+bytes in both builds. This is the frame allocation for this compiler and
+function. The total includes result state, cancellation and pending callbacks.
+The vector of task observers was reserved before counting. Scalar allocation
+counters are active in the single-thread tests only. These tests run 100,000
+operations. The worker case times 10,000 alternating posts including the
+final result wait. Scheduling noise affects the worker measurement.
+
+The loop shares the continuation's allocation with its callback. Immediate
+results avoid allocating a stop state. When the library supports C++20
+atomic waiting, blocking observers wait directly on the completion flag.
+
 ## Qotik and Qt Core
 
 The optional [comparison](../core/benchmarks/Comparison.cpp) runs both

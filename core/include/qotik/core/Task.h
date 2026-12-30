@@ -111,7 +111,7 @@ namespace detail
 
             try
             {
-                loop->post([self = shared_from_this()] { self->resume(); });
+                loop->enqueue(callback());
                 watch();
             }
             catch (...)
@@ -124,22 +124,20 @@ namespace detail
                       std::optional<std::chrono::milliseconds> delay,
                       std::coroutine_handle<>                  frame)
         {
-            auto resume = [self = shared_from_this()] { self->resume(); };
             arm(frame);
 
             try
             {
                 if (delay)
                 {
-                    auto task  = std::make_shared<EventLoop::Task>(resume);
+                    auto task  = callback();
                     m_loop     = loop;
                     m_deadline = std::chrono::steady_clock::now() + *delay;
-                    m_timer    = task;
                     loop.schedule(m_deadline, task);
                 }
                 else
                 {
-                    loop.post(resume);
+                    loop.enqueue(callback());
                 }
             }
             catch (...)
@@ -152,13 +150,20 @@ namespace detail
         }
 
     private:
+        // Alias the callback into the continuation's existing control block.
+        // The queue keeps the owner alive until dispatch or cancellation.
+        std::shared_ptr<EventLoop::Task> callback()
+        {
+            return {shared_from_this(), &m_callback};
+        }
+
         void cancel()
         {
             if (auto frame = m_frame.exchange(nullptr))
             {
-                if (auto task = m_timer.lock())
+                if (m_loop)
                 {
-                    m_loop->cancel(m_deadline, task);
+                    m_loop->cancel(m_deadline, callback());
                 }
 
                 std::coroutine_handle<>::from_address(frame).destroy();
@@ -170,7 +175,7 @@ namespace detail
         std::optional<std::stop_callback<Cancel>> m_watch;
         std::optional<EventLoop::Handle>          m_loop;
         std::chrono::steady_clock::time_point     m_deadline;
-        std::weak_ptr<EventLoop::Task>            m_timer;
+        EventLoop::Task                           m_callback = [this] { resume(); };
     };
 } // namespace detail
 
@@ -261,15 +266,22 @@ class Task
 
     struct State
     {
-        std::mutex              mutex;
+        std::mutex mutex;
+#if !defined(__cpp_lib_atomic_wait)
         std::condition_variable changed;
-        bool                    finished = false;
-        std::optional<Value>    value;
-        std::exception_ptr      error;
-        EventLoop::Task         waiter;
+#endif
+        std::atomic<bool>    finished {false};
+        std::optional<Value> value;
+        std::exception_ptr   error;
+        EventLoop::Task      waiter;
 
         std::stop_source stop;
         bool             cancelled = false;
+
+        explicit State(std::stop_source source = {})
+            : stop(std::move(source))
+        {
+        }
 
         bool cancel()
         {
@@ -296,11 +308,15 @@ class Task
             {
                 std::lock_guard lock(mutex);
                 cancelled = cancelled || (!value && !error);
-                finished  = true;
+                finished.store(true, std::memory_order_release);
                 notify.swap(waiter);
             }
 
+#if defined(__cpp_lib_atomic_wait)
+            finished.notify_all();
+#else
             changed.notify_all();
+#endif
 
             if (notify)
             {
@@ -432,8 +448,19 @@ class Task
 
     struct Promise
     {
-        std::shared_ptr<State> state = std::make_shared<State>();
+        std::shared_ptr<State> state = std::make_shared<State>(std::stop_source(std::nostopstate));
         std::optional<Handle>  loop;
+
+        std::stop_token token()
+        {
+            // The first suspension precedes publication of the result observer.
+            if (!state->stop.stop_possible())
+            {
+                state->stop = std::stop_source();
+            }
+
+            return state->stop.get_token();
+        }
 
         ~Promise()
         {
@@ -461,7 +488,7 @@ class Task
         }
 
         template <typename... Args>
-        auto await_transform(Signal<Args...>& signal) const
+        auto await_transform(Signal<Args...>& signal)
         {
             using Values = std::tuple<std::decay_t<Args>...>;
 
@@ -480,7 +507,7 @@ class Task
         }
 
         template <typename U>
-        auto await_transform(detail::Deadline<U> operation) const
+        auto await_transform(detail::Deadline<U> operation)
         {
             if (!loop)
             {
@@ -511,10 +538,10 @@ class Task
         Dispatch await_transform(Handle target)
         {
             loop = target;
-            return {target, {}, state->stop.get_token()};
+            return {target, {}, token()};
         }
 
-        Dispatch await_transform(Duration delay) const
+        Dispatch await_transform(Duration delay)
         {
             if (!loop)
             {
@@ -526,17 +553,17 @@ class Task
                 throw std::out_of_range("Invalid coroutine delay");
             }
 
-            return {*loop, delay, state->stop.get_token()};
+            return {*loop, delay, token()};
         }
 
         template <typename U>
-        auto await_transform(Task<U>& child) const
+        auto await_transform(Task<U>& child)
         {
-            return typename Task<U>::AwaitResult {child.consume(), loop, state->stop.get_token(), {}};
+            return typename Task<U>::AwaitResult {child.consume(), loop, token(), {}};
         }
 
         template <typename U>
-        auto await_transform(Task<U>&& child) const
+        auto await_transform(Task<U>&& child)
         {
             return await_transform(child);
         }
@@ -628,8 +655,7 @@ public:
     bool isFinished() const
     {
         requireState();
-        std::lock_guard lock(m_state->mutex);
-        return m_state->finished;
+        return m_state->finished.load(std::memory_order_acquire);
     }
 
     /**
@@ -647,10 +673,14 @@ public:
     {
         auto state = consume();
 
+#if defined(__cpp_lib_atomic_wait)
+        state->finished.wait(false, std::memory_order_acquire);
+#else
         {
             std::unique_lock lock(state->mutex);
-            state->changed.wait(lock, [&] { return state->finished; });
+            state->changed.wait(lock, [&] { return state->finished.load(); });
         }
+#endif
 
         return state->take();
     }

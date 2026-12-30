@@ -73,6 +73,12 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set_tests_properties(core.MigrationStress PROPERTIES TIMEOUT 60)
 
     if(NOT BUILD_SHARED_LIBS)
+        if(QOTIK_TEST_COROUTINES)
+            add_executable(TaskBenchmark EXCLUDE_FROM_ALL benchmarks/TaskBenchmark.cpp)
+            target_link_libraries(TaskBenchmark PRIVATE Qotik::Core)
+            set_target_properties(TaskBenchmark PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+        endif()
+
         foreach(name IN ITEMS QueueBenchmark MemoryBenchmark)
             add_executable(${name} EXCLUDE_FROM_ALL benchmarks/${name}.cpp)
             target_link_libraries(${name} PRIVATE Qotik::Core)
