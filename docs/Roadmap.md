@@ -175,7 +175,7 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 
 | Feature | Deliverable |
 |---|---|
-| ITEMMODEL-068 | Define model indices and change notifications. |
+| ITEMMODEL-068 вњ“ | Define model indices and change notifications. |
 | ITEMVIEW-069 | Define the shared item view. |
 | SELECTION-070 | Track selected items. |
 | DELEGATE-071 | Draw and edit individual items. |
