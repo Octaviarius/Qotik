@@ -5,7 +5,7 @@
 The first release target is a Windows window that accepts input and draws
 text and custom shapes. **M4 completes the minimum API for starting
 Qotik::Widgets.** The library provides widget trees, styles and controls.
-Automatic layouts are available in Widgets M6. See the [widget design](Architecture.md#widget-design) for
+Gui M1 through M5 and Widgets M1 through M8 are implemented for Windows. See the [widget design](Architecture.md#widget-design) for
 how simple controls share the same MVC approach.
 
 Follow the tables in order. A check mark identifies a completed feature. P0 covers
@@ -63,12 +63,12 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 
 | Feature | Deliverable |
 |---|---|
-| IMAGE-013 вњ“ | Load images through WIC, store them in `Image`, scale them and draw them. |
-| TRANSFORM-014 вњ“ | Rotate, scale, shear and map coordinates with affine transformations. |
-| GRADIENT-015 вњ“ | Fill shapes with linear and radial gradients. |
-| DPI-016 вњ“ | Scale windows and drawing when the display or monitor DPI changes. |
-| CURSOR-017 вњ“ | Select and apply system cursors. |
-| OFFSCREEN-018 вњ“ | Adapt `Image` to `PaintTarget` for painting without a visible window. |
+| IMAGE-013 ✓ | Load images through WIC, store them in `Image`, scale them and draw them. |
+| TRANSFORM-014 ✓ | Rotate, scale, shear and map coordinates with affine transformations. |
+| GRADIENT-015 ✓ | Fill shapes with linear and radial gradients. |
+| DPI-016 ✓ | Scale windows and drawing when the display or monitor DPI changes. |
+| CURSOR-017 ✓ | Select and apply system cursors. |
+| OFFSCREEN-018 ✓ | Adapt `Image` to `PaintTarget` for painting without a visible window. |
 
 ### M6 · Linux with X11 · P1
 
@@ -153,32 +153,32 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 
 | Feature | Deliverable |
 |---|---|
-| SIZEPOLICY-056 вњ“ | Define size limits and policies. |
-| LAYOUT-057 вњ“ | Arrange widgets automatically. |
-| BOXLAYOUT-058 вњ“ | Share horizontal and vertical box layout logic. |
-| SPACER-059 вњ“ | Support stretch and spacing. |
-| GRIDLAYOUT-060 вњ“ | Arrange widgets in a grid. |
+| SIZEPOLICY-056 ✓ | Define size limits and policies. |
+| LAYOUT-057 ✓ | Arrange widgets automatically. |
+| BOXLAYOUT-058 ✓ | Share horizontal and vertical box layout logic. |
+| SPACER-059 ✓ | Support stretch and spacing. |
+| GRIDLAYOUT-060 ✓ | Arrange widgets in a grid. |
 
 ### M7 · More controls · P1
 
 | Feature | Deliverable |
 |---|---|
-| RADIO-061 вњ“ | Group exclusive radio buttons. |
-| FRAME-062 вњ“ | Style framed containers. |
-| PROGRESS-063 вњ“ | Show progress. |
-| SLIDER-064 вњ“ | Drag a slider handle. |
-| SCROLL-065 вњ“ | Scroll bars and viewports. |
-| LINEEDIT-066 вњ“ | Edit single-line text. |
-| COMBOBOX-067 вњ“ | Select from a drop-down list. |
+| RADIO-061 ✓ | Group exclusive radio buttons. |
+| FRAME-062 ✓ | Style framed containers. |
+| PROGRESS-063 ✓ | Show progress. |
+| SLIDER-064 ✓ | Drag a slider handle. |
+| SCROLL-065 ✓ | Scroll bars and viewports. |
+| LINEEDIT-066 ✓ | Edit single-line text. |
+| COMBOBOX-067 ✓ | Select from a drop-down list. |
 
 ### M8 · Model and view · P2
 
 | Feature | Deliverable |
 |---|---|
-| ITEMMODEL-068 вњ“ | Define model indices and change notifications. |
-| ITEMVIEW-069 вњ“ | Define the shared item view. |
-| SELECTION-070 вњ“ | Track selected items. |
-| DELEGATE-071 вњ“ | Draw and edit individual items. |
-| LISTVIEW-072 вњ“ | Display lists. |
-| TABLEVIEW-073 вњ“ | Display tables. |
-| TREEVIEW-074 вњ“ | Display trees. |
+| ITEMMODEL-068 ✓ | Define model indices and change notifications. |
+| ITEMVIEW-069 ✓ | Define the shared item view. |
+| SELECTION-070 ✓ | Track selected items. |
+| DELEGATE-071 ✓ | Draw and edit individual items. |
+| LISTVIEW-072 ✓ | Display lists. |
+| TABLEVIEW-073 ✓ | Display tables. |
+| TREEVIEW-074 ✓ | Display trees. |
