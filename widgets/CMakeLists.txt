@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/ListView.cpp
     src/ItemDelegate.cpp
     src/ItemView.cpp
     src/StringModel.cpp
@@ -52,6 +53,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            ListView
             Delegate
             Selection
             ItemView

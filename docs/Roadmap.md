@@ -179,6 +179,6 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | ITEMVIEW-069 вњ“ | Define the shared item view. |
 | SELECTION-070 вњ“ | Track selected items. |
 | DELEGATE-071 вњ“ | Draw and edit individual items. |
-| LISTVIEW-072 | Display lists. |
+| LISTVIEW-072 вњ“ | Display lists. |
 | TABLEVIEW-073 | Display tables. |
 | TREEVIEW-074 | Display trees. |
