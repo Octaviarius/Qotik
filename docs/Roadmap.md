@@ -247,3 +247,4 @@ Include live palette and style switching in the examples.
 | POPSCROLL-098 ✓ | Add a draggable scroll bar to overflowing combo box popups. |
 | ARROWS-099 ✓ | Add step buttons to both ends of horizontal, vertical and popup scroll bars. |
 | NAMES-100 ✓ | Use the same thirteen style names in the registry, examples and documentation. |
+| LUNA-101 ✓ | Restore Luna blue scroll controls, cream panels, green progress and compact field metrics. |

@@ -7,7 +7,34 @@ using namespace qotik;
 
 int main()
 {
-    Application                        app;
+    Application app;
+    const auto  luna = StyleRegistry::create("XP Luna");
+    if (!luna || luna->palette.window != Color::fromRgb(0xece9d8)
+        || luna->palette.selection != Color::fromRgb(0x316ac5))
+    {
+        return 6;
+    }
+
+    SliderOption range;
+    range.rect   = {0, 0, 120, 24};
+    range.states = State::Enabled;
+    range.value  = 50;
+    range.page   = 50;
+    Image sample(Size(120, 54));
+    {
+        Painter p(sample);
+        p.clear(Color::Transparent);
+        luna->drawControl(p, Control::ScrollBar, range);
+        range.rect = {0, 30, 120, 24};
+        luna->drawControl(p, Control::ProgressBar, range);
+    }
+
+    const Color thumb = sample.pixel({54, 9}), block = sample.pixel({5, 42});
+    if (thumb.blue() <= thumb.red() || block.green() <= block.blue() || sample.pixel({5, 30}).alpha())
+    {
+        return 7;
+    }
+
     std::vector<std::vector<unsigned>> fingerprints;
     for (const auto& name : StyleRegistry::names())
     {

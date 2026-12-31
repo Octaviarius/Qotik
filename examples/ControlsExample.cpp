@@ -118,8 +118,7 @@ public:
 private:
     void applyStyle()
     {
-        auto next  = StyleRegistry::create(styles.currentText());
-        next->font = Font("Segoe UI", 16);
+        auto next = StyleRegistry::create(styles.currentText());
         next.swap(theme);
         root().setStyle(theme.get());
         title.setPalette(&theme->defaultPalette());

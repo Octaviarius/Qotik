@@ -325,6 +325,7 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
             }
 
             SliderOption piece = *range;
+            piece.control      = control;
             if (control == Control::ScrollBar)
             {
                 const bool horizontal = range->orientation == Orientation::Horizontal;
@@ -410,6 +411,7 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
             {
                 drawPrimitive(p, Primitive::Text, label);
                 MarkOption arrow(o);
+                arrow.element   = Primitive::Field;
                 arrow.rect      = part(StylePart::Arrow);
                 arrow.direction = field->open ? Direction::Up : Direction::Down;
                 drawPrimitive(p, Primitive::Arrow, arrow);

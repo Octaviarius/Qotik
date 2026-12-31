@@ -148,7 +148,6 @@ private:
             throw std::logic_error("Cannot create style " + name);
         }
 
-        selected->font = Font("Segoe UI", 16);
         selected.swap(m_style);
         m_backdrop.setVisible(name == "Glassmorphism");
         applyPalette();

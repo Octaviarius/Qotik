@@ -217,6 +217,7 @@ struct SliderOption final : StyleOption
     {
     }
 
+    Control     control     = Control::Slider;         /**< Owning range control when drawing a primitive. */
     Orientation orientation = Orientation::Horizontal; /**< Increasing axis. */
     int         minimum     = 0;                       /**< Inclusive lower bound. */
     int         maximum     = 100;                     /**< Inclusive upper bound. */

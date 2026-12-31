@@ -10,15 +10,22 @@ namespace detail
         LunaStyle()
         {
             neutral               = true;
+            font                  = Font("Tahoma", 12);
+            progressThickness     = 17;
             metrics.radius        = 3;
             metrics.indicatorSize = 15;
-            palette.window = palette.panel = Color::fromRgb(0xece9d8);
+            metrics.minimumHeight = 23;
+            metrics.padding       = 4;
+            metrics.spacing       = 5;
+            palette.window        = Color::fromRgb(0xece9d8);
+            palette.panel         = Color::fromRgb(0xf7f6f1);
             palette.text = palette.caret = Color::Black;
+            palette.muted                = Color::fromRgb(0x808080);
             palette.border               = Color::fromRgb(0x7f9db9);
-            palette.track                = Color::fromRgb(0xc9c7ba);
-            accent(Color::fromRgb(0x208326));
-            palette.selection = Color::fromRgb(0x316ac5);
-            palette.focus     = Color::fromRgb(0xf6a12b);
+            palette.track                = Color::fromRgb(0xf4f3ee);
+            accent(Color::fromRgb(0x316ac5));
+            palette.focus         = Color::fromRgb(0x74adeb);
+            palette.textSelection = Color::fromRgb(0xb4cdf5);
         }
 
         Shape shape(Primitive key, Rect) const override
@@ -26,98 +33,247 @@ namespace detail
             return Shape::rectangle(key == Primitive::Button ? 3.f : key == Primitive::Handle ? 2.f : 0.f);
         }
 
+        float metric(Metric key) const override
+        {
+            return key == Metric::TrackWidth ? 4 : Style::metric(key);
+        }
+
         void drawControl(Painter& p, Control id, const StyleOption& o) const override
         {
+            if (o.rect.isEmpty())
+            {
+                return;
+            }
+
+            if (id == Control::ListView || id == Control::TreeView || id == Control::TableView)
+            {
+                drawPrimitive(p, Primitive::Field, o);
+                return;
+            }
+
             CommonStyle::drawControl(p, id, o);
-            if (id != Control::ProgressBar || o.rect.isEmpty())
-            {
-                return;
-            }
-
-            const auto* range = styleOptionCast<SliderOption>(o);
-            if (!range)
-            {
-                return;
-            }
-
-            const auto fill = partRect(id, StylePart::Contents, o);
-            const auto gap  = colors(o).track;
-            if (range->orientation == Orientation::Horizontal)
-            {
-                for (int x = fill.x() + 9; x < fill.right(); x += 10)
-                {
-                    p.fillRect(Rect(x, fill.y(), 1, fill.height()), gap);
-                }
-            }
-            else
-            {
-                for (int y = fill.y() + 9; y < fill.bottom(); y += 10)
-                {
-                    p.fillRect(Rect(fill.x(), y, fill.width(), 1), gap);
-                }
-            }
         }
 
         Color checkInk(const Palette& c, States st) const override
         {
-            return c.accent.color(st);
+            return st.testFlag(State::Enabled) ? Color::fromRgb(0x21a121) : c.muted;
+        }
+
+        void drawPrimitive(Painter& p, Primitive id, const StyleOption& o) const override
+        {
+            const auto r = o.rect;
+            if (r.isEmpty())
+            {
+                return;
+            }
+
+            const auto& c        = colors(o);
+            const auto* range    = styleOptionCast<SliderOption>(o);
+            const bool  vertical = range && range->orientation == Orientation::Vertical;
+            const auto* mark     = styleOptionCast<MarkOption>(o);
+            if (id == Primitive::Arrow && mark
+                && (mark->element == Primitive::Field || mark->element == Primitive::Button))
+            {
+                MarkOption arrow = *mark;
+                if (mark->element == Primitive::Field)
+                {
+                    const int width = (std::min)(17, r.width());
+                    arrow.rect      = Rect(r.right() - width, r.y(), width, r.height()).adjusted(2, 2, -2, -2);
+                    if (arrow.rect.isEmpty())
+                    {
+                        return;
+                    }
+
+                    scrollFace(p, arrow.rect, c, o.states, false);
+                }
+
+                Palette ink   = c;
+                ink.text      = mix(c.accent.normal, c.text, 48);
+                arrow.palette = &ink;
+                arrow.element = Primitive::Panel;
+                const int gap = (std::min)(arrow.rect.width(), arrow.rect.height()) / 7;
+                arrow.rect    = arrow.rect.adjusted(gap, gap, -gap, -gap);
+                CommonStyle::drawPrimitive(p, id, arrow);
+                return;
+            }
+
+            if ((id == Primitive::Button && mark && mark->element == Primitive::Button)
+                || (id == Primitive::Handle && rangeOf(o, Control::ScrollBar)))
+            {
+                scrollFace(p, r, c, o.states, vertical);
+                if (id == Primitive::Handle)
+                {
+                    grip(p, r, c, vertical);
+                }
+
+                return;
+            }
+
+            if (id == Primitive::Handle && rangeOf(o, Control::Slider))
+            {
+                const int    gap  = (vertical ? r.height() : r.width()) / 6;
+                SliderOption knob = *range;
+                knob.rect         = vertical ? r.adjusted(0, gap, 0, -gap) : r.adjusted(gap, 0, -gap, 0);
+                ThemedStyle::drawPrimitive(p, id, knob);
+                const auto accent = o.states.testFlag(State::Hovered) ? Color::fromRgb(0xffbf55) :
+                                                                        Color::fromRgb(0x71c750);
+                const auto inside = knob.rect.adjusted(1, 1, -1, -1);
+                if (inside.width() > 3 && inside.height() > 3)
+                {
+                    for (int i : {0, 1})
+                    {
+                        const int x = inside.left() + i * (inside.width() - 2);
+                        const int y = inside.top() + i * (inside.height() - 2);
+                        p.fillRect(vertical ? Rect(x, inside.y(), 2, inside.height()) :
+                                              Rect(inside.x(), y, inside.width(), 2),
+                                   accent);
+                    }
+                }
+
+                return;
+            }
+
+            if (id == Primitive::Progress && rangeOf(o, Control::Slider))
+            {
+                return;
+            }
+
+            if (id == Primitive::Progress && rangeOf(o, Control::ProgressBar))
+            {
+                const int  inset = (std::min)(2, (vertical ? r.width() : r.height()) / 4);
+                const auto fill  = r.adjusted(inset, inset, -inset, -inset);
+                if (fill.isEmpty())
+                {
+                    return;
+                }
+
+                const Color green = o.states.testFlag(State::Enabled) ? Color::fromRgb(0x2ccc37) : c.muted;
+                Decoration  blocks(Shape::rectangle());
+                blocks.shade(fill,
+                             {
+                                 {0, mix(green, c.field, 50)},
+                                 {.46f, green},
+                                 {.8f, green},
+                                 {1, mix(green, c.text, 14)}
+                },
+                             vertical);
+                p.drawBox(fill, blocks.box);
+                const int length = vertical ? fill.height() : fill.width();
+                const int step   = (std::max)(5, (vertical ? fill.width() : fill.height()) * 2 / 3);
+                for (int pos = step - 1; pos < length; pos += step)
+                {
+                    p.fillRect(vertical ? Rect(fill.x(), fill.y() + pos, fill.width(), 1) :
+                                          Rect(fill.x() + pos, fill.y(), 1, fill.height()),
+                               c.field);
+                }
+
+                return;
+            }
+
+            ThemedStyle::drawPrimitive(p, id, o);
         }
 
         bool decorate(Primitive id, const StyleOption& o, Decoration& surface) const override
         {
-            const auto& c     = colors(o);
-            const auto  st    = o.states;
-            auto&       b     = surface.box;
-            const auto  light = mix(c.window, c.field, 92);
-            const auto  base  = mix(c.window, c.text, 15);
+            const auto& c       = colors(o);
+            const auto  st      = o.states;
+            const bool  enabled = st.testFlag(State::Enabled);
+            auto&       box     = surface.box;
             switch (id)
             {
                 case Primitive::Button:
                 case Primitive::Handle:
                 {
-                    const bool down = pressed(st);
+                    const bool down   = pressed(st);
+                    const auto face   = mix(c.window, c.field, 61);
+                    const auto bottom = mix(c.window, c.text, 15);
                     surface.shade(o.rect,
                                   {
-                                      {0, down ? base : light},
-                                      {0.7f, down ? light : mix(c.window, light, 52)},
-                                      {1, down ? c.window : base}
+                                      {   0, down ? bottom : c.field},
+                                      {.16f,  down ? c.window : face},
+                                      { .8f,                    face},
+                                      {   1,    down ? face : bottom}
                     });
 
-                    b.border = Pen(st.testFlag(State::Enabled) ? mix(c.selection, c.text, 45) : c.border, 1);
-                    if (id == Primitive::Handle || (st.testFlag(State::Enabled) && st.testFlag(State::Hovered)))
+                    box.border = Pen(enabled ? Color::fromRgb(0x003c74) : c.border, 1);
+                    if (enabled && id == Primitive::Button
+                        && (st.testFlag(State::Hovered) || st.testFlag(State::Focused)))
                     {
-                        surface.fx.outline.pen    = Pen(id == Primitive::Handle ? c.accent.color(st) : c.focus, 2);
+                        const auto rim            = st.testFlag(State::Hovered) ? Color::fromRgb(0xffbf55) : c.focus;
+                        surface.fx.outline.pen    = Pen(rim, 2);
                         surface.fx.outline.offset = -3;
                     }
 
                     return true;
                 }
 
-                case Primitive::Indicator:
-                case Primitive::Field:
-                    b.background = c.field;
-                    b.border     = Pen(c.border, 1);
-                    surface.shadow(alpha(c.text, 55), {1, 1}, 3, true);
-                    return true;
-                case Primitive::Track:
-                    b.background = c.track;
-                    b.border     = Pen(base, 1);
-                    return true;
-                case Primitive::Progress:
+                case Primitive::Focus:
                 {
-                    auto green = c.accent.color(st);
-                    surface.shade(o.rect,
-                                  {
-                                      {0, green},
-                                      {0.32f, mix(green, c.field, 46)},
-                                      {1, green}
-                    });
-
-                    return true;
+                    const auto* mark = styleOptionCast<MarkOption>(o);
+                    return mark && mark->element == Primitive::Button;
                 }
 
+                case Primitive::Indicator:
+                case Primitive::Field:
+                    box.background = enabled ? c.field : c.window;
+                    box.border     = Pen(id == Primitive::Indicator ? mix(c.border, c.text, 24) : c.border, 1);
+                    if (id == Primitive::Indicator)
+                    {
+                        surface.shadow(alpha(c.text, 62), {1, 1}, 3, true);
+                    }
+
+                    return true;
+                case Primitive::Track:
+                    box.background = c.track;
+                    if (!rangeOf(o, Control::ScrollBar))
+                    {
+                        box.shape  = Shape::rectangle(2);
+                        box.border = Pen(mix(c.window, c.text, 30), 1);
+                        surface.shadow(alpha(c.text, 55), {1, 1}, 3, true);
+                    }
+
+                    return true;
                 default:
                     return false;
+            }
+        }
+
+    private:
+        static void scrollFace(Painter& p, Rect r, const Palette& c, States states, bool vertical)
+        {
+            const Color    tint  = states.testFlag(State::Enabled) ? c.accent.normal : c.muted;
+            const unsigned depth = pressed(states) ? 55 : states.testFlag(State::Hovered) ? 22 : 34;
+            Decoration     face(Shape::rectangle(3));
+            face.shade(r,
+                       {
+                           {   0, mix(c.field, tint, depth / 3)},
+                           {.48f, mix(c.field, tint,     depth)},
+                           {   1, mix(c.field, tint, depth + 6)}
+            },
+                       vertical);
+            face.box.border        = Pen(mix(c.field, tint, 56), 1);
+            face.fx.outline.pen    = Pen(alpha(c.field, 178), 1);
+            face.fx.outline.offset = -2;
+            p.drawBox(r, face.box);
+        }
+
+        static void grip(Painter& p, Rect r, const Palette& c, bool vertical)
+        {
+            const int size = (std::min)(r.width(), r.height());
+            if (size < 9 || (vertical ? r.height() : r.width()) < 14)
+            {
+                return;
+            }
+
+            const auto center = r.center();
+            const auto tint   = mix(c.accent.normal, c.field, 40);
+            for (int i = -3; i <= 3; i += 2)
+            {
+                const int x = center.x() + (vertical ? -size / 4 : i);
+                const int y = center.y() + (vertical ? i : -size / 4);
+                const int w = vertical ? size / 2 : 1, h = vertical ? 1 : size / 2;
+                p.fillRect(Rect(x, y, w, h), tint);
+                p.fillRect(Rect(x + !vertical, y + vertical, w, h), c.field);
             }
         }
     };

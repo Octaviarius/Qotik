@@ -32,6 +32,12 @@ namespace detail
         return {c.red(), c.green(), c.blue(), a};
     }
 
+    inline bool rangeOf(const StyleOption& option, Control control)
+    {
+        const auto* range = styleOptionCast<SliderOption>(option);
+        return range && range->control == control;
+    }
+
     // Scoped storage for paint parameters. Pointers stay local to the style call.
     struct Decoration
     {
@@ -50,7 +56,7 @@ namespace detail
         Decoration(const Decoration&)            = delete;
         Decoration& operator=(const Decoration&) = delete;
 
-        void shade(Rect r, std::initializer_list<GradientStop> stops)
+        void shade(Rect r, std::initializer_list<GradientStop> stops, bool across = false)
         {
             if (measuring)
             {
@@ -58,7 +64,7 @@ namespace detail
             }
 
             gradient.start = PointF(r.topLeft());
-            gradient.end   = gradient.start + PointF(0, float(r.height()));
+            gradient.end   = gradient.start + (across ? PointF(float(r.width()), 0) : PointF(0, float(r.height())));
             gradient.stops = stops;
             fx.backgrounds.emplace_back(gradient);
         }
@@ -83,6 +89,37 @@ namespace detail
     class ThemedStyle : public CommonStyle
     {
     public:
+        Size sizeFromContents(Control id, Size size, const StyleOption& option) const override
+        {
+            if (id == Control::ProgressBar && progressThickness > 0)
+            {
+                return {size.width(), progressThickness};
+            }
+
+            return Style::sizeFromContents(id, size, option);
+        }
+
+        Rect partRect(Control id, PartId part, const StyleOption& o) const override
+        {
+            auto r = Style::partRect(id, part, o);
+            if (id == Control::ProgressBar && progressThickness > 0
+                && (part == StylePart::Track || part == StylePart::Contents))
+            {
+                const auto* range = styleOptionCast<SliderOption>(o);
+                if (range && range->orientation == Orientation::Vertical && r.width() > progressThickness)
+                {
+                    return {r.x() + (r.width() - progressThickness) / 2, r.y(), progressThickness, r.height()};
+                }
+
+                if (range && range->orientation == Orientation::Horizontal && r.height() > progressThickness)
+                {
+                    return {r.x(), r.y() + (r.height() - progressThickness) / 2, r.width(), progressThickness};
+                }
+            }
+
+            return r;
+        }
+
         Rect visualBounds(Control id, const StyleOption& option) const override
         {
             if (id != Control::Button || option.rect.isEmpty())
@@ -144,6 +181,7 @@ namespace detail
         }
 
     protected:
+        int          progressThickness                                                            = 0;
         bool         neutral                                                                      = false;
         virtual bool decorate(Primitive id, const StyleOption& option, Decoration& surface) const = 0;
         Color        buttonInk(const Palette& c, States states) const override
