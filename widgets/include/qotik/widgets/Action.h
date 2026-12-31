@@ -142,7 +142,7 @@ public:
     {
         if (m_enabled)
         {
-            if (m_checkable)
+            if (m_checkable && !(m_grouped && m_checked))
             {
                 setChecked(!m_checked);
             }
@@ -155,6 +155,9 @@ public:
     Signal<> changed;   /**< Notifies attached presentations. */
 
 private:
+    friend class ActionGroup;
+    bool m_grouped = false;
+
     QOTIK_DISABLE_COPY_MOVE(Action)
     std::string               m_text;
     const Icon*               m_icon    = nullptr;
