@@ -1,4 +1,5 @@
 #include <qotik/core/Application.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/StyleRegistry.h>
 #include <qotik/widgets/Widget.h>
 
@@ -6,7 +7,7 @@ using namespace qotik;
 
 namespace
 {
-struct HalfStyle : Style
+struct HalfStyle : CommonStyle
 {
     PainterPath outline(Primitive element, Rect bounds) const override
     {
@@ -22,15 +23,16 @@ int main()
         keys = {"flat", "fusion", "gtk", "rounded", "slanted", "square", "windows-classic", "windows-modern"};
     for (int i = 0; i < 2; ++i)
     {
-        if (!StyleRegistry::names().empty() || StyleRegistry::create("flat") || StyleRegistry::add<Style>("custom"))
+        if (!StyleRegistry::names().empty() || StyleRegistry::create("flat")
+            || StyleRegistry::add<CommonStyle>("custom"))
         {
             return 1;
         }
 
         Application app;
-        if (StyleRegistry::names() != keys || StyleRegistry::create("unknown") || StyleRegistry::add<Style>("")
-            || StyleRegistry::add("empty", nullptr) || StyleRegistry::add<Style>("fusion")
-            || !StyleRegistry::add<HalfStyle>("custom") || StyleRegistry::add<Style>("custom"))
+        if (StyleRegistry::names() != keys || StyleRegistry::create("unknown") || StyleRegistry::add<CommonStyle>("")
+            || StyleRegistry::add("empty", nullptr) || StyleRegistry::add<CommonStyle>("fusion")
+            || !StyleRegistry::add<HalfStyle>("custom") || StyleRegistry::add<CommonStyle>("custom"))
         {
             return 2;
         }

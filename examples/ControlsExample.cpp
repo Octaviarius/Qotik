@@ -2,6 +2,7 @@
 #include <qotik/widgets/BoxLayout.h>
 #include <qotik/widgets/Button.h>
 #include <qotik/widgets/ComboBox.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/Frame.h>
 #include <qotik/widgets/GridLayout.h>
 #include <qotik/widgets/Label.h>
@@ -138,7 +139,7 @@ private:
     }
 
     RadioGroup                   status;
-    Style                        heading;
+    CommonStyle                  heading;
     std::unique_ptr<Style>       theme;
     std::shared_ptr<StringModel> model;
     Widget                       header {&root()};

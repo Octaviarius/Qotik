@@ -202,7 +202,7 @@ hit geometry, allocations on simple paths and library sizes as the API evolves.
 
 | Feature | Deliverable |
 |---|---|
-| STYLEAPI-080 | Introduce primitive and control dispatch with custom IDs, states, typed options, checked casts without RTTI, metrics, part geometry, hit tests, content sizing and CommonStyle. Use the same control API for sliders and buttons. |
+| STYLEAPI-080 ✓ | Introduce primitive and control dispatch with custom IDs, states, typed options, checked casts without RTTI, metrics, part geometry, hit tests, content sizing and CommonStyle. Use the same control API for sliders and buttons. |
 
 ### 3. Inherited appearance (P0)
 

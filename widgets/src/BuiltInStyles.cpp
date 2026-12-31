@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <qotik/gui/Painter.h>
+#include <qotik/widgets/CommonStyle.h>
 
 namespace qotik
 {
@@ -25,7 +26,7 @@ namespace
         return states.testFlag(State::Enabled) && states.testFlag(State::Pressed);
     }
 
-    class SquareStyle : public Style
+    class SquareStyle : public CommonStyle
     {
     public:
         SquareStyle()
@@ -34,7 +35,7 @@ namespace
         }
     };
 
-    class RoundedStyle : public Style
+    class RoundedStyle : public CommonStyle
     {
     public:
         PainterPath outline(Primitive element, Rect bounds) const override
@@ -48,7 +49,7 @@ namespace
         }
     };
 
-    class SlantedStyle : public Style
+    class SlantedStyle : public CommonStyle
     {
     public:
         PainterPath outline(Primitive element, Rect bounds) const override
@@ -71,7 +72,7 @@ namespace
     };
 
     // Classic and Fusion use neutral button faces and unfilled check boxes.
-    class BeveledStyle : public Style
+    class BeveledStyle : public CommonStyle
     {
     public:
         Color face(States states) const
@@ -241,7 +242,7 @@ namespace
         }
     };
 
-    class ModernStyle : public Style
+    class ModernStyle : public CommonStyle
     {
     public:
         ModernStyle()
@@ -285,7 +286,7 @@ namespace
         }
     };
 
-    class GtkStyle : public Style
+    class GtkStyle : public CommonStyle
     {
     public:
         GtkStyle()
@@ -344,7 +345,7 @@ namespace
 detail::StyleFactories detail::builtInStyles()
 {
     return {
-        {           "flat",        makeStyle<Style>},
+        {           "flat",  makeStyle<CommonStyle>},
         {         "fusion",  makeStyle<FusionStyle>},
         {            "gtk",     makeStyle<GtkStyle>},
         {        "rounded", makeStyle<RoundedStyle>},

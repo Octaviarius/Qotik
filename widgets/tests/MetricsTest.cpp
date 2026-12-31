@@ -1,4 +1,5 @@
 #include <qotik/core/Application.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/WidgetWindow.h>
 
 using namespace qotik;
@@ -24,7 +25,7 @@ struct Host : WidgetWindow
 int main()
 {
     Application app;
-    Style       large;
+    CommonStyle large;
     large.metrics.minimumHeight = 72;
     Host  w;
     Probe child(&w.root());

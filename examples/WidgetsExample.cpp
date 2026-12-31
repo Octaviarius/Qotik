@@ -4,6 +4,7 @@
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/Button.h>
 #include <qotik/widgets/CheckBox.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/Label.h>
 #include <qotik/widgets/StyleRegistry.h>
 #include <qotik/widgets/WidgetWindow.h>
@@ -166,7 +167,7 @@ private:
 
     const std::vector<std::string> m_names = StyleRegistry::names();
     std::unique_ptr<Style>         m_style;
-    Style                          m_heading, m_caption;
+    CommonStyle                    m_heading, m_caption;
     Label                          m_title {&root()};
     Button                         m_next {&root()};
     Options                        m_options {&root()};

@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <qotik/gui/Painter.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/WidgetWindow.h>
 #include <stdexcept>
@@ -371,7 +372,7 @@ const Style& Widget::style() const
         return *applicationStyle;
     }
 
-    static thread_local const Style fallback;
+    static thread_local const CommonStyle fallback;
     return fallback;
 }
 

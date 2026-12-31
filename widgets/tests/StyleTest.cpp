@@ -1,4 +1,5 @@
 #include <qotik/core/Application.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/WidgetWindow.h>
 
 using namespace qotik;
@@ -6,8 +7,8 @@ using namespace qotik;
 int main()
 {
     Application app;
-    Style       global;
-    Style       local(global);
+    CommonStyle global;
+    CommonStyle local(global);
     local = global;
     WidgetWindow w;
     Widget       group(&w.root());

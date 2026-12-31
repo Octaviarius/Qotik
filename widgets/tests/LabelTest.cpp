@@ -1,10 +1,11 @@
 #include <qotik/core/Application.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/Label.h>
 #include <qotik/widgets/WidgetWindow.h>
 
 using namespace qotik;
 
-struct Probe : Style
+struct Probe : CommonStyle
 {
     mutable std::string last;
     mutable bool        center = false;

@@ -1,9 +1,10 @@
 #include <qotik/core/Application.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/Style.h>
 
 using namespace qotik;
 
-struct Half : Style
+struct Half : CommonStyle
 {
     PainterPath outline(Primitive element, Rect bounds) const override
     {
@@ -15,7 +16,7 @@ struct Half : Style
 int main()
 {
     Application app;
-    Style       style;
+    CommonStyle style;
     Rect        r(10, 20, 80, 40);
     const auto  button = Primitive::Button;
     if (style.contains(button, r, {10, 20}) || !style.contains(button, r, r.center()))

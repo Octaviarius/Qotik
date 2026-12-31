@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/CommonStyle.cpp
     src/TreeView.cpp
     src/TableView.cpp
     src/ListView.cpp
@@ -55,6 +56,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            StyleOption
             TreeView
             TableView
             ListView

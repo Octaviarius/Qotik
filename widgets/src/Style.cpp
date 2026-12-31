@@ -4,6 +4,7 @@
 #include <cmath>
 #include <qotik/gui/FontMetrics.h>
 #include <qotik/gui/Painter.h>
+#include <qotik/gui/Shape.h>
 #include <qotik/widgets/Style.h>
 
 namespace qotik
@@ -16,38 +17,13 @@ Style::~Style()                       = default;
 PainterPath Style::outline(Primitive element, Rect bounds) const
 {
     const bool round = element == Primitive::Handle || element == Primitive::Track || element == Primitive::Progress;
-    return detail::roundedOutline(bounds, round ? (std::min)(bounds.width(), bounds.height()) * 0.5f : metrics.radius);
+    return detail::roundedOutline(bounds,
+                                  round ? (std::min)(bounds.width(), bounds.height()) * 0.5f : metric(Metric::Radius));
 }
 
 PainterPath detail::roundedOutline(Rect bounds, float radius)
 {
-    PainterPath path;
-    if (bounds.isEmpty())
-    {
-        return path;
-    }
-
-    const RectF r(bounds);
-    radius = (std::min)(radius, (std::min)(r.width(), r.height()) * 0.5f);
-    if (radius <= 0)
-    {
-        path.moveTo(r.topLeft());
-        path.lineTo(r.right(), r.top());
-        path.lineTo(r.right(), r.bottom());
-        path.lineTo(r.left(), r.bottom());
-    }
-    else
-    {
-        const float d = 2 * radius;
-        path.moveTo(r.left() + radius, r.top());
-        path.arcTo({r.right() - d, r.top(), d, d}, 90, -90);
-        path.arcTo({r.right() - d, r.bottom() - d, d, d}, 0, -90);
-        path.arcTo({r.left(), r.bottom() - d, d, d}, -90, -90);
-        path.arcTo({r.left(), r.top(), d, d}, 180, -90);
-    }
-
-    path.closeSubpath();
-    return path;
+    return Shape::rectangle(radius).outline(RectF(bounds));
 }
 
 bool Style::contains(Primitive element, Rect bounds, Point point) const
@@ -258,5 +234,220 @@ Size Style::textSize(const std::string& text) const
 {
     const FontMetrics fm(font);
     return {static_cast<int>(std::ceil(fm.horizontalAdvance(text))), static_cast<int>(std::ceil(fm.height()))};
+}
+
+float Style::metric(Metric id) const
+{
+    switch (id)
+    {
+        case Metric::Padding:
+            return float(metrics.padding);
+        case Metric::Spacing:
+            return float(metrics.spacing);
+        case Metric::MinimumHeight:
+            return float(metrics.minimumHeight);
+        case Metric::IndicatorSize:
+            return float(metrics.indicatorSize);
+        case Metric::Radius:
+            return metrics.radius;
+        case Metric::BorderWidth:
+            return metrics.borderWidth;
+        case Metric::FocusWidth:
+            return metrics.focusWidth;
+        case Metric::TrackWidth:
+            return 6;
+        default:
+            return 0;
+    }
+}
+
+Rect Style::partRect(Control control, PartId part, const StyleOption& option) const
+{
+    const auto r = option.rect;
+    if (r.isEmpty())
+    {
+        return {};
+    }
+
+    if (part == StylePart::Body)
+    {
+        return r;
+    }
+
+    const int side      = (std::min)(r.width(), r.height());
+    const int pad       = int(metric(Metric::Padding));
+    const int indicator = (std::min)(side, int(metric(Metric::IndicatorSize)));
+
+    switch (control)
+    {
+        case Control::CheckBox:
+        case Control::RadioButton:
+            if (part == StylePart::Indicator)
+            {
+                return {r.x(), r.y() + (r.height() - indicator) / 2, indicator, indicator};
+            }
+
+            if (part == StylePart::Contents)
+            {
+                return r.adjusted(indicator + int(metric(Metric::Spacing)), 0, 0, 0);
+            }
+
+            break;
+        case Control::Button:
+        case Control::Item:
+            if (part == StylePart::Contents)
+            {
+                return r.adjusted(pad, 0, -pad, 0);
+            }
+
+            break;
+        case Control::LineEdit:
+            if (part == StylePart::Contents)
+            {
+                return r.adjusted(pad, 1, -pad, -1);
+            }
+
+            break;
+        case Control::ComboBox:
+            if (part == StylePart::Contents)
+            {
+                return r.adjusted(pad, 0, -side, 0);
+            }
+
+            if (part == StylePart::Arrow)
+            {
+                return {r.right() - side, r.y(), side, r.height()};
+            }
+
+            break;
+        case Control::Slider:
+        case Control::ScrollBar:
+        case Control::ProgressBar:
+        {
+            const auto* range = styleOptionCast<SliderOption>(option);
+            if (!range)
+            {
+                return {};
+            }
+
+            const bool   horizontal = range->orientation == Orientation::Horizontal;
+            const int    length     = horizontal ? r.width() : r.height();
+            const double span       = double(range->maximum) - range->minimum;
+            const double fraction = span <= 0 ?
+                                        0 :
+                                        (std::max)(0., (std::min)(1., (range->value - double(range->minimum)) / span));
+            if (control == Control::ProgressBar)
+            {
+                if (part == StylePart::Track)
+                {
+                    return r;
+                }
+
+                if (part != StylePart::Contents)
+                {
+                    return {};
+                }
+
+                const int filled = int(std::round(length * fraction));
+                return horizontal ? Rect(r.x(), r.y(), filled, r.height()) : Rect(r.x(), r.y(), r.width(), filled);
+            }
+
+            int thickness = (std::min)(side, int(metric(Metric::TrackWidth)));
+            int extent    = length;
+            int offset    = 0;
+            if (part == StylePart::Handle)
+            {
+                extent = indicator;
+                if (control == Control::ScrollBar)
+                {
+                    const int page = (std::max)(range->page, 0);
+                    extent = span <= 0 ? length :
+                                         (std::max)(indicator, int(std::round(length * double(page) / (span + page))));
+                }
+
+                thickness = (std::min)(side, extent);
+                offset    = int(std::round((length - extent) * fraction));
+            }
+            else if (part != StylePart::Track)
+            {
+                return {};
+            }
+
+            return horizontal ? Rect(r.x() + offset, r.y() + (r.height() - thickness) / 2, extent, thickness) :
+                                Rect(r.x() + (r.width() - thickness) / 2, r.y() + offset, thickness, extent);
+        }
+
+        default:
+            break;
+    }
+
+    return {};
+}
+
+PartId Style::hitTest(Control control, Point point, const StyleOption& option) const
+{
+    if (!option.rect.contains(point))
+    {
+        return StylePart::None;
+    }
+
+    if (control == Control::Button && !contains(Primitive::Button, option.rect, point))
+    {
+        return StylePart::None;
+    }
+
+    if (control == Control::Slider || control == Control::ScrollBar)
+    {
+        if (contains(Primitive::Handle, partRect(control, StylePart::Handle, option), point))
+        {
+            return StylePart::Handle;
+        }
+
+        return contains(Primitive::Track, partRect(control, StylePart::Track, option), point) ? StylePart::Track :
+                                                                                                StylePart::None;
+    }
+
+    if (control == Control::ComboBox && partRect(control, StylePart::Arrow, option).contains(point))
+    {
+        return StylePart::Arrow;
+    }
+
+    if ((control == Control::CheckBox || control == Control::RadioButton)
+        && partRect(control, StylePart::Indicator, option).contains(point))
+    {
+        return StylePart::Indicator;
+    }
+
+    return StylePart::Body;
+}
+
+Size Style::sizeFromContents(Control control, Size size, const StyleOption& option) const
+{
+    const int pad = int(metric(Metric::Padding)), side = int(metric(Metric::IndicatorSize));
+    switch (control)
+    {
+        case Control::Button:
+            return {size.width() + 4 * pad, (std::max)(int(metric(Metric::MinimumHeight)), size.height() + 2 * pad)};
+        case Control::CheckBox:
+        case Control::RadioButton:
+            return {side + (size.width() ? int(metric(Metric::Spacing)) : 0) + size.width(),
+                    (std::max)(side, size.height())};
+        case Control::Slider:
+        case Control::ScrollBar:
+        {
+            const auto* slider = styleOptionCast<SliderOption>(option);
+            return slider && slider->orientation == Orientation::Vertical ? Size(side, 120) : Size(120, side);
+        }
+
+        case Control::ComboBox:
+        case Control::LineEdit:
+        {
+            const int h = (std::max)(int(metric(Metric::MinimumHeight)), size.height() + 2 * pad);
+            return {size.width() + 2 * pad + (control == Control::ComboBox ? h : 0), h};
+        }
+
+        default:
+            return size;
+    }
 }
 } // namespace qotik

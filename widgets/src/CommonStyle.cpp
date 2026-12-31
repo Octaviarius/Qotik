@@ -1,0 +1,355 @@
+#include "StyleDrawing.h"
+
+#include <algorithm>
+#include <cmath>
+#include <qotik/gui/Painter.h>
+#include <qotik/widgets/CommonStyle.h>
+namespace qotik
+{
+CommonStyle::CommonStyle()  = default;
+CommonStyle::~CommonStyle() = default;
+
+void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption& option) const
+{
+    const Rect r = option.rect;
+    if (r.isEmpty())
+    {
+        return;
+    }
+
+    const auto& palette = colors(option);
+    const auto  states  = option.states;
+    const auto* mark    = styleOptionCast<MarkOption>(option);
+    switch (element)
+    {
+        case Primitive::Panel:
+        case Primitive::Button:
+        case Primitive::Track:
+        case Primitive::Handle:
+        case Primitive::Progress:
+        case Primitive::Field:
+        case Primitive::Frame:
+        case Primitive::Focus:
+        {
+            if (element == Primitive::Focus && !states.testFlag(State::Focused))
+            {
+                return;
+            }
+
+            const auto target = element == Primitive::Frame ? Primitive::Panel :
+                                element == Primitive::Focus ? (mark ? mark->element : Primitive::Panel) :
+                                                              element;
+            const auto path   = outline(target, r);
+            if (element == Primitive::Focus || element == Primitive::Frame)
+            {
+                const bool focus = element == Primitive::Focus;
+                p.strokePathInside(path,
+                                   Pen(focus ? palette.focus : palette.border,
+                                       metric(focus ? Metric::FocusWidth : Metric::BorderWidth)));
+                return;
+            }
+
+            const auto color = element == Primitive::Panel ? palette.panel :
+                               element == Primitive::Field ? palette.field :
+                               element == Primitive::Track ? palette.track :
+                                                             palette.accent.color(states);
+            p.fillPath(path, color);
+            if (element == Primitive::Field)
+            {
+                p.strokePathInside(path,
+                                   Pen(states.testFlag(State::Focused) ? palette.focus : palette.border,
+                                       metric(Metric::BorderWidth)));
+            }
+
+            return;
+        }
+
+        case Primitive::Popup:
+            p.fillRect(r, palette.field);
+            return;
+        case Primitive::Selection:
+            p.fillRect(r, palette.accent.normal);
+            return;
+        case Primitive::Text:
+        {
+            const auto* label = styleOptionCast<TextOption>(option);
+            if (!label || !label->text)
+            {
+                return;
+            }
+
+            const auto  role      = label->role;
+            const auto  alignment = label->alignment;
+            const auto& text      = *label->text;
+            const Color fg        = role == TextRole::OnAccent      ? palette.onAccent :
+                                    states.testFlag(State::Enabled) ? palette.text :
+                                                                      palette.muted;
+            p.save();
+            p.setFont(font);
+            p.setPen(fg);
+            p.drawText(r, alignment, text);
+            p.restore();
+            return;
+        }
+
+        case Primitive::Indicator:
+        {
+            const auto  type    = mark ? mark->indicator : IndicatorType::Check;
+            const bool  checked = states.testFlag(State::Checked);
+            const Color accent  = palette.accent.color(states);
+            const Color edge    = states.testFlag(State::Hovered) || checked ? accent : palette.border;
+            const auto  path    = outline(type == IndicatorType::Radio ? Primitive::Handle : Primitive::Indicator, r);
+            p.fillPath(path, checked ? accent : palette.field);
+            p.strokePathInside(path, Pen(edge, metric(Metric::BorderWidth)));
+            if (!checked)
+            {
+                return;
+            }
+
+            if (type == IndicatorType::Radio)
+            {
+                const RectF area(r);
+                const auto  center = area.center();
+                const float u      = (std::min)(area.width(), area.height()) / 4;
+                p.save();
+                p.setBrush(palette.onAccent);
+                p.setPen(Color::Transparent);
+                p.drawEllipse({center.x() - u, center.y() - u, 2 * u, 2 * u});
+                p.restore();
+            }
+            else
+            {
+                detail::drawCheck(p, r, palette.onAccent);
+            }
+
+            return;
+        }
+
+        case Primitive::Separator:
+        {
+            p.save();
+            p.setPen(Pen(palette.border, metric(Metric::BorderWidth)));
+            const RectF bounds(r);
+            const auto  center = bounds.center();
+            if (r.width() >= r.height())
+            {
+                p.drawLine({bounds.left(), center.y()}, {bounds.right(), center.y()});
+            }
+            else
+            {
+                p.drawLine({center.x(), bounds.top()}, {center.x(), bounds.bottom()});
+            }
+
+            p.restore();
+            return;
+        }
+
+        case Primitive::Arrow:
+        {
+            const auto direction = mark ? mark->direction : Direction::Down;
+            PointF     axis;
+            switch (direction)
+            {
+                case Direction::Left:
+                    axis = {-1, 0};
+                    break;
+                case Direction::Right:
+                    axis = {1, 0};
+                    break;
+                case Direction::Up:
+                    axis = {0, -1};
+                    break;
+                case Direction::Down:
+                    axis = {0, 1};
+                    break;
+            }
+
+            const float  u      = (std::min)(r.width(), r.height()) * 0.25f;
+            const auto   center = RectF(r).center();
+            const auto   tail   = center - axis * (u * 0.5f);
+            const PointF side(-axis.y() * u, axis.x() * u);
+            PainterPath  path;
+            path.moveTo(tail + side);
+            path.lineTo(center + axis * (u * 0.5f));
+            path.lineTo(tail - side);
+            p.strokePath(path, Pen(states.testFlag(State::Enabled) ? palette.text : palette.muted, 2));
+            return;
+        }
+
+        default:
+            return;
+    }
+}
+
+void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o) const
+{
+    if (o.rect.isEmpty())
+    {
+        return;
+    }
+
+    const auto part  = [&](PartId id) { return partRect(control, id, o); };
+    const auto focus = [&](Primitive element, Rect r) {
+        if (o.states.testFlag(State::Focused))
+        {
+            MarkOption mark(o);
+            mark.element = element;
+            mark.rect    = r;
+            drawPrimitive(p, Primitive::Focus, mark);
+        }
+    };
+
+    const auto* text = styleOptionCast<TextOption>(o);
+    switch (control)
+    {
+        case Control::Frame:
+        case Control::ScrollArea:
+        case Control::TableView:
+        case Control::TreeView:
+        case Control::ListView:
+            drawPrimitive(p, Primitive::Panel, o);
+            if (o.states.testFlag(State::Bordered))
+            {
+                drawPrimitive(p, Primitive::Frame, o);
+            }
+
+            return;
+        case Control::Label:
+            drawPrimitive(p, Primitive::Text, o);
+            return;
+        case Control::Button:
+        case Control::Item:
+        case Control::CheckBox:
+        case Control::RadioButton:
+        {
+            if (!text)
+            {
+                return;
+            }
+
+            TextOption label = *text;
+            label.rect       = part(StylePart::Contents);
+            if (control == Control::Button)
+            {
+                drawPrimitive(p, Primitive::Button, o);
+                label.alignment = Alignment::Center;
+                label.role      = TextRole::OnAccent;
+                drawPrimitive(p, Primitive::Text, label);
+                focus(Primitive::Button, o.rect);
+            }
+            else if (control == Control::Item)
+            {
+                const bool selected = o.states.testFlag(State::Selected);
+                if (selected)
+                {
+                    drawPrimitive(p, Primitive::Selection, o);
+                }
+
+                label.role = selected ? TextRole::OnAccent : TextRole::Normal;
+                drawPrimitive(p, Primitive::Text, label);
+                if (selected)
+                {
+                    focus(Primitive::Panel, o.rect);
+                }
+            }
+            else
+            {
+                MarkOption mark(o);
+                mark.rect      = part(StylePart::Indicator);
+                mark.indicator = control == Control::RadioButton ? IndicatorType::Radio : IndicatorType::Check;
+                drawPrimitive(p, Primitive::Indicator, mark);
+                drawPrimitive(p, Primitive::Text, label);
+                focus(control == Control::RadioButton ? Primitive::Handle : Primitive::Indicator, mark.rect);
+            }
+
+            return;
+        }
+
+        case Control::ProgressBar:
+        case Control::Slider:
+        case Control::ScrollBar:
+        {
+            const auto* range = styleOptionCast<SliderOption>(o);
+            if (!range)
+            {
+                return;
+            }
+
+            SliderOption piece = *range;
+            piece.rect         = part(StylePart::Track);
+            drawPrimitive(p, Primitive::Track, piece);
+            if (control == Control::ProgressBar)
+            {
+                piece.rect = part(StylePart::Contents);
+                drawPrimitive(p, Primitive::Progress, piece);
+            }
+            else
+            {
+                piece.rect = part(StylePart::Handle);
+                piece.states.setFlag(State::Hovered, o.hoveredPart == StylePart::Handle);
+                drawPrimitive(p, Primitive::Handle, piece);
+                focus(Primitive::Handle, piece.rect);
+            }
+
+            return;
+        }
+
+        case Control::ComboBox:
+        case Control::LineEdit:
+        {
+            const auto* field = styleOptionCast<FieldOption>(o);
+            if (!field)
+            {
+                return;
+            }
+
+            drawPrimitive(p, Primitive::Field, o);
+            TextOption label(o);
+            label.text = field->text;
+            label.rect = part(StylePart::Contents);
+            if (control == Control::ComboBox)
+            {
+                drawPrimitive(p, Primitive::Text, label);
+                MarkOption arrow(o);
+                arrow.rect      = part(StylePart::Arrow);
+                arrow.direction = field->open ? Direction::Up : Direction::Down;
+                drawPrimitive(p, Primitive::Arrow, arrow);
+                return;
+            }
+
+            const Rect area = label.rect;
+            if (area.isEmpty() || !field->text)
+            {
+                return;
+            }
+
+            const int  x       = area.x() - field->scroll;
+            const bool focused = o.states.testFlag(State::Focused);
+            p.save();
+            p.intersectClipRect(area);
+            if (focused && field->cursor != field->anchor)
+            {
+                p.fillRect(Rect(x + (std::min)(field->anchor, field->cursor),
+                                area.y(),
+                                std::abs(field->cursor - field->anchor),
+                                area.height()),
+                           colors(o).track);
+            }
+
+            label.rect = Rect(x, area.y(), (std::max)(area.width(), textSize(*field->text).width() + 1), area.height());
+            drawPrimitive(p, Primitive::Text, label);
+            if (focused)
+            {
+                const int height = (std::min)(area.height(), textSize("M").height());
+                p.fillRect(Rect(x + field->cursor, area.y() + (area.height() - height) / 2, 1, height), colors(o).text);
+            }
+
+            p.restore();
+            return;
+        }
+
+        default:
+            return;
+    }
+}
+} // namespace qotik

@@ -3,12 +3,12 @@
  * \brief Shared appearance for a widget tree.
  */
 #pragma once
-
 #include <qotik/gui/Font.h>
 #include <qotik/gui/PainterPath.h>
 #include <qotik/widgets/Metrics.h>
 #include <qotik/widgets/Palette.h>
 #include <qotik/widgets/State.h>
+#include <qotik/widgets/StyleOption.h>
 #include <qotik/widgets/Widgets.h>
 
 namespace qotik
@@ -16,42 +16,7 @@ namespace qotik
 /** \addtogroup widgets */
 /** \{ */
 
-/** \brief Contours shared by a style's drawing and input routines. */
-enum class Primitive
-{
-    Panel,     /**< Container background. */
-    Button,    /**< Pressable surface. */
-    Field,     /**< Input area. */
-    Indicator, /**< Toggle box. */
-    Track,     /**< Slider channel. */
-    Handle,    /**< Draggable thumb. */
-    Progress   /**< Filled range. */
-};
-
 class Painter;
-
-/** \brief Shape of a toggle mark. */
-enum class IndicatorType
-{
-    Check, /**< Check mark. */
-    Radio  /**< Round mark. */
-};
-
-/** \brief Direction of a navigation arrow. */
-enum class Direction
-{
-    Left,  /**< Left. */
-    Right, /**< Right. */
-    Up,    /**< Up. */
-    Down   /**< Down. */
-};
-
-/** \brief Selects text contrast. */
-enum class TextRole
-{
-    Normal,  /**< On a panel or field. */
-    OnAccent /**< On a filled action. */
-};
 
 /** \brief Shared GUI-thread settings. Configure before installation.
  * The application owns installed styles. Reinstall after an in-place change.
@@ -72,6 +37,46 @@ public:
 
     /** \brief Releases style resources. Detach the style before destruction. */
     QOTIK_WIDGETS_EXPORT virtual ~Style();
+
+    /** \brief Paints one reusable part, preserving painter state.
+     * \param painter Local painter. \param element Primitive ID. \param option Borrowed parameters.
+     */
+    virtual void drawPrimitive(Painter& painter, Primitive element, const StyleOption& option) const = 0;
+
+    /** \brief Paints a complete element. Unknown elements may be ignored.
+     * \param painter Local painter. \param control Element ID. \param option Borrowed parameters.
+     */
+    virtual void drawControl(Painter& painter, Control control, const StyleOption& option) const = 0;
+
+    /** \brief Returns a logical dimension. \param id Dimension ID. */
+    QOTIK_WIDGETS_EXPORT virtual float metric(Metric id) const;
+
+    /** \brief Returns the default colors used in the absence of an override. */
+    virtual const Palette& defaultPalette() const noexcept
+    {
+        return palette;
+    }
+
+    /** \brief Resolves borrowed colors. \param option Local style parameters. */
+    const Palette& colors(const StyleOption& option) const noexcept
+    {
+        return option.palette ? *option.palette : defaultPalette();
+    }
+
+    /** \brief Returns local part bounds, empty for an absent part.
+     * \param control Element ID. \param part Region ID. \param option Local parameters.
+     */
+    QOTIK_WIDGETS_EXPORT virtual Rect partRect(Control control, PartId part, const StyleOption& option) const;
+
+    /** \brief Returns a region ID or zero outside the element.
+     * \param control Element ID. \param point Local pixel. \param option Local parameters.
+     */
+    QOTIK_WIDGETS_EXPORT virtual PartId hitTest(Control control, Point point, const StyleOption& option) const;
+
+    /** \brief Computes preferred dimensions including decoration.
+     * \param control Element ID. \param contents Unadorned size. \param option Local parameters.
+     */
+    QOTIK_WIDGETS_EXPORT virtual Size sizeFromContents(Control control, Size contents, const StyleOption& option) const;
 
     /** \brief Builds the local contour used for painting and picking.
      * Override this for custom silhouettes. Return an empty path for empty bounds.

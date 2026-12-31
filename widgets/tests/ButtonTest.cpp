@@ -1,5 +1,6 @@
 #include <qotik/core/Application.h>
 #include <qotik/widgets/Button.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/WidgetWindow.h>
 
 using namespace qotik;
@@ -13,7 +14,7 @@ struct Host : WidgetWindow
     }
 };
 
-struct Slope : Style
+struct Slope : CommonStyle
 {
     mutable bool painted = false;
     PainterPath  outline(Primitive element, Rect r) const override
@@ -44,7 +45,7 @@ int main()
 {
     Application app;
     Slope       slope;
-    Style       straight;
+    CommonStyle straight;
     straight.metrics.radius = 0;
     Host   w;
     Button button(&w.root());

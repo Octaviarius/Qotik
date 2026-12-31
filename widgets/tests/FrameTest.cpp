@@ -1,4 +1,5 @@
 #include <qotik/core/Application.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/Frame.h>
 
 using namespace qotik;
@@ -16,7 +17,7 @@ int main()
     Image       image(Size(40, 40));
     Probe       f;
     f.resize(image.size());
-    Style s;
+    CommonStyle s;
     s.metrics.radius = 0;
     f.setStyle(&s);
     {
