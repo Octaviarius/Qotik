@@ -467,6 +467,7 @@ Check each change against the same Release benchmarks and reference pixels.
 | 4 | UPLOAD-222 ✓ | Avoid repeated bitmap uploads during painting. |
 | 5 | BRUSH-223 ✓ | Reuse Direct2D gradient resources on the same target. |
 | 6 | CONTOUR-224 ✓ | Share exact built-in shape contours between paints. |
+| 7 | BLUR-225 ✓ | Reuse scratch surfaces when blurring backdrops. |
 
 ### Stage 14 - Continuous verification
 

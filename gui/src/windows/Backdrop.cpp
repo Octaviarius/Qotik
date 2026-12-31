@@ -7,6 +7,59 @@ namespace qotik
 {
 namespace detail
 {
+    struct BlurBuffers
+    {
+        struct Level
+        {
+            D2D1_SIZE_U                     size;
+            ComPtr<ID2D1BitmapRenderTarget> canvas;
+        };
+
+        std::vector<Level> levels;
+        std::size_t        next = 0;
+
+        ComPtr<ID2D1BitmapRenderTarget> acquire(ID2D1RenderTarget* target, D2D1_SIZE_U size)
+        {
+            // Keep at most 2 MiB of BGRA pixels per surface. Larger levels are transient.
+            constexpr std::size_t capacity  = 16;
+            constexpr UINT        maxPixels = 2 * 1024 * 1024 / (4 * capacity);
+            const bool            retain    = size.width <= maxPixels / size.height;
+            if (retain)
+            {
+                for (const auto& level : levels)
+                {
+                    if (level.size.width == size.width && level.size.height == size.height)
+                    {
+                        return level.canvas;
+                    }
+                }
+            }
+
+            ComPtr<ID2D1BitmapRenderTarget> canvas;
+            const auto                      logical = D2D1::SizeF(float(size.width), float(size.height));
+            checkResult(target->CreateCompatibleRenderTarget(&logical,
+                                                             &size,
+                                                             nullptr,
+                                                             D2D1_COMPATIBLE_RENDER_TARGET_OPTIONS_NONE,
+                                                             canvas.GetAddressOf()),
+                        "Blur level");
+            if (retain)
+            {
+                if (levels.size() < capacity)
+                {
+                    levels.push_back({size, canvas});
+                }
+                else
+                {
+                    levels[next] = {size, canvas};
+                    next         = (next + 1) % capacity;
+                }
+            }
+
+            return canvas;
+        }
+    };
+
     ComPtr<ID2D1BitmapBrush> Surface::background(RectF area, float blur)
     {
         if (state.masks || area.isEmpty() || !std::isfinite(blur))
@@ -57,14 +110,15 @@ namespace detail
         const auto resample = [&](D2D1_SIZE_U next) {
             u = next.width;
             v = next.height;
-            ComPtr<ID2D1BitmapRenderTarget> level;
-            const auto                      logical = D2D1::SizeF(float(u), float(v));
-            checkResult(target->CreateCompatibleRenderTarget(&logical,
-                                                             &next,
-                                                             nullptr,
-                                                             D2D1_COMPATIBLE_RENDER_TARGET_OPTIONS_NONE,
-                                                             level.GetAddressOf()),
-                        "Blur level");
+            if (!blurBuffers)
+            {
+                blurBuffers = std::make_shared<BlurBuffers>();
+            }
+
+            // Adjacent levels always have distinct dimensions. Repaint the full
+            // destination on every pass, including the return up the pyramid.
+            const auto level = blurBuffers->acquire(target, next);
+
             level->BeginDraw();
             level->Clear(D2D1::ColorF(0u, 0.f));
             level->DrawBitmap(sample.Get(), D2D1::RectF(0, 0, float(u), float(v)));

@@ -56,4 +56,22 @@ int main()
     {
         return 1;
     }
+
+    for (int i = 0; i < 32; ++i)
+    {
+        const auto color = i % 2 ? Color::Blue : Color::Red;
+        {
+            Painter p(target);
+            p.clear(Color::Black);
+            const int width = 32 + 2 * (i % 16);
+            p.drawBox({16, 12, float(width), 40}, glass);
+            p.fillRect({0, 0, 96, 64}, color);
+            p.drawBox({16, 12, float(width), 40}, glass);
+        }
+
+        if (target.pixel({32, 32}) != color)
+        {
+            return 3;
+        }
+    }
 }
