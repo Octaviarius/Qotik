@@ -99,7 +99,7 @@ windows or `setStyle()` for a subtree. Reinstall after editing style values.
 `windows-classic`, `windows-modern`, `fusion` and `gtk` are portable
 interpretations drawn with `Painter`. They use no native theme libraries.
 `flat` is the default. `rounded`, `slanted` and `square` vary the contours.
-All start with the same palette. Set borrowed colors independently with
+Styles supply default palettes. Set borrowed colors independently with
 `Widget::setDefaultPalette()` or `setPalette()`. An explicit palette survives
 style changes. Keep both objects alive until detached. Use `resetPalette()`
 and `resetStyle()` to resume inheritance.

@@ -143,7 +143,7 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             const Color edge    = states.testFlag(State::Hovered) || checked ? accent : palette.border;
 
             Box box;
-            box.shape      = shape(type == IndicatorType::Radio ? Primitive::Handle : Primitive::Indicator, r);
+            box.shape      = type == IndicatorType::Radio ? Shape::ellipse() : shape(Primitive::Indicator, r);
             box.background = checked ? accent : palette.field;
             box.border     = Pen(edge, metric(Metric::BorderWidth));
             p.drawBox(r, box);
@@ -331,6 +331,22 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
             }
             else
             {
+
+                if (control == Control::Slider && range->maximum > range->minimum && range->value > range->minimum)
+                {
+                    const auto center = part(StylePart::Handle).center();
+                    if (range->orientation == Orientation::Horizontal)
+                    {
+                        piece.rect.setWidth(center.x() - piece.rect.x());
+                    }
+                    else
+                    {
+                        piece.rect.setHeight(center.y() - piece.rect.y());
+                    }
+
+                    drawPrimitive(p, Primitive::Progress, piece);
+                }
+
                 piece.rect = part(StylePart::Handle);
                 piece.states.setFlag(State::Hovered, o.hoveredPart == StylePart::Handle);
                 drawPrimitive(p, Primitive::Handle, piece);

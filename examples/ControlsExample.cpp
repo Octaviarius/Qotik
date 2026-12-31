@@ -122,6 +122,7 @@ private:
         next->font = Font("Segoe UI", 16);
         next.swap(theme);
         root().setStyle(theme.get());
+        title.setPalette(&theme->defaultPalette());
     }
 
     void append()

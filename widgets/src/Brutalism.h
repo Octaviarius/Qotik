@@ -1,0 +1,85 @@
+#pragma once
+#include "Theme.h"
+namespace qotik
+{
+namespace detail
+{
+
+    class BrutalismStyle final : public ThemedStyle
+    {
+    public:
+        BrutalismStyle()
+        {
+            metrics.radius      = 0;
+            metrics.focusWidth  = 2;
+            metrics.borderWidth = 2;
+            palette.window      = Color::fromRgb(0xfff8e9);
+            palette.text        = Color::fromRgb(0x171522);
+            palette.onAccent    = palette.text;
+            palette.onSelection = palette.text;
+            palette.border      = palette.text;
+            palette.track       = Color::White;
+            accent(Color::fromRgb(0xffd536));
+            palette.accent.hovered = Color::fromRgb(0xffb83c);
+            palette.accent.pressed = Color::fromRgb(0xff9867);
+            palette.focus          = Color::fromRgb(0x7244fb);
+        }
+
+        Shape shape(Primitive key, Rect) const override
+        {
+            return key == Primitive::Handle ? Shape::rectangle(2) : Shape::rectangle();
+        }
+
+        float metric(Metric key) const override
+        {
+            return key == Metric::TrackWidth ? 10 : Style::metric(key);
+        }
+
+        bool decorate(Primitive id, const StyleOption& option, Decoration& surface) const override
+        {
+            const auto& c      = colors(option);
+            const auto  states = option.states;
+            const auto  ink    = states.testFlag(State::Enabled) ? c.text : c.muted;
+            auto&       b      = surface.box;
+            b.border           = Pen(ink, 2);
+            switch (id)
+            {
+                case Primitive::Button:
+                {
+                    b.background       = c.accent.color(states);
+                    const float amount = pressed(states) ? 1.f : 4.f;
+                    surface.shadow(ink, {amount, amount});
+                    return true;
+                }
+
+                case Primitive::Indicator:
+                    b.background = states.testFlag(State::Checked) ? c.accent.color(states) : c.field;
+                    return true;
+                case Primitive::Track:
+                    b.background = c.track;
+                    return true;
+                case Primitive::Field:
+                    b.background = c.field;
+                    return true;
+                case Primitive::Handle:
+                case Primitive::Progress:
+                    b.background = c.accent.color(states);
+                    return true;
+                case Primitive::Focus:
+                    if (!states.testFlag(State::Focused))
+                    {
+                        return false;
+                    }
+
+                    b.border                  = Pen(Color::Transparent, 0);
+                    surface.fx.outline.pen    = Pen(c.focus, 2);
+                    surface.fx.outline.offset = -5;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+    };
+
+} // namespace detail
+} // namespace qotik

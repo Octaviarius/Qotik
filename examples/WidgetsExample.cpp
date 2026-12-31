@@ -128,7 +128,7 @@ private:
 
     void applyPalette()
     {
-        Palette colors;
+        Palette colors = m_style->defaultPalette();
         if (m_dark.isChecked())
         {
             colors.window          = Color::fromRgb(0x121929);
@@ -138,6 +138,10 @@ private:
             colors.border          = Color::fromRgb(0x475873);
             colors.muted           = Color::fromRgb(0xa6b7cd);
             colors.caret           = colors.text;
+            colors.onAccent        = Palette().onAccent;
+            colors.accent          = Palette().accent;
+            colors.selection       = colors.accent.normal;
+            colors.onSelection     = colors.onAccent;
             colors.textSelection   = Color::fromRgb(0x405479);
             colors.accent.disabled = Color::fromRgb(0x46516a);
         }
@@ -151,7 +155,7 @@ private:
         m_title.setStyle(&m_heading);
 
         m_hintColors      = colors;
-        m_hintColors.text = m_dark.isChecked() ? colors.muted : Color::fromRgb(0x55647f);
+        m_hintColors.text = colors.muted;
         m_caption.font    = Font("Segoe UI", 14);
         m_hint.setStyle(&m_caption);
         m_hint.setPalette(&m_hintColors);

@@ -21,8 +21,15 @@ struct HalfStyle : CommonStyle
 
 int main()
 {
-    const std::vector<std::string>
-        keys = {"flat", "fusion", "gtk", "rounded", "slanted", "square", "windows-classic", "windows-modern"};
+    const std::vector<std::string> keys = {"brutalism",
+                                           "flat",
+                                           "fusion",
+                                           "gtk",
+                                           "rounded",
+                                           "slanted",
+                                           "square",
+                                           "windows-classic",
+                                           "windows-modern"};
     for (int i = 0; i < 2; ++i)
     {
         if (!StyleRegistry::names().empty() || StyleRegistry::create("flat")
@@ -68,14 +75,15 @@ int main()
         {
             auto a = StyleRegistry::create(key);
             auto b = StyleRegistry::create(key);
-            if (!a || !b || a->palette.accent.normal != Palette().accent.normal
+            if (!a || !b || a->palette.accent.normal != b->palette.accent.normal
                 || !a->contains(Primitive::Button, r, r.center()) || !a->outline(Primitive::Button, {}).isEmpty())
             {
                 return 6;
             }
 
+            const auto initial       = b->palette.accent.normal;
             a->palette.accent.normal = Color::Red;
-            if (b->palette.accent.normal != Palette().accent.normal)
+            if (b->palette.accent.normal != initial)
             {
                 return 7;
             }

@@ -16,7 +16,7 @@ namespace qotik
 /** \{ */
 
 /** \brief Factory registry for the current Application on its GUI thread.
- * Built-in styles use the same initial Palette. Custom entries expire when
+ * Each style supplies overridable colors. Custom entries expire when
  * Widgets shuts down. Keep the module containing each factory loaded until
  * shutdown and until its last style has been destroyed. Allocation and
  * factory exceptions propagate to the caller.

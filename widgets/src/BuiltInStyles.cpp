@@ -1,5 +1,7 @@
+#include "Brutalism.h"
 #include "StyleDrawing.h"
 #include "StyleFactories.h"
+#include "Theme.h"
 
 #include <algorithm>
 #include <qotik/gui/Painter.h>
@@ -9,23 +11,8 @@ namespace qotik
 {
 namespace
 {
-    Color mix(Color first, Color second, unsigned percent)
-    {
-        const auto channel = [percent](unsigned a, unsigned b) {
-            return static_cast<std::uint8_t>((a * (100 - percent) + b * percent + 50) / 100);
-        };
-
-        return {channel(first.red(), second.red()),
-                channel(first.green(), second.green()),
-                channel(first.blue(), second.blue()),
-                channel(first.alpha(), second.alpha())};
-    }
-
-    bool pressed(States states)
-    {
-        return states.testFlag(State::Enabled) && states.testFlag(State::Pressed);
-    }
-
+    using detail::mix;
+    using detail::pressed;
     class SquareStyle : public CommonStyle
     {
     public:
@@ -120,8 +107,24 @@ namespace
     class ClassicStyle : public BeveledStyle
     {
     public:
+        Shape shape(Primitive, Rect) const override
+        {
+            return Shape::rectangle();
+        }
+
+        float metric(Metric id) const override
+        {
+            return id == Metric::TrackWidth ? 5 : Style::metric(id);
+        }
+
         ClassicStyle()
         {
+            palette.window = palette.panel = Color::fromRgb(0xc0c0c0);
+            palette.text                   = Color::Black;
+            palette.border                 = Color::fromRgb(0x858585);
+            palette.track                  = Color::fromRgb(0xeeeeee);
+            palette.accent.normal = palette.selection = Color::fromRgb(0x000080);
+
             metrics.radius        = 0;
             metrics.indicatorSize = 16;
             metrics.focusWidth    = 1;
@@ -139,9 +142,60 @@ namespace
             const auto& palette = colors(option);
             switch (id)
             {
+
+                case Primitive::Indicator:
+                {
+                    const auto* mark = styleOptionCast<MarkOption>(option);
+                    if (!mark || mark->indicator != IndicatorType::Radio)
+                    {
+                        BeveledStyle::drawPrimitive(p, id, option);
+                        return;
+                    }
+
+                    detail::Decoration circle(Shape::ellipse());
+                    circle.box.background = palette.field;
+                    circle.fx.bevel.type  = Bevel::Sunken;
+                    circle.fx.bevel.width = 2;
+                    p.drawBox(r, circle.box);
+                    if (states.testFlag(State::Checked))
+                    {
+                        Box dot;
+                        dot.shape      = Shape::ellipse();
+                        dot.background = states.testFlag(State::Enabled) ? palette.text : palette.muted;
+                        const int gap  = (std::min)(r.width(), r.height()) / 4;
+                        p.drawBox(r.adjusted(gap, gap, -gap, -gap), dot);
+                    }
+
+                    return;
+                }
+
+                case Primitive::Progress:
+                {
+                    if (r.height() <= 6 || r.width() <= r.height())
+                    {
+                        p.fillRect(r, palette.accent.color(states));
+                    }
+                    else
+                    {
+                        for (int x = r.left() + 2; x < r.right(); x += 11)
+                        {
+                            p.fillRect(Rect(x, r.y() + 2, (std::min)(9, r.right() - x), r.height() - 4),
+                                       palette.accent.color(states));
+                        }
+                    }
+
+                    return;
+                }
+
+                case Primitive::Handle:
+                    bevel(p, r, palette, palette.panel, pressed(states));
+                    return;
+                case Primitive::Track:
+                    bevel(p, r, palette, palette.track, true);
+                    return;
                 case Primitive::Button:
                 {
-                    bevel(p, r, palette, face(states, palette), pressed(states));
+                    bevel(p, r, palette, palette.panel, pressed(states));
                     return;
                 }
 
@@ -196,7 +250,7 @@ namespace
             }
 
             p.fillRect(r, fill);
-            const auto light  = mix(palette.panel, Color::White, 35);
+            const auto light  = mix(palette.panel, Color::White, 95);
             const auto shadow = mix(palette.border, Color::Black, 65);
             for (int i = 0; i < 2 && r.width() > 1 && r.height() > 1; ++i)
             {
@@ -221,6 +275,12 @@ namespace
     public:
         FusionStyle()
         {
+            palette.window        = Color::fromRgb(0xefefef);
+            palette.panel         = Color::fromRgb(0xf6f6f6);
+            palette.text          = Color::fromRgb(0x242424);
+            palette.border        = Color::fromRgb(0xbcbcbc);
+            palette.accent.normal = palette.selection = Color::fromRgb(0x2a82da);
+
             metrics.radius        = 3;
             metrics.indicatorSize = 16;
         }
@@ -237,14 +297,24 @@ namespace
             const auto& palette = colors(option);
             switch (id)
             {
+                case Primitive::Handle:
                 case Primitive::Button:
                 {
-                    const auto path = outline(Primitive::Button, r);
+                    const auto path = outline(id, r);
                     const auto base = states.testFlag(State::Focused) ?
                                           mix(face(states, palette), palette.accent.color(states), 12) :
                                           face(states, palette);
                     const auto rim  = mix(base, pressed(states) ? Color::Black : Color::White, 30);
-                    p.fillPath(path, base);
+
+                    const auto     top = mix(base, Color::White, 62), bottom = mix(base, Color::Black, 7);
+                    const Gradient shade = {
+                        {                                  0,                      float(r.top())},
+                        {                                  0,                   float(r.bottom())},
+                        0,
+                        {{0, pressed(states) ? bottom : top}, {1, pressed(states) ? top : bottom}}
+                    };
+
+                    p.fillPath(path, shade);
                     p.strokePathInside(path, Pen(rim, 2 * metric(Metric::BorderWidth)));
                     p.strokePathInside(path, Pen(edge(states, palette), metric(Metric::BorderWidth)));
                     return;
@@ -441,14 +511,15 @@ namespace
 detail::StyleFactories detail::builtInStyles()
 {
     return {
-        {           "flat",  makeStyle<CommonStyle>},
-        {         "fusion",  makeStyle<FusionStyle>},
-        {            "gtk",     makeStyle<GtkStyle>},
-        {        "rounded", makeStyle<RoundedStyle>},
-        {        "slanted", makeStyle<SlantedStyle>},
-        {         "square",  makeStyle<SquareStyle>},
-        {"windows-classic", makeStyle<ClassicStyle>},
-        { "windows-modern",  makeStyle<ModernStyle>}
+        {      "brutalism", makeStyle<detail::BrutalismStyle>},
+        {           "flat",            makeStyle<CommonStyle>},
+        {         "fusion",            makeStyle<FusionStyle>},
+        {            "gtk",               makeStyle<GtkStyle>},
+        {        "rounded",           makeStyle<RoundedStyle>},
+        {        "slanted",           makeStyle<SlantedStyle>},
+        {         "square",            makeStyle<SquareStyle>},
+        {"windows-classic",           makeStyle<ClassicStyle>},
+        { "windows-modern",            makeStyle<ModernStyle>}
     };
 }
 } // namespace qotik
