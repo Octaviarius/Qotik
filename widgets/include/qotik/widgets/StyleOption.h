@@ -32,6 +32,8 @@ enum class Primitive : unsigned
     Arrow,               /**< Directional mark. */
     Selection,           /**< Selected item background. */
     Popup,               /**< Popup background. */
+    Tab,                 /**< Page selector background, including the selected edge. */
+    MenuBar,             /**< Background beneath the menu headings. */
     CustomBase = 0x10000 /**< First application primitive. */
 };
 
@@ -77,6 +79,9 @@ enum class Control : unsigned
     TableView,           /**< TableView control identifier. */
     TreeView,            /**< TreeView control identifier. */
     Tab,                 /**< An individual page selector with TextOption. */
+    ToolButton,          /**< A toolbar command with a TextOption and optional icon. */
+    MenuItem,            /**< Menu heading or command with a TextOption. */
+    ToolTip,             /**< Entire help bubble with a TextOption and outer bounds. */
     CustomBase = 0x10000 /**< CustomBase control identifier. */
 };
 

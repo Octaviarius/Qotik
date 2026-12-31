@@ -106,6 +106,8 @@ Rect Style::partRect(Control control, PartId part, const StyleOption& option) co
 
             break;
         case Control::Button:
+        case Control::ToolButton:
+        case Control::MenuItem:
         case Control::Item:
             if (part == StylePart::Contents)
             {
@@ -268,6 +270,7 @@ Size Style::sizeFromContents(Control control, Size size, const StyleOption& opti
     switch (control)
     {
         case Control::Button:
+        case Control::ToolButton:
             return {size.width() + 4 * pad, (std::max)(int(metric(Metric::MinimumHeight)), size.height() + 2 * pad)};
         case Control::CheckBox:
         case Control::RadioButton:

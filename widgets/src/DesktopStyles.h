@@ -10,6 +10,7 @@ namespace detail
     public:
         FluentStyle()
         {
+            tabFace               = detail::TabFace::Fluent;
             font                  = Font("Segoe UI", 14);
             progressThickness     = 3;
             scrollThickness       = 6;
@@ -107,6 +108,7 @@ namespace detail
     public:
         AdwaitaStyle()
         {
+            tabFace               = detail::TabFace::Segmented;
             font                  = Font("Cantarell", 15);
             neutral               = true;
             scrollThickness       = 6;
@@ -173,6 +175,7 @@ namespace detail
     public:
         BreezeStyle()
         {
+            tabFace               = detail::TabFace::Breeze;
             font                  = Font("Noto Sans", 14);
             progressThickness     = 6;
             scrollThickness       = 8;
@@ -196,7 +199,7 @@ namespace detail
 
         Color checkInk(const Palette& c, States s) const override
         {
-            return c.accent.color(s);
+            return s.testFlag(State::Enabled) ? c.text : c.muted;
         }
 
         bool decorate(Primitive id, const StyleOption& option, Decoration& surface) const override

@@ -10,6 +10,8 @@ namespace detail
     public:
         BrutalismStyle()
         {
+            raisedTools         = true;
+            tabFace             = detail::TabFace::Outlined;
             metrics.radius      = 0;
             metrics.focusWidth  = 2;
             metrics.borderWidth = 2;

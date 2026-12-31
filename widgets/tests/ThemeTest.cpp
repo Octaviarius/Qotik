@@ -38,7 +38,51 @@ int main()
     std::vector<std::vector<unsigned>> fingerprints;
     for (const auto& name : StyleRegistry::names())
     {
-        auto style = StyleRegistry::create(name);
+        auto       style = StyleRegistry::create(name);
+        TextOption tab;
+        tab.rect   = {3, 3, 100, 22};
+        tab.states = State::Enabled;
+        Image tabs(Size(106, 56));
+        {
+            Painter p(tabs);
+            p.clear(Color::Transparent);
+            style->drawControl(p, Control::Tab, tab);
+            tab.rect = {3, 31, 100, 22};
+            tab.states.setFlag(State::Selected, true);
+            style->drawControl(p, Control::Tab, tab);
+        }
+
+        bool different = false;
+        for (int y = 0; y < 28; ++y)
+        {
+            for (int x = 0; x < 106; ++x)
+            {
+                const auto normal   = tabs.pixel({x, y});
+                const auto selected = tabs.pixel({x, y + 28});
+                if (!tab.rect.contains({x, y + 28}) && (normal.alpha() || selected.alpha()))
+                {
+                    return 11;
+                }
+
+                different = different || normal != selected;
+            }
+        }
+
+        if (!different)
+        {
+            return 12;
+        }
+
+        if (name == "XP Luna" && tabs.pixel({53, 32}) != Color::fromRgb(0xffc73c))
+        {
+            return 13;
+        }
+
+        if (name == "KDE Breeze" && tabs.pixel({53, 32}) != style->palette.accent.normal)
+        {
+            return 14;
+        }
+
         for (auto axis : {Orientation::Horizontal, Orientation::Vertical})
         {
             SliderOption scroll;

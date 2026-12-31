@@ -136,7 +136,7 @@ void ComboBox::paintPopup(Painter& p)
         row.states.setFlag(State::Selected, i == highlighted);
         row.states.setFlag(State::Focused, false);
         row.text = &labels[i];
-        style().drawControl(p, Control::Item, row);
+        style().drawControl(p, Control::MenuItem, row);
     }
 
     p.restore();

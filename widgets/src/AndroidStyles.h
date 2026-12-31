@@ -52,7 +52,21 @@ namespace detail
                 return;
             }
 
-            const auto& c = colors(option);
+            const auto& c    = colors(option);
+            const auto* mark = styleOptionCast<MarkOption>(option);
+            if (id == Primitive::Arrow && mark && mark->element == Primitive::Field)
+            {
+                const float side = float((std::min)(r.width(), r.height())) / 3;
+                const auto  end  = PointF(float(r.right()), float(r.bottom()));
+                PainterPath path;
+                path.moveTo(end - PointF(side, 0));
+                path.lineTo(end - PointF(0, side));
+                path.lineTo(end);
+                path.closeSubpath();
+                p.fillPath(path, option.states.testFlag(State::Focused) ? c.focus : c.border);
+                return;
+            }
+
             if (id == Primitive::Field)
             {
                 const bool focused = option.states.testFlag(State::Focused);
@@ -119,6 +133,7 @@ namespace detail
     public:
         MaterialStyle()
         {
+            tabFace               = detail::TabFace::Pill;
             font                  = Font("Roboto", 14);
             progressThickness     = 4;
             scrollThickness       = 5;

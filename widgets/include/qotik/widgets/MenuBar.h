@@ -44,6 +44,15 @@ public:
         return *menu;
     }
 
+protected:
+    /** \brief Draws the surface under the menu headings. \param painter Local painter. */
+    void paintEvent(Painter& painter) override
+    {
+        StyleOption o;
+        initStyleOption(o);
+        style().drawPrimitive(painter, Primitive::MenuBar, o);
+    }
+
 private:
     class Heading : public Button
     {
@@ -64,7 +73,7 @@ private:
             auto o      = styleOption();
             o.alignment = Alignment::Center;
             o.states.setFlag(State::Selected, isHovered() || hasFocus() || isPressed());
-            style().drawControl(painter, Control::Item, o);
+            style().drawControl(painter, Control::MenuItem, o);
         }
     };
 };

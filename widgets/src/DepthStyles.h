@@ -9,6 +9,8 @@ namespace detail
     public:
         NeumorphicStyle()
         {
+            raisedTools       = true;
+            tabFace           = detail::TabFace::Inset;
             neutral           = true;
             metrics.radius    = 13;
             progressThickness = 10;
@@ -121,6 +123,8 @@ namespace detail
     public:
         GlassStyle()
         {
+            raisedTools       = true;
+            tabFace           = detail::TabFace::Glass;
             neutral           = true;
             metrics.radius    = 14;
             progressThickness = 8;

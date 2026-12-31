@@ -7,6 +7,20 @@
 #include <qotik/widgets/CommonStyle.h>
 namespace qotik
 {
+void detail::drawDropDown(const Style& style, Painter& p, const FieldOption& field, TextRole role)
+{
+    TextOption label(field);
+    label.role = role;
+    label.text = field.text;
+    label.rect = style.partRect(Control::ComboBox, StylePart::Contents, field);
+    style.drawPrimitive(p, Primitive::Text, label);
+    MarkOption arrow(field);
+    arrow.element   = Primitive::Field;
+    arrow.direction = field.open ? Direction::Up : Direction::Down;
+    arrow.rect      = style.partRect(Control::ComboBox, StylePart::Arrow, field);
+    style.drawPrimitive(p, Primitive::Arrow, arrow);
+}
+
 CommonStyle::CommonStyle()                              = default;
 CommonStyle::CommonStyle(const CommonStyle&)            = default;
 CommonStyle& CommonStyle::operator=(const CommonStyle&) = default;
@@ -66,6 +80,20 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             }
 
             p.drawBox(r, box);
+            return;
+        }
+
+        case Primitive::Tab:
+        {
+            const bool active = states.testFlag(State::Selected);
+            if (active || states.testFlag(State::Hovered))
+            {
+                drawPrimitive(p, Primitive::Panel, option);
+            }
+
+            const int height = (std::min)(r.height(), active ? 3 : 1);
+            p.fillRect(Rect(r.x(), r.bottom() - height, r.width(), height),
+                       active ? palette.accent.color(states) : palette.border);
             return;
         }
 
@@ -218,7 +246,8 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             path.moveTo(tail + side);
             path.lineTo(center + axis * (u * 0.5f));
             path.lineTo(tail - side);
-            const auto ink = mark && mark->element == Primitive::Button ? buttonInk(palette, states) :
+            const auto ink = states.testFlag(State::Selected)           ? palette.onSelection :
+                             mark && mark->element == Primitive::Button ? buttonInk(palette, states) :
                              states.testFlag(State::Enabled)            ? palette.text :
                                                                           palette.muted;
             p.strokePath(path, Pen(ink, (std::min)(2.f, u)));
@@ -276,22 +305,56 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
             auto caption      = *text;
             caption.alignment = Alignment::Center;
             const bool active = o.states.testFlag(State::Selected);
-            if (active || o.states.testFlag(State::Hovered))
-            {
-                drawPrimitive(p, Primitive::Panel, o);
-            }
-
-            const int  h = (std::min)(o.rect.height(), active ? 3 : 1);
-            const Rect line(o.rect.x(), o.rect.bottom() - h, o.rect.width(), h);
-            p.fillRect(line, active ? colors(o).accent.color(o.states) : colors(o).border);
+            drawPrimitive(p, Primitive::Tab, o);
             caption.states.setFlag(State::Selected, false);
-            caption.rect = o.rect.adjusted(0, 0, 0, -h);
+
             drawPrimitive(p, Primitive::Text, caption);
             if (active)
             {
                 focus(Primitive::Panel, caption.rect);
             }
 
+            return;
+        }
+
+        case Control::ToolTip:
+        {
+            if (!text)
+            {
+                return;
+            }
+
+            drawPrimitive(p, Primitive::Popup, o);
+            drawPrimitive(p, Primitive::Frame, o);
+            const int pad     = int(metric(Metric::Padding));
+            auto      caption = *text;
+            caption.rect      = o.rect.adjusted(pad, pad, -pad, -pad);
+            drawControl(p, Control::Label, caption);
+            return;
+        }
+
+        case Control::MenuItem:
+            drawControl(p, Control::Item, o);
+            return;
+        case Control::ToolButton:
+        {
+            if (!text)
+            {
+                return;
+            }
+
+            auto caption      = *text;
+            caption.alignment = Alignment::Center;
+            caption.rect      = part(StylePart::Contents);
+            if (o.states.testFlag(State::Enabled)
+                && (o.states.testFlag(State::Hovered) || o.states.testFlag(State::Pressed)))
+            {
+                drawPrimitive(p, Primitive::Button, o);
+                caption.role = TextRole::OnAccent;
+            }
+
+            drawPrimitive(p, Primitive::Text, caption);
+            focus(Primitive::Button, o.rect);
             return;
         }
 
@@ -433,21 +496,14 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
             }
 
             drawPrimitive(p, Primitive::Field, o);
-            TextOption label(o);
-            label.text = field->text;
-            label.rect = part(StylePart::Contents);
             if (control == Control::ComboBox)
             {
-                drawPrimitive(p, Primitive::Text, label);
-                MarkOption arrow(o);
-                arrow.element   = Primitive::Field;
-                arrow.rect      = part(StylePart::Arrow);
-                arrow.direction = field->open ? Direction::Up : Direction::Down;
-                drawPrimitive(p, Primitive::Arrow, arrow);
+                detail::drawDropDown(*this, p, *field);
                 return;
             }
 
-            const Rect area = label.rect;
+            const Rect area = part(StylePart::Contents);
+
             if (area.isEmpty() || !field->text)
             {
                 return;
@@ -466,6 +522,8 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
                            colors(o).textSelection);
             }
 
+            TextOption label(o);
+            label.text = field->text;
             label.rect = Rect(x, area.y(), (std::max)(area.width(), textSize(*field->text).width() + 1), area.height());
             drawPrimitive(p, Primitive::Text, label);
             if (focused)

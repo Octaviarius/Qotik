@@ -49,10 +49,8 @@ void WidgetWindow::paintTip(Painter& painter)
 
     painter.save();
     painter.intersectClipRect(text.rect);
-    style.drawPrimitive(painter, Primitive::Popup, text);
-    style.drawPrimitive(painter, Primitive::Frame, text);
-    text.rect = text.rect.adjusted(padding, padding, -padding, -padding);
-    style.drawControl(painter, Control::Label, text);
+    style.drawControl(painter, Control::ToolTip, text);
+
     painter.restore();
 }
 

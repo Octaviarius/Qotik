@@ -137,9 +137,10 @@ void Menu::paintPopup(Painter& painter)
             o.icon.source = entry->action->icon();
         }
 
-        style().drawControl(painter, Control::Item, o);
+        style().drawControl(painter, Control::MenuItem, o);
         MarkOption mark(o);
-        mark.rect = {area.right() - m_height, y, m_height, m_height};
+        mark.element = Primitive::MenuBar;
+        mark.rect    = {area.right() - m_height, y, m_height, m_height};
         if (!entry || entry->submenu)
         {
             mark.direction = entry ? Direction::Right : Direction::Left;

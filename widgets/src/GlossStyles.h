@@ -9,6 +9,8 @@ namespace detail
     public:
         LunaStyle()
         {
+            classicTips           = true;
+            tabFace               = detail::TabFace::Luna;
             neutral               = true;
             font                  = Font("Tahoma", 12);
             progressThickness     = 17;
@@ -51,7 +53,7 @@ namespace detail
                 return;
             }
 
-            CommonStyle::drawControl(p, id, o);
+            ThemedStyle::drawControl(p, id, o);
         }
 
         Color checkInk(const Palette& c, States st) const override
@@ -278,8 +280,40 @@ namespace detail
     class AquaStyle final : public ThemedStyle
     {
     public:
+        void drawPrimitive(Painter& p, Primitive id, const StyleOption& o) const override
+        {
+            const auto* mark = styleOptionCast<MarkOption>(o);
+            if (id != Primitive::Arrow || !mark || mark->element != Primitive::Field || o.rect.isEmpty())
+            {
+                ThemedStyle::drawPrimitive(p, id, o);
+                return;
+            }
+
+            const auto  r     = o.rect;
+            const auto& c     = colors(o);
+            const int   width = (std::min)(r.width(), r.height() * 3 / 4);
+            const Rect  end(r.right() - width, r.y(), width, r.height());
+            if (end.isEmpty())
+            {
+                return;
+            }
+
+            Decoration cap(Shape::rectangle({0, 4, 4, 0}));
+            decorate(Primitive::Handle, o, cap);
+            p.drawBox(end, cap.box);
+            MarkOption arrow = *mark;
+            for (bool down : {false, true})
+            {
+                arrow.rect      = Rect(end.x(), end.y() + (down ? end.height() / 2 : 0), end.width(), end.height() / 2);
+                arrow.direction = down ? Direction::Down : Direction::Up;
+                drawWindowsMark(p, arrow, c, o.states.testFlag(State::Enabled) ? c.text : c.muted);
+            }
+        }
+
         AquaStyle()
         {
+            classicTips           = true;
+            tabFace               = detail::TabFace::Gloss;
             font                  = Font("Lucida Grande", 13);
             metrics.minimumHeight = 24;
             progressThickness     = 14;

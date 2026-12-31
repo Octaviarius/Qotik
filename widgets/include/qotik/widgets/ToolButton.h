@@ -77,7 +77,7 @@ protected:
             o.states.setFlag(State::Pressed, true);
         }
 
-        style().drawControl(painter, Control::Button, o);
+        style().drawControl(painter, Control::ToolButton, o);
     }
 
 private:

@@ -128,7 +128,226 @@ namespace detail
         }
     };
 
-    class ThemedStyle : public CommonStyle
+    enum class TabFace
+    {
+        Raised,
+        Luna,
+        Gloss,
+        Sheet,
+        Breeze,
+        Segmented,
+        Pill,
+        Underline,
+        Outlined,
+        Inset,
+        Glass,
+        Flat,
+        Fluent
+    };
+
+    class NavigationStyle : public CommonStyle
+    {
+    public:
+        void drawControl(Painter& p, Control id, const StyleOption& option) const override
+        {
+            const auto* tipText = id == Control::ToolTip && classicTips ? styleOptionCast<TextOption>(option) : nullptr;
+            if (tipText && !option.rect.isEmpty())
+            {
+                const auto& c = colors(option);
+                Box         tip;
+                tip.background = mix(c.field, Color::fromRgb(0xffffb0), 40);
+                tip.border     = Pen(c.text, 1);
+                p.drawBox(option.rect, tip);
+                auto label      = *tipText;
+                label.alignment = Alignment::Center;
+                drawPrimitive(p, Primitive::Text, label);
+                return;
+            }
+
+            if (id == Control::ToolButton && raisedTools)
+            {
+                id = Control::Button;
+            }
+
+            CommonStyle::drawControl(p, id, option);
+        }
+
+        void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
+        {
+            if (id != Primitive::Tab)
+            {
+                CommonStyle::drawPrimitive(p, id, option);
+                return;
+            }
+
+            auto r = option.rect;
+            if (r.isEmpty())
+            {
+                return;
+            }
+
+            const auto& c        = colors(option);
+            const auto  states   = option.states;
+            const bool  selected = states.testFlag(State::Selected);
+            const bool  hover    = states.testFlag(State::Hovered) && states.testFlag(State::Enabled);
+            const auto  accent   = c.accent.color(states);
+            const auto  tint     = mix(c.window, accent, hover ? 15 : 6);
+            const auto  top      = [&](Color color, int height) {
+                p.fillRect(Rect(r.x(), r.y(), r.width(), (std::min)(height, r.height())), color);
+            };
+
+            Decoration surface(Shape::rectangle());
+            auto&      box = surface.box;
+            switch (tabFace)
+            {
+                case TabFace::Raised:
+                case TabFace::Luna:
+                case TabFace::Sheet:
+                case TabFace::Breeze:
+                case TabFace::Fluent:
+                {
+                    const bool raised = tabFace == TabFace::Raised;
+                    const bool luna   = tabFace == TabFace::Luna;
+                    const bool breeze = tabFace == TabFace::Breeze;
+                    const bool fluent = tabFace == TabFace::Fluent;
+                    if (!selected && !breeze && !fluent)
+                    {
+                        r = r.adjusted(0, (std::min)(2, r.height() - 1), 0, 0);
+                    }
+
+                    const float radius = raised ? 1.f : fluent ? 7.f : 3.f;
+                    box.shape          = Shape::rectangle({radius, radius, 0, 0});
+                    box.background     = selected ? (luna ? c.field : c.panel) :
+                                         hover    ? tint :
+                                         breeze   ? mix(c.window, c.text, 15) :
+                                                    c.window;
+                    if (raised)
+                    {
+                        surface.fx.bevel.type  = Bevel::Raised;
+                        surface.fx.bevel.width = 2;
+                    }
+                    else if (!breeze && !fluent)
+                    {
+                        box.border = Pen(luna ? mix(c.border, c.text, 15) : c.border, 1);
+                        if (!selected)
+                        {
+                            surface.shade(r,
+                                          {
+                                              {0, c.panel},
+                                              {1, mix(c.window, c.border, 18)}
+                            });
+                        }
+                    }
+
+                    p.drawBox(r, box);
+                    if (selected && !fluent)
+                    {
+                        const int h   = (std::min)(r.height(), raised ? 2 : 1);
+                        const int pad = (std::min)(h, r.width() / 2);
+                        p.fillRect(Rect(r.x() + pad, r.bottom() - h, r.width() - 2 * pad, h), box.background);
+                    }
+
+                    if (luna && (selected || hover))
+                    {
+                        top(Color::fromRgb(0xffc73c), 3);
+                    }
+                    else if (breeze && selected)
+                    {
+                        top(accent, 3);
+                    }
+
+                    return;
+                }
+
+                case TabFace::Gloss:
+                {
+                    const auto fill = selected ? accent : hover ? tint : c.track;
+                    box.shape       = Shape::rectangle({4, 4, 0, 0});
+                    box.border      = Pen(mix(fill, c.text, 36), 1);
+                    surface.shade(r,
+                                  {
+                                      {   0, mix(fill, c.field, 83)},
+                                      {0.5f, mix(fill, c.field, 24)},
+                                      {   1, mix(fill, c.field, 72)}
+                    });
+
+                    break;
+                }
+
+                case TabFace::Underline:
+                case TabFace::Pill:
+                {
+                    if (hover)
+                    {
+                        p.fillRect(r, tint);
+                    }
+
+                    const bool  pill  = tabFace == TabFace::Pill;
+                    const int   h     = (std::min)(r.height(), selected ? 3 : 1);
+                    int         width = r.width();
+                    const auto* label = styleOptionCast<TextOption>(option);
+                    if (selected && pill && label)
+                    {
+                        width = (std::min)(width, (std::max)(h, labelSize(*label).width()));
+                    }
+
+                    box.background = selected ? accent : c.border;
+                    box.shape      = Shape::rectangle({float(h), float(h), 0, 0});
+                    r              = Rect(r.x() + (r.width() - width) / 2, r.bottom() - h, width, h);
+                    break;
+                }
+
+                case TabFace::Outlined:
+                    box.background = selected ? accent : hover ? tint : c.field;
+                    box.border     = Pen(c.border, 2);
+                    break;
+                case TabFace::Glass:
+                    box.background = alpha(c.text, selected ? 55 : hover ? 38 : 18);
+                    box.border     = Pen(c.border, 1);
+                    box.shape      = Shape::rectangle({4, 4, 0, 0});
+                    break;
+                case TabFace::Segmented:
+                case TabFace::Inset:
+                case TabFace::Flat:
+                    if (!selected && !hover)
+                    {
+                        return;
+                    }
+
+                    r = r.adjusted(2, 2, -2, -2);
+                    if (r.isEmpty())
+                    {
+                        return;
+                    }
+
+                    box.background = mix(c.window, c.text, hover ? 14 : 9);
+
+                    box.shape = Shape::rectangle((std::min)(metric(Metric::Radius), float(r.height()) / 2));
+                    if (tabFace == TabFace::Inset)
+                    {
+                        box.background = c.window;
+                        surface.shadow(alpha(c.text, 100), {2, 2}, 4, true);
+                        surface.shadow(alpha(Color::White, 210), {-2, -2}, 4, true);
+                    }
+
+                    else if (tabFace == TabFace::Flat)
+                    {
+                        box.background = mix(c.window, accent, selected ? 35 : 18);
+                    }
+
+                    break;
+            }
+
+            p.drawBox(r, box);
+        }
+
+    protected:
+        TabFace tabFace     = TabFace::Underline;
+        bool    raisedTools = false;
+        bool    classicTips = false;
+    };
+
+    class ThemedStyle : public NavigationStyle
     {
     public:
         Size sizeFromContents(Control id, Size size, const StyleOption& option) const override
@@ -164,7 +383,7 @@ namespace detail
 
         Rect visualBounds(Control id, const StyleOption& option) const override
         {
-            if (id != Control::Button || option.rect.isEmpty())
+            if ((id != Control::Button && id != Control::ToolButton) || option.rect.isEmpty())
             {
                 return option.rect;
             }
@@ -235,7 +454,7 @@ namespace detail
             surface.embedded = id == Primitive::Button && mark && mark->element == Primitive::Button;
             if (!decorate(id, option, surface))
             {
-                CommonStyle::drawPrimitive(p, id, option);
+                NavigationStyle::drawPrimitive(p, id, option);
                 return;
             }
 

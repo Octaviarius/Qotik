@@ -10,6 +10,8 @@ namespace detail
     public:
         FlatStyle()
         {
+            raisedTools    = true;
+            tabFace        = detail::TabFace::Flat;
             palette.window = Color::White;
             palette.text = palette.caret = Color::fromRgb(0x34495e);
             palette.track                = Color::fromRgb(0xecf0f1);
@@ -23,6 +25,63 @@ namespace detail
             progressThickness       = 10;
             scrollThickness         = 8;
             font                    = Font("Lato", 15);
+        }
+
+        void drawControl(Painter& p, Control id, const StyleOption& o) const override
+        {
+            const auto* field = styleOptionCast<FieldOption>(o);
+            if (id == Control::ComboBox && field && !o.rect.isEmpty())
+            {
+                drawPrimitive(p, Primitive::Button, o);
+                drawDropDown(*this, p, *field, TextRole::OnAccent);
+                return;
+            }
+
+            const auto* text = styleOptionCast<TextOption>(o);
+            if (text && (id == Control::MenuItem || id == Control::ToolTip))
+            {
+                auto colorsForMenu   = colors(o);
+                colorsForMenu.field  = colorsForMenu.text;
+                colorsForMenu.text   = colorsForMenu.onAccent;
+                colorsForMenu.border = colorsForMenu.field;
+                auto label           = *text;
+                label.palette        = &colorsForMenu;
+                ThemedStyle::drawControl(p, id, label);
+                return;
+            }
+
+            ThemedStyle::drawControl(p, id, o);
+        }
+
+        void drawPrimitive(Painter& p, Primitive id, const StyleOption& o) const override
+        {
+            const auto& c    = colors(o);
+            const auto* mark = styleOptionCast<MarkOption>(o);
+            if (id == Primitive::MenuBar || (id == Primitive::Popup && !styleOptionCast<TextOption>(o)))
+            {
+                p.fillRect(o.rect, c.text);
+                return;
+            }
+
+            if (id == Primitive::Arrow && mark && mark->element == Primitive::Field && !o.rect.isEmpty())
+            {
+                auto r = o.rect;
+                p.fillRect(Rect(r.x(), r.y(), 1, r.height()), mix(c.accent.color(o.states), c.text, 25));
+                drawWindowsMark(p, *mark, c, c.onAccent);
+                return;
+            }
+
+            if (id == Primitive::Arrow && mark && mark->element == Primitive::MenuBar)
+            {
+                auto ink      = c;
+                ink.text      = c.onAccent;
+                auto arrow    = *mark;
+                arrow.palette = &ink;
+                ThemedStyle::drawPrimitive(p, id, arrow);
+                return;
+            }
+
+            ThemedStyle::drawPrimitive(p, id, o);
         }
 
         bool decorate(Primitive id, const StyleOption& o, Decoration& surface) const override

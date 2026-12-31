@@ -20,7 +20,7 @@ namespace
     using detail::pressed;
 
     // Classic and Fusion use neutral button faces and unfilled check boxes.
-    class BeveledStyle : public CommonStyle
+    class BeveledStyle : public detail::NavigationStyle
     {
     public:
         Color buttonInk(const Palette& c, States states) const override
@@ -36,7 +36,7 @@ namespace
                 return;
             }
 
-            CommonStyle::drawControl(p, id, option);
+            NavigationStyle::drawControl(p, id, option);
         }
 
         Color face(States states, const Palette& palette) const
@@ -53,6 +53,13 @@ namespace
 
         void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
         {
+            const auto* markOption = styleOptionCast<MarkOption>(option);
+            if (id == Primitive::Arrow && markOption && markOption->element == Primitive::Field)
+            {
+                detail::drawWindowsMark(p, *markOption, colors(option), buttonInk(colors(option), option.states));
+                return;
+            }
+
             const auto* label = styleOptionCast<TextOption>(option);
             if (id == Primitive::Text && label && label->role == TextRole::OnAccent
                 && !option.states.testFlag(State::Selected))
@@ -83,7 +90,7 @@ namespace
                 return;
             }
 
-            CommonStyle::drawPrimitive(p, id, option);
+            NavigationStyle::drawPrimitive(p, id, option);
         }
     };
 
@@ -102,6 +109,9 @@ namespace
 
         ClassicStyle()
         {
+            classicTips           = true;
+            raisedTools           = true;
+            tabFace               = detail::TabFace::Raised;
             font                  = Font("Microsoft Sans Serif", 12);
             metrics.minimumHeight = 23;
             metrics.spacing       = 5;
@@ -131,6 +141,9 @@ namespace
             const auto& palette = colors(option);
             switch (id)
             {
+                case Primitive::Popup:
+                    p.fillRect(r, palette.window);
+                    return;
                 case Primitive::Arrow:
                 {
                     const auto* mark = styleOptionCast<MarkOption>(option);
@@ -292,8 +305,24 @@ namespace
     class FusionStyle : public BeveledStyle
     {
     public:
+        void drawControl(Painter& p, Control id, const StyleOption& o) const override
+        {
+            const auto* field = styleOptionCast<FieldOption>(o);
+            if (id == Control::ComboBox && field && !o.rect.isEmpty())
+            {
+                drawPrimitive(p, Primitive::Button, o);
+                detail::drawDropDown(*this, p, *field);
+                return;
+            }
+
+            BeveledStyle::drawControl(p, id, o);
+        }
+
         FusionStyle()
         {
+            classicTips           = true;
+            raisedTools           = true;
+            tabFace               = detail::TabFace::Sheet;
             font                  = Font("Segoe UI", 13);
             metrics.minimumHeight = 25;
             metrics.padding       = 5;
