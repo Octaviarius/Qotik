@@ -520,6 +520,30 @@ and exercise native fallbacks separately from timed runs.
 | FIELDS-252 ✓ | Reuse stable Fusion field backgrounds while keeping text and selection dynamic. |
 | RETENTION-253 ✓ | Grow native stroke and gradient caches only when recently evicted keys recur. |
 
+### Stability and rendering follow-up
+
+Complete the stability checks first. The rendering baseline is `790f938`.
+The MinGW Debug run recorded a failure in `core.Task` and a separate stress
+run timed out in `checkWorkers()`. The rendering changes did not touch Core.
+
+| Priority | Work | Acceptance |
+|---|---|---|
+| P0 | Task completion | Reproduce the crash and the stalled result across two loops. Add a bounded regression test and verify cancellation, exceptions and thread affinity. |
+| P0 | Stress | Check every exit status in 48 TaskTest runs and 40 isolated runs of the 1,000-task workload. |
+| P0 | Build matrix | Pass MinGW static Debug, MinGW shared Release and both MSVC Release variants. Rebuild clients of TextEdit and check the static gallery. |
+| P0 | Rendering report | Verify 852 comparisons, 71 paired workloads and 104 reference renders per build. Link the results from the roadmap and benchmarks. |
+| P1 | FIRSTDRAW-254 | Separate first-use graphics and font initialization from the first field paint. Reduce the cold cost. |
+| P1 | FACES-255 | Reduce Fusion face cost across the four-to-five appearance boundary. Check 40 and 240 variants and memory use. |
+| P1 | CELLPAINT-256 | Reduce work for a single clipped table cell. Measure the fill, frame and delegate separately. |
+| P1 | FIELDPAINT-257 | Reduce steady field repaint time. Compare short and warmed runs with text, selection and caret changes. |
+| P1 | SCALING-258 | Reduce scaling cost when the output width or source pixels change. Keep repeated draws fast. |
+| P2 | Resume Widgets | Continue stages 6–8 from BUTTONMENU-145, TRISTATE-146, SWITCH-147 and SPINBOX-148. Keep their existing IDs. |
+
+For each optimization compare the preceding build, the new build and Qt
+on identical inputs. Record cold and warm timings, changing inputs, memory
+and binary sizes. Match reference pixels across 13 styles, four scales
+and two passes. Compare window damage only under equivalent visibility.
+
 ### Stage 14 - Continuous verification
 
 - Exercise each control, keyboard navigation, focus, cancellation and ownership.
