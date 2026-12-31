@@ -1,10 +1,24 @@
 #include <algorithm>
+#include <cmath>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/ItemView.h>
 namespace qotik
 {
 namespace
 {
+    // Columns partition [0, width) at floor(width * i / columns).
+    // The inverse selects the nonempty column containing a pixel even when
+    // several consecutive column boundaries fall on the same pixel.
+    int columnEdge(int column, int width, int columns)
+    {
+        return static_cast<int>(static_cast<long long>(width) * column / columns);
+    }
+
+    int columnAt(int pixel, int width, int columns)
+    {
+        return static_cast<int>(((static_cast<long long>(pixel) + 1) * columns - 1) / width);
+    }
+
     class CellEditor : public LineEdit
     {
     public:
@@ -128,26 +142,29 @@ void ItemView::wheelEvent(const WidgetMouseEvent& e)
 
 Rect ItemView::bounds(int row, int column) const
 {
-    const int       columns = columnCount();
-    const long long width   = viewport().width();
-    const int       left    = static_cast<int>(width * column / columns);
-    return {left,
-            (row - firstRow()) * rowHeight(),
-            static_cast<int>(width * (column + 1) / columns) - left,
-            rowHeight()};
+    const int columns = columnCount();
+    const int width   = viewport().width();
+    const int left    = columnEdge(column, width, columns);
+    const int height  = rowHeight();
+    return {left, (row - firstRow()) * height, columnEdge(column + 1, width, columns) - left, height};
 }
 
 ModelIndex ItemView::indexAt(Point p) const
 {
     const Rect area = viewport();
-    if (!model() || !area.contains(p) || columnCount() < 1)
+    if (!model() || !area.contains(p))
     {
         return {};
     }
 
-    const int row    = firstRow() + p.y() / rowHeight();
-    const int column = static_cast<int>(((static_cast<long long>(p.x()) + 1) * columnCount() - 1) / area.width());
-    return row < rowCount() ? cell(row, column) : ModelIndex();
+    const int  columns = columnCount();
+    const auto row     = static_cast<long long>(firstRow()) + p.y() / rowHeight();
+    if (columns < 1 || row >= rowCount())
+    {
+        return {};
+    }
+
+    return cell(static_cast<int>(row), columnAt(p.x(), area.width(), columns));
 }
 
 Rect ItemView::visualRect(ModelIndex index) const
@@ -173,17 +190,43 @@ void ItemView::paintEvent(Painter& p)
     StyleOption option;
     initStyleOption(option);
     style().drawControl(p, viewControl(), option);
-    const int first = firstRow();
-    p.intersectClipRect(viewport());
-    for (int row = first; row < rowCount() && (row - first) * rowHeight() < size().height(); ++row)
+    const auto view = viewport();
+    p.intersectClipRect(view);
+    const auto clip    = p.clipRect().intersected(RectF(view));
+    const int  columns = columnCount();
+    if (clip.isEmpty() || columns <= 0)
     {
-        for (int column = 0; column < columnCount(); ++column)
+        return;
+    }
+
+    // Round outwards once in local coordinates. A partial cell still needs
+    // its original bounds for the delegate and both table separators.
+    const int       width  = view.width();
+    const int       height = rowHeight();
+    const long long first  = firstRow();
+    const auto      begin  = first + static_cast<long long>(clip.top()) / height;
+    const auto end = (std::min<long long>)(rowCount(),
+                                           first + static_cast<long long>(std::ceil(double(clip.bottom()) / height)));
+    const auto rightPixel  = (std::min)(double(width), std::ceil(double(clip.right()))) - 1;
+    const int  firstColumn = columnAt(static_cast<int>(clip.left()), width, columns);
+    const int  lastColumn  = columnAt(static_cast<int>(rightPixel), width, columns);
+    const int  start       = columnEdge(firstColumn, width, columns);
+    for (auto row = begin; row < end; ++row)
+    {
+        const int top    = static_cast<int>((row - first) * height);
+        int       left   = start;
+        int       column = firstColumn;
+        for (;;)
         {
-            const auto area = bounds(row, column);
-            if (!p.clipRect().intersected(RectF(area)).isEmpty())
+            const int right = columnEdge(column + 1, width, columns);
+            drawCell(p, {left, top, right - left, height}, cell(static_cast<int>(row), column));
+            if (column == lastColumn)
             {
-                drawCell(p, area, cell(row, column));
+                break;
             }
+
+            left   = right;
+            column = columns <= width ? column + 1 : columnAt(left, width, columns);
         }
     }
 }
