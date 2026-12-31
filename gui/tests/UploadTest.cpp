@@ -9,6 +9,53 @@ using namespace qotik;
 int main()
 {
     Application app;
+    Image       pattern(Size(53, 29)), scaled(Size(28, 19)), reference(Size(28, 19));
+    for (int mode : {0, 1, 2, 3})
+    {
+        {
+            Painter p(pattern);
+            p.clear(mode == 1 || mode == 2 ? Color::Transparent : Color::Blue);
+            p.fillRect({2, 3, 15, 20}, Color(50, 210, 80, 130));
+            p.fillRect({20, 4, 14, 23}, Color::Red);
+        }
+
+        for (int pass = 0; pass < 10; ++pass)
+        {
+            const RectF area(3, 2, pass == 8 ? 19.f : 21.f, 15);
+            for (auto* output : {&scaled, &reference})
+            {
+                Painter p(*output);
+                if (mode == 2 || mode == 3)
+                {
+                    p.clear(pass == 6 ? Color::Blue : Color::Green);
+                }
+
+                if (output == &reference)
+                {
+                    // Force the native path without changing any visible pixel.
+                    p.intersectClipRect({1, 0, 27, 19});
+                }
+
+                p.drawImage(area, pattern);
+                if (pass == 2 || pass == 7)
+                {
+                    p.fillRect({4, 4, 6, 5}, Color::White);
+                }
+            }
+
+            for (int y = 0; y < 19; ++y)
+            {
+                for (int x = 0; x < 28; ++x)
+                {
+                    if (scaled.pixel({x, y}) != reference.pixel({x, y}))
+                    {
+                        return 8 + mode;
+                    }
+                }
+            }
+        }
+    }
+
     Image       source(Size(12, 12)), first(Size(36, 12)), second(Size(12, 12));
     const RectF bounds(0, 0, 12, 12);
     {

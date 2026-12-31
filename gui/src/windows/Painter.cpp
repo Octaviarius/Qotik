@@ -73,6 +73,7 @@ namespace detail
 
     void Surface::recordWrite() noexcept
     {
+        capture = false;
         beginDrawing();
         if (!base.alpha() || (!writes.empty() && writes.back().intersected(state.clip) == state.clip))
         {
@@ -159,11 +160,22 @@ Painter::~Painter() noexcept
         d->drawing = false;
     }
 
+    if (d->capture)
+    {
+        if (SUCCEEDED(d->result))
+        {
+            d->captureImage();
+        }
+
+        d->capture = false;
+    }
+
     d->target = nullptr;
 }
 
 void Painter::clear(Color color)
 {
+    d->capture = false;
     if (!d->drawing && (color.alpha() == 255 || color == Color::Transparent))
     {
         d->pending         = true;

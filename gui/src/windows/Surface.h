@@ -72,6 +72,12 @@ namespace detail
             return false;
         }
 
+        // A later drawing command cancels any readback of the preceding image.
+        virtual void captureImage() noexcept
+        {
+        }
+
+        bool  capture = false;
         void  beginDrawing() noexcept;
         bool  drawing         = false;
         bool  pending         = false;

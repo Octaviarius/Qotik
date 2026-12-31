@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <climits>
+#include <cmath>
 #include <qotik/gui/Image.h>
 #include <qotik/gui/ImageBrush.h>
 #include <wincodec.h>
@@ -143,7 +144,126 @@ struct Image::Private final : detail::Surface
         return result;
     }
 
+    // One recent, fully visible software blit. Remember the native output
+    // instead of approximating Direct2D filtering and alpha rounding.
+    struct Scale
+    {
+        std::weak_ptr<detail::ImageRevision> source;
+        Rect                                 region;
+        Color                                background    = Color::Transparent;
+        bool                                 hasBackground = false;
+        bool                                 ready         = false;
+        bool                                 rejected      = false;
+        std::vector<std::uint32_t>           pixels;
+    };
+
+    std::unique_ptr<Scale> scale;
+
+    bool opaque() const
+    {
+        detail::ComPtr<IWICBitmapLock> pixels;
+        UINT                           stride = 0, bytes = 0;
+        BYTE*                          data = nullptr;
+        if (FAILED(bitmap->Lock(nullptr, WICBitmapLockRead, pixels.GetAddressOf()))
+            || FAILED(pixels->GetStride(&stride)) || FAILED(pixels->GetDataPointer(&bytes, &data))
+            || std::uint64_t(stride) * (extent.height() - 1) + std::uint64_t(extent.width()) * 4 > bytes)
+        {
+            return false;
+        }
+
+        for (int y = 0; y < extent.height(); ++y)
+        {
+            const auto* row = data + y * stride;
+            for (int x = 0; x < extent.width(); ++x)
+            {
+                if (row[4 * x + 3] != 255)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    void captureImage() noexcept override
+    {
+        const auto&   r = scale->region;
+        const WICRect area {r.x(), r.y(), r.width(), r.height()};
+        scale->ready    = SUCCEEDED(bitmap->CopyPixels(&area,
+                                                       UINT(r.width() * 4),
+                                                       UINT(scale->pixels.size() * 4),
+                                                       reinterpret_cast<BYTE*>(scale->pixels.data())));
+        scale->rejected = !scale->ready;
+    }
+
+    bool reuse(const Private& source, RectF dest, bool& remember)
+    {
+        const auto& t = state.transform;
+        if (drawing || !source.revision || t.a != 1 || t.d != 1 || t.b != 0 || t.c != 0 || t.x != 0 || t.y != 0
+            || dest.intersected(RectF(damage)) != dest || dest.size() == SizeF(source.extent)
+            || dest.width() * dest.height() > 262144 || std::floor(dest.x()) != dest.x()
+            || std::floor(dest.y()) != dest.y() || std::floor(dest.width()) != dest.width()
+            || std::floor(dest.height()) != dest.height())
+        {
+            return false;
+        }
+
+        const Rect area(int(dest.x()), int(dest.y()), int(dest.width()), int(dest.height()));
+        if (!scale)
+        {
+            scale.reset(new Scale);
+        }
+
+        auto& s = *scale;
+        if (s.source.lock() != source.revision || s.region != area || s.hasBackground != pending
+            || (pending && s.background != backgroundColor))
+        {
+            s.source        = source.revision;
+            s.region        = area;
+            s.hasBackground = pending;
+            s.background    = backgroundColor;
+            s.ready = s.rejected = false;
+            s.pixels.clear();
+            return false;
+        }
+
+        if (s.rejected)
+        {
+            return false;
+        }
+
+        if (s.ready)
+        {
+            if (writePixels(pending ? &backgroundColor : nullptr, &s))
+            {
+                pending = false;
+                base    = Color::Transparent;
+                return true;
+            }
+
+            return false;
+        }
+
+        // A mixed-alpha image can be replayed only over its original uniform
+        // background. Prior destination pixels are otherwise unconstrained.
+        if (s.pixels.empty() && !pending && !source.opaque())
+        {
+            s.rejected = true;
+            return false;
+        }
+
+        s.pixels.resize(std::size_t(area.width()) * area.height());
+        remember = true;
+        return false;
+    }
+
     bool writeBackground(Color color) noexcept override
+    {
+        return writePixels(&color, nullptr);
+    }
+
+    bool writePixels(const Color* color, const Scale* image) noexcept
     {
         // This surface owns a 32-bit premultiplied BGRA bitmap. Only opaque
         // colors and transparent black can be stored without conversion.
@@ -158,10 +278,25 @@ struct Image::Private final : detail::Surface
             return false;
         }
 
-        const auto word = (std::uint32_t(color.alpha()) << 24) | color.rgb();
-        for (int y = 0; y < extent.height(); ++y)
+        const auto region = image ? image->region : Rect();
+        if (color && region != damage)
         {
-            std::fill_n(reinterpret_cast<std::uint32_t*>(data + y * stride), extent.width(), word);
+            const auto word = (std::uint32_t(color->alpha()) << 24) | color->rgb();
+            for (int y = 0; y < extent.height(); ++y)
+            {
+                std::fill_n(reinterpret_cast<std::uint32_t*>(data + y * stride), extent.width(), word);
+            }
+        }
+
+        if (image)
+        {
+            auto* src = image->pixels.data();
+            for (int y = region.top(); y < region.bottom(); ++y)
+            {
+                auto* row = reinterpret_cast<std::uint32_t*>(data + y * stride);
+                std::copy_n(src, region.width(), row + region.left());
+                src += region.width();
+            }
         }
 
         return true;
@@ -297,9 +432,16 @@ void Painter::drawImage(RectF dest, const Image& image)
     }
 
     image.d->check();
+    bool remember = false;
+    if (d->softwareImage && static_cast<Image::Private*>(d)->reuse(*image.d, dest, remember))
+    {
+        return;
+    }
+
     d->recordWrite();
     const auto bitmap = image.d->uploaded(*d);
     d->target->DrawBitmap(bitmap.Get(), detail::bounds(dest));
+    d->capture = remember;
 }
 
 detail::Mask detail::rasterMask(ID2D1Geometry* geometry, RectF area, float scale, Size size)

@@ -511,7 +511,7 @@ and exercise native fallbacks separately from timed runs.
 | Feature | Deliverable |
 |---|---|
 | RASTER-245 ✓ | Skip empty software draw sessions and write solid backgrounds without a native command batch. |
-| RESAMPLE-246 | Reuse verified opaque resampling results for repeated software image draws. |
+| RESAMPLE-246 ✓ | Reuse verified opaque resampling results for repeated software image draws. |
 | INTERIOR-247 | Limit Fusion item view decoration to the damaged part of the frame. |
 | SHORTTEXT-248 | Reduce layout work after local changes in short multiline documents. |
 | CYRILLIC-249 | Extend paragraph layout reuse to Cyrillic while retaining native shaping. |
