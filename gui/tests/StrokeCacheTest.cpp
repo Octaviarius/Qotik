@@ -2,6 +2,7 @@
 #include <qotik/gui/Image.h>
 #include <qotik/gui/Painter.h>
 #include <qotik/gui/PainterPath.h>
+#include <qotik/gui/Shape.h>
 
 using namespace qotik;
 
@@ -44,6 +45,27 @@ int main()
     if (image.pixel({4, 10}).alpha() || image.pixel({74, 10}).alpha() || image.pixel({79, 10}) != Color::Red)
     {
         return 2;
+    }
+
+    // Reuse both bands after the previous target and its brushes are gone.
+    for (int x : {0, 8, 1})
+    {
+        Image       target(Size(56, 32));
+        const auto  outline = Shape::rectangle(1).outline({0, 0, 40, 24});
+        const Color edge    = x ? Color::Red : Color::Blue;
+        {
+            Painter painter(target);
+            painter.clear(Color::White);
+            painter.translate(x, 0);
+            painter.strokePathInside(outline, Pen(Color::Black, 2));
+            painter.strokePathInside(outline, Pen(edge, 1));
+        }
+
+        if (target.pixel({x, 12}) != edge || target.pixel({x + 1, 12}) != Color::Black
+            || target.pixel({x + 2, 12}) != Color::White || target.pixel({x + 40, 12}) != Color::White)
+        {
+            return 3;
+        }
     }
 
     {

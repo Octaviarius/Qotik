@@ -34,6 +34,7 @@ namespace detail
     }
 
     void releaseFonts() noexcept;
+    void releaseStrokes() noexcept;
 
     struct DrawingState
     {
@@ -48,7 +49,6 @@ namespace detail
     };
 
     struct ShadowCache;
-    struct StrokeCache;
     struct UploadCache;
     struct GradientCache;
     struct BlurBuffers;
@@ -101,7 +101,6 @@ namespace detail
         std::vector<DrawingState>       stack;
         std::vector<ComPtr<ID2D1Layer>> masks;
         std::shared_ptr<ShadowCache>    shadows;
-        std::shared_ptr<StrokeCache>    strokes;
         std::shared_ptr<UploadCache>    uploads;
         std::shared_ptr<GradientCache>  gradients;
         std::shared_ptr<BlurBuffers>    blurBuffers;

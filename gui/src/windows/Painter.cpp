@@ -32,6 +32,7 @@ namespace detail
 
     void releaseFactory() noexcept
     {
+        releaseStrokes();
         drawingFactory.Reset();
     }
 

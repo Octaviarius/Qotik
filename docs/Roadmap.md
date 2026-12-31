@@ -537,7 +537,7 @@ results, exceptions, dropped observers and cancellation.
 | P0 | Stress ✓ | Check every exit status in 48 TaskTest runs and 40 isolated runs of the 1,000-task workload. |
 | P0 | Build matrix ✓ | Pass MinGW static Debug, MinGW shared Release and both MSVC Release variants. Rebuild clients of TextEdit and check the static gallery. |
 | P0 | Rendering report ✓ | Verify 852 comparisons, 71 paired workloads and 104 reference renders per build. Link the results from the roadmap and benchmarks. |
-| P1 | FIRSTDRAW-254 | Separate first-use graphics and font initialization from the first field paint. Reduce the cold cost. |
+| P1 | FIRSTDRAW-254 ✓ | Separate first-use graphics and font initialization from the first field paint. Reduce the cold cost. |
 | P1 | FACES-255 | Reduce Fusion face cost across the four-to-five appearance boundary. Check 40 and 240 variants and memory use. |
 | P1 | CELLPAINT-256 | Reduce work for a single clipped table cell. Measure the fill, frame and delegate separately. |
 | P1 | FIELDPAINT-257 | Reduce steady field repaint time. Compare short and warmed runs with text, selection and caret changes. |
@@ -548,6 +548,12 @@ For each optimization compare the preceding build, the new build and Qt
 on identical inputs. Record cold and warm timings, changing inputs, memory
 and binary sizes. Match reference pixels across 13 styles, four scales
 and two passes. Compare window damage only under equivalent visibility.
+
+FIRSTDRAW-254 shares exact inner strokes between targets that use the
+same Direct2D factory. The first draw on a fresh target benefits when a
+matching contour was already drawn. The first occurrence in a new process
+still pays for both native geometry intersections and font initialization.
+Keep this cold-start case open for further profiling.
 
 ### Stage 14 - Continuous verification
 

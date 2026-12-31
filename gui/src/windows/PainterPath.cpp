@@ -426,6 +426,15 @@ namespace detail
             return slot.first.geometry.Get();
         }
     };
+
+    // Direct2D path geometry belongs to the factory. Keep one bounded cache
+    // per drawing thread, including when painting a new offscreen surface.
+    static thread_local StrokeCache strokes;
+
+    void releaseStrokes() noexcept
+    {
+        strokes = StrokeCache();
+    }
 } // namespace detail
 
 void Painter::strokePathInside(const PainterPath& path, Pen pen)
@@ -438,12 +447,7 @@ void Painter::strokePathInside(const PainterPath& path, Pen pen)
     // Retain only short UI contours. Large user paths can expand into much larger bands.
     if (path.d->commands.size() <= 32)
     {
-        if (!d->strokes)
-        {
-            d->strokes = std::make_shared<detail::StrokeCache>();
-        }
-
-        auto* geometry = d->strokes->get(path, pen.width());
+        auto* geometry = detail::strokes.get(path, pen.width());
         d->target->FillGeometry(geometry, d->ink(pen.color()));
         return;
     }
