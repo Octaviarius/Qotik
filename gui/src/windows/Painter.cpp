@@ -324,6 +324,16 @@ void Painter::fillRect(RectF rect, Color color)
             return;
         }
 
+        // Before a native command or clip, an aligned opaque fill needs
+        // no sampling, blending, or path antialiasing.
+        if (!d->drawing && color.alpha() == 255 && t.a == 1 && t.d == 1 && t.b == 0 && t.c == 0 && t.x == 0 && t.y == 0
+            && d->writeRectangle(rect, color))
+        {
+            d->pending = false;
+            d->base    = Color::Transparent;
+            return;
+        }
+
         d->target->FillRectangle(detail::bounds(rect), d->ink(color));
     }
 }

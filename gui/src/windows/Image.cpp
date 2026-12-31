@@ -13,6 +13,39 @@ namespace qotik
 {
 namespace
 {
+    // Keep the native mapping alive only while the backing pixels are in use.
+    // WIC may expose padded rows even when the requested region is narrow.
+    struct BitmapPixels
+    {
+        detail::ComPtr<IWICBitmapLock> mapping;
+        BYTE*                          data   = nullptr;
+        UINT                           stride = 0;
+
+        bool map(IWICBitmap* bitmap, Rect area, DWORD access) noexcept
+        {
+            const WICRect r {area.x(), area.y(), area.width(), area.height()};
+            UINT          bytes = 0;
+            return !area.isEmpty() && SUCCEEDED(bitmap->Lock(&r, access, mapping.GetAddressOf()))
+                && SUCCEEDED(mapping->GetStride(&stride)) && SUCCEEDED(mapping->GetDataPointer(&bytes, &data))
+                && !(stride % 4) && !(reinterpret_cast<std::uintptr_t>(data) % alignof(std::uint32_t))
+                && std::uint64_t(stride) * (r.Height - 1) + std::uint64_t(r.Width) * 4 <= bytes;
+        }
+
+        std::uint32_t* row(int y) const noexcept
+        {
+            return reinterpret_cast<std::uint32_t*>(data + y * stride);
+        }
+
+        void fill(Size size, Color color) const noexcept
+        {
+            const auto word = (std::uint32_t(color.alpha()) << 24) | color.rgb();
+            for (int y = 0; y < size.height(); ++y)
+            {
+                std::fill_n(row(y), size.width(), word);
+            }
+        }
+    };
+
     struct Apartment
     {
         Apartment()
@@ -161,22 +194,18 @@ struct Image::Private final : detail::Surface
 
     bool opaque() const
     {
-        detail::ComPtr<IWICBitmapLock> pixels;
-        UINT                           stride = 0, bytes = 0;
-        BYTE*                          data = nullptr;
-        if (FAILED(bitmap->Lock(nullptr, WICBitmapLockRead, pixels.GetAddressOf()))
-            || FAILED(pixels->GetStride(&stride)) || FAILED(pixels->GetDataPointer(&bytes, &data))
-            || std::uint64_t(stride) * (extent.height() - 1) + std::uint64_t(extent.width()) * 4 > bytes)
+        BitmapPixels pixels;
+        if (!pixels.map(bitmap.Get(), Rect({}, extent), WICBitmapLockRead))
         {
             return false;
         }
 
         for (int y = 0; y < extent.height(); ++y)
         {
-            const auto* row = data + y * stride;
+            const auto* row = pixels.row(y);
             for (int x = 0; x < extent.width(); ++x)
             {
-                if (row[4 * x + 3] != 255)
+                if ((row[x] >> 24) != 255)
                 {
                     return false;
                 }
@@ -263,29 +292,46 @@ struct Image::Private final : detail::Surface
         return writePixels(&color, nullptr);
     }
 
-    bool writePixels(const Color* color, const Scale* image) noexcept
+    bool writeRectangle(RectF rect, Color color) noexcept override
     {
-        // This surface owns a 32-bit premultiplied BGRA bitmap. Only opaque
-        // colors and transparent black can be stored without conversion.
-        detail::ComPtr<IWICBitmapLock> pixels;
-        UINT                           stride = 0, bytes = 0;
-        BYTE*                          data = nullptr;
-        if (FAILED(bitmap->Lock(nullptr, WICBitmapLockWrite, pixels.GetAddressOf()))
-            || FAILED(pixels->GetStride(&stride)) || FAILED(pixels->GetDataPointer(&bytes, &data)) || stride % 4
-            || reinterpret_cast<std::uintptr_t>(data) % alignof(std::uint32_t)
-            || std::uint64_t(stride) * (extent.height() - 1) + std::uint64_t(extent.width()) * 4 > bytes)
+        const auto r = rect.intersected(RectF(damage));
+        if (r.isEmpty() || r.left() != std::floor(r.left()) || r.top() != std::floor(r.top())
+            || r.right() != std::floor(r.right()) || r.bottom() != std::floor(r.bottom()))
         {
             return false;
         }
 
-        const auto region = image ? image->region : Rect();
+        if (pending && !writeBackground(backgroundColor))
+        {
+            return false;
+        }
+
+        const Rect   patch(int(r.x()), int(r.y()), int(r.width()), int(r.height()));
+        BitmapPixels pixels;
+        if (!pixels.map(bitmap.Get(), patch, WICBitmapLockWrite))
+        {
+            return false;
+        }
+
+        pixels.fill(patch.size(), color);
+        return true;
+    }
+
+    bool writePixels(const Color* color, const Scale* image) noexcept
+    {
+        // This surface owns a 32-bit premultiplied BGRA bitmap. Only opaque
+        // colors and transparent black can be stored without conversion.
+        BitmapPixels pixels;
+        const auto   region = image ? image->region : Rect();
+        const auto   area   = color ? damage : region;
+        if (!pixels.map(bitmap.Get(), area, WICBitmapLockWrite))
+        {
+            return false;
+        }
+
         if (color && region != damage)
         {
-            const auto word = (std::uint32_t(color->alpha()) << 24) | color->rgb();
-            for (int y = 0; y < extent.height(); ++y)
-            {
-                std::fill_n(reinterpret_cast<std::uint32_t*>(data + y * stride), extent.width(), word);
-            }
+            pixels.fill(extent, *color);
         }
 
         if (image)
@@ -293,8 +339,8 @@ struct Image::Private final : detail::Surface
             auto* src = image->pixels.data();
             for (int y = region.top(); y < region.bottom(); ++y)
             {
-                auto* row = reinterpret_cast<std::uint32_t*>(data + y * stride);
-                std::copy_n(src, region.width(), row + region.left());
+                auto* row = pixels.row(y - area.top());
+                std::copy_n(src, region.width(), row + (region.left() - area.left()));
                 src += region.width();
             }
         }

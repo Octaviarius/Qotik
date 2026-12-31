@@ -45,6 +45,79 @@ int main()
         return 7;
     }
 
+    Image stripes(Size(103, 57)), reference(Size(103, 57));
+    for (auto* out : {&stripes, &reference})
+    {
+        {
+            Painter p(*out);
+            p.clear(Color::Green);
+            if (out == &reference)
+            {
+                // An empty native draw starts a Direct2D session.
+                p.fillRect({0, 0, 1, 1}, Color::Transparent);
+            }
+
+            for (int x = -2; x < 103; x += 7)
+            {
+                p.fillRect({float(x), 4, 5, 52}, Color(22, 33, static_cast<unsigned char>(x + 40)));
+            }
+        }
+
+        {
+            Painter p(*out);
+            if (out == &reference)
+            {
+                p.fillRect({0, 0, 1, 1}, Color::Transparent);
+            }
+
+            p.fillRect({41, 3, 8, 43}, Color::White);
+            p.fillRect({3.5f, 1.25f, 55, 31}, Color(0, 0, 255, 124));
+            p.fillRect({23, 24, 28, 9}, Color::Red);
+        }
+    }
+
+    for (int y = 0; y < 57; ++y)
+    {
+        for (int x = 0; x < 103; ++x)
+        {
+            if (stripes.pixel({x, y}) != reference.pixel({x, y}))
+            {
+                return 8;
+            }
+        }
+    }
+
+    Image patch(Size(3, 2)), output(Size(21, 18));
+    {
+        Painter p(patch);
+        p.clear(Color::Red);
+        p.fillRect({2, 1, 1, 1}, Color::Blue);
+    }
+
+    for (int i = 0; i < 8; ++i)
+    {
+        {
+            Painter p(output);
+            p.clear(i % 2 ? Color::Green : Color::White);
+        }
+
+        {
+            Painter p(output);
+            if (i == 6)
+            {
+                p.intersectClipRect({2, 2, 3, 3});
+            }
+
+            p.drawImage({2, 2, 17, 11}, patch);
+        }
+
+        if (output.pixel({2, 2}) != Color::Red || output.pixel({18, 12}) != (i == 6 ? Color::White : Color::Blue)
+            || output.pixel({0, 0}) != (i % 2 ? Color::Green : Color::White))
+        {
+            return 9;
+        }
+    }
+
     Image source(Size(8, 8));
     Image dest(Size(16, 16));
     if (source.pixel({}) != Color::Transparent)

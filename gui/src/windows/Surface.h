@@ -72,6 +72,11 @@ namespace detail
             return false;
         }
 
+        virtual bool writeRectangle(RectF, Color) noexcept
+        {
+            return false;
+        }
+
         // A later drawing command cancels any readback of the preceding image.
         virtual void captureImage() noexcept
         {

@@ -516,6 +516,7 @@ and exercise native fallbacks separately from timed runs.
 | SHORTTEXT-248 ✓ | Reduce layout work after local changes in short multiline documents. |
 | CYRILLIC-249 ✓ | Extend paragraph layout reuse to Cyrillic while retaining native shaping. |
 | BRUSHES-250 ✓ | Reduce repeated border and gradient construction for varying Fusion faces. |
+| PATCHES-251 ✓ | Write opaque integer rectangles without a native draw submission. |
 
 ### Stage 14 - Continuous verification
 
