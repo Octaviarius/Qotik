@@ -30,11 +30,18 @@ bool Style::contains(Primitive element, Rect bounds, Point point) const
     return bounds.contains(point) && shape(element, bounds).contains(RectF(bounds), PointF(point) + PointF(0.5f, 0.5f));
 }
 
-void detail::drawCheck(Painter& p, Rect bounds, Color ink)
+void detail::drawCheck(Painter& p, Rect bounds, Color ink, States states)
 {
     const RectF area(bounds);
     const auto  center = area.center();
     const float u      = (std::min)(area.width(), area.height()) / 4;
+    if (states.testFlag(State::PartiallyChecked))
+    {
+        const float height = (std::max)(1.f, u * 0.6f);
+        p.fillRect({center.x() - u, center.y() - height / 2, 2 * u, height}, ink);
+        return;
+    }
+
     PainterPath mark;
     mark.moveTo(center + PointF(-u, 0));
     mark.lineTo(center + PointF(-0.25f * u, 0.75f * u));

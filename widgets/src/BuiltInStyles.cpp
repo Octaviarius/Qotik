@@ -210,7 +210,8 @@ namespace
                     const auto& palette = colors(option);
                     detail::drawCheck(p,
                                       option.rect,
-                                      option.states.testFlag(State::Enabled) ? palette.text : palette.muted);
+                                      option.states.testFlag(State::Enabled) ? palette.text : palette.muted,
+                                      option.states);
                 }
 
                 return;

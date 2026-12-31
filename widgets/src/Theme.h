@@ -557,7 +557,7 @@ namespace detail
                 }
                 else
                 {
-                    drawCheck(p, r, ink);
+                    drawCheck(p, r, ink, option.states);
                 }
             }
         }

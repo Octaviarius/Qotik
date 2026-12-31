@@ -193,7 +193,7 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             }
             else
             {
-                detail::drawCheck(p, r, palette.onAccent);
+                detail::drawCheck(p, r, palette.onAccent, states);
             }
 
             return;

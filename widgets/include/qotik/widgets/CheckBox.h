@@ -1,6 +1,6 @@
 /**
  * \file
- * \brief Two-state selection control.
+ * \brief Two-state and three-state selection control.
  */
 #pragma once
 
@@ -13,8 +13,26 @@ namespace qotik
 /** \addtogroup widgets */
 /** \{ */
 
-/** \brief A text toggle. The indicator and caption share the whole clickable area.
- * Both user activation and property writes notify toggled once per change.
+/** \brief Selection represented by a check box. */
+enum class CheckState
+{
+    Unchecked,        /**< No selection. */
+    PartiallyChecked, /**< A mixed selection, such as a group with some selected items. */
+    Checked           /**< Full selection. */
+};
+
+/** \brief A GUI-thread text toggle with a shared hit area for the indicator and caption.
+ *
+ * Two states are available by default. With setTristate() enabled, clicks and
+ * Space cycle through unchecked, partially checked and checked. Programmatic
+ * changes never emit clicked. Keep the control alive during notification.
+ *
+ * \code{.cpp}
+ * qotik::CheckBox group;
+ * group.setCheckState(qotik::CheckState::PartiallyChecked);
+ * group.toggle();
+ * assert(group.checkState() == qotik::CheckState::Checked);
+ * \endcode
  */
 class CheckBox : public Pressable
 {
@@ -25,9 +43,14 @@ public:
     /** \brief Releases this control and its attached children. */
     QOTIK_WIDGETS_EXPORT ~CheckBox() override;
 
-    Property<std::string> text;                      /**< UTF-8 caption. */
-    Property<bool>        checked;                   /**< Persistent selection. */
-    Signal<bool>&         toggled = checked.changed; /**< Alias for the checked property notification. */
+    Property<std::string> text;    /**< UTF-8 caption. */
+    Property<bool>        checked; /**< True for partial or full selection. Assigning the same value does nothing. */
+    Signal<bool>&         toggled = checked.changed; /**< Reports only changes to the Boolean selection. */
+
+    /** \brief Reports each distinct selection, including transitions between partial and full.
+     * Sent before external toggled observers and before clicked on a successful activation.
+     */
+    Signal<CheckState> checkStateChanged;
 
     /** \brief Sets the caption. \param value UTF-8 text. */
     void setText(const std::string& value)
@@ -35,22 +58,58 @@ public:
         text = value;
     }
 
-    /** \brief Returns the selection, independent of the current pointer state. */
+    /** \brief Returns true for both partial and full selection. */
     bool isChecked() const noexcept
     {
         return checked.value();
     }
 
-    /** \brief Sets the selection without a click. \param value New state. */
+    /** \brief Chooses a definite state without clicking.
+     * \param value True selects fully, including when the current selection is partial.
+     */
     void setChecked(bool value)
     {
-        checked = value;
+        setCheckState(value ? CheckState::Checked : CheckState::Unchecked);
     }
 
-    /** \brief Reverses the selection even when input is disabled. */
+    /** \brief Returns whether activation cycles through three states. */
+    bool isTristate() const noexcept
+    {
+        return m_tristate;
+    }
+
+    /** \brief Enables or disables the partial step. Radio buttons always remain two-state.
+     * \param on False converts a partial selection to a full one, preserving isChecked().
+     */
+    QOTIK_WIDGETS_EXPORT void setTristate(bool on = true);
+
+    /** \brief Returns the exact selection, independent of pointer and keyboard input. */
+    CheckState checkState() const noexcept
+    {
+        if (!isChecked())
+        {
+            return CheckState::Unchecked;
+        }
+
+        return m_partial ? CheckState::PartiallyChecked : CheckState::Checked;
+    }
+
+    /** \brief Changes the selection without clicking, including when disabled.
+     * \param state Selecting PartiallyChecked enables three states. Radio buttons ignore that value.
+     */
+    QOTIK_WIDGETS_EXPORT void setCheckState(CheckState state);
+
+    /** \brief Advances through the enabled states without a click, even if input is disabled. */
     void toggle()
     {
-        setChecked(!isChecked());
+        if (isTristate() && checkState() != CheckState::Checked)
+        {
+            setCheckState(isChecked() ? CheckState::Checked : CheckState::PartiallyChecked);
+        }
+        else
+        {
+            setChecked(!isChecked());
+        }
     }
 
     /** \brief Returns the size of the indicator and caption with spacing. */
@@ -117,7 +176,11 @@ protected:
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
 
 private:
+    void syncCheckState();
+
     IconPlacement m_icon;
+    bool          m_tristate = false;
+    bool          m_partial  = false;
 };
 
 /** \} */

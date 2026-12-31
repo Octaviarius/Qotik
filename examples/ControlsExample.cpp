@@ -548,6 +548,9 @@ private:
             auto* check = new CheckBox(panel);
             check->setText("Checked");
             check->setChecked(true);
+            auto* mixed = new CheckBox(panel);
+            mixed->setText("Mixed selection");
+            mixed->setCheckState(CheckState::PartiallyChecked);
             auto* field = new LineEdit(panel);
             field->setText("Sample text");
             auto* choice = new ComboBox(panel);
