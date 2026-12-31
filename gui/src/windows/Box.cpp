@@ -205,7 +205,11 @@ void Painter::drawBox(RectF r, const Box& box)
 
         for (const auto& layer : box.effects->backgrounds)
         {
-            if (layer.gradient)
+            if (layer.image)
+            {
+                fillPath(path, *layer.image);
+            }
+            else if (layer.gradient)
             {
                 fillPath(path, *layer.gradient);
             }

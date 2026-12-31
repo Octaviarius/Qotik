@@ -1,8 +1,11 @@
+#include "Contours.h"
 #include "Shadow.h"
 #include "Surface.h"
 
+#include <algorithm>
 #include <climits>
 #include <qotik/gui/Image.h>
+#include <qotik/gui/ImageBrush.h>
 #include <wincodec.h>
 
 namespace qotik
@@ -230,5 +233,84 @@ detail::Mask detail::rasterMask(ID2D1Geometry* geometry, RectF area, float scale
     }
 
     return mask;
+}
+
+void Painter::fillPath(const PainterPath& path, const ImageBrush& brush)
+{
+    const auto r = path.bounds();
+    if (r.isEmpty())
+    {
+        return;
+    }
+
+    const auto& image = brush.image;
+    image.d->check();
+    const auto  size = image.size();
+    const float w = float(size.width()), h = float(size.height());
+    const auto  s = brush.slices;
+    if (brush.fit == ImageFit::NineSlice
+        && (s.left() < 0 || s.right() < 0 || s.top() < 0 || s.bottom() < 0 || s.left() >= size.width() - s.right()
+            || s.top() >= size.height() - s.bottom()))
+    {
+        throw std::invalid_argument("Invalid image slices");
+    }
+
+    detail::ComPtr<ID2D1Bitmap> bitmap;
+    detail::checkResult(d->target->CreateBitmapFromWicBitmap(image.d->bitmap.Get(), nullptr, bitmap.GetAddressOf()),
+                        "Upload fill");
+    auto* geometry = detail::PathGeometry::get(path);
+    if (brush.fit == ImageFit::Tile)
+    {
+        detail::ComPtr<ID2D1BitmapBrush> pattern;
+        const auto props = D2D1::BitmapBrushProperties(D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE_WRAP);
+        detail::checkResult(d->target->CreateBitmapBrush(bitmap.Get(), props, pattern.GetAddressOf()), "Tile brush");
+        pattern->SetTransform(D2D1::Matrix3x2F::Translation(r.x(), r.y()));
+        d->target->FillGeometry(geometry, pattern.Get());
+        return;
+    }
+
+    detail::ComPtr<ID2D1Layer> layer;
+    detail::checkResult(d->target->CreateLayer(nullptr, layer.GetAddressOf()), "Image mask");
+    d->target->PushLayer(D2D1::LayerParameters(detail::bounds(r), geometry), layer.Get());
+    if (brush.fit == ImageFit::NineSlice)
+    {
+        // Reduce opposite margins proportionally if the destination cannot hold both corners.
+        const float x   = (std::min)(1.f, r.width() / (std::max)(1, s.left() + s.right()));
+        const float y   = (std::min)(1.f, r.height() / (std::max)(1, s.top() + s.bottom()));
+        const float u[] = {0, float(s.left()), w - s.right(), w}, v[] = {0, float(s.top()), h - s.bottom(), h};
+        const float dx[] = {r.left(), r.left() + x * s.left(), r.right() - x * s.right(), r.right()};
+        const float dy[] = {r.top(), r.top() + y * s.top(), r.bottom() - y * s.bottom(), r.bottom()};
+        for (int j = 0; j < 3; ++j)
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                if (dx[i] >= dx[i + 1] || dy[j] >= dy[j + 1])
+                {
+                    continue;
+                }
+
+                const auto source = D2D1::RectF(u[i], v[j], u[i + 1], v[j + 1]);
+                const auto dest   = D2D1::RectF(dx[i], dy[j], dx[i + 1], dy[j + 1]);
+                d->target->DrawBitmap(bitmap.Get(), dest, 1, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, source);
+            }
+        }
+    }
+    else
+    {
+        const float x = r.width() / w, y = r.height() / h;
+        const float scale = brush.fit == ImageFit::Contain ? (std::min)(x, y) :
+                            brush.fit == ImageFit::Cover   ? (std::max)(x, y) :
+                                                             1.f;
+        const auto  clamp = [](float f) { return (std::min)(1.f, (std::max)(0.f, f)); };
+        const RectF dest  = brush.fit == ImageFit::Stretch ?
+                                r :
+                                RectF(r.x() + (r.width() - w * scale) * clamp(brush.anchor.x()),
+                                      r.y() + (r.height() - h * scale) * clamp(brush.anchor.y()),
+                                      w * scale,
+                                      h * scale);
+        d->target->DrawBitmap(bitmap.Get(), detail::bounds(dest));
+    }
+
+    d->target->PopLayer();
 }
 } // namespace qotik

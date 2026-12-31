@@ -5,13 +5,14 @@
 #pragma once
 #include <qotik/gui/Gradient.h>
 #include <qotik/gui/Gui.h>
+#include <qotik/gui/ImageBrush.h>
 #include <qotik/gui/Pen.h>
 namespace qotik
 {
 /** \addtogroup gui */
 /** \{ */
 
-/** \brief A uniform tint or borrowed gradient in local painter coordinates. */
+/** \brief A tint, borrowed image or gradient in local painter coordinates. */
 struct BackgroundLayer
 {
     /** \brief Adds a solid layer. \param color Fill color with alpha. */
@@ -28,8 +29,18 @@ struct BackgroundLayer
 
     /** \brief Prevents borrowing temporaries. */
     BackgroundLayer(const Gradient&&) = delete;
-    Color           color             = Color::Transparent; /**< Uniform color when no gradient is set. */
-    const Gradient* gradient          = nullptr;            /**< Optional linear or radial fill. */
+    /** \brief Adds a borrowed image. \param fill Keep brush and image alive until drawing completes. */
+    BackgroundLayer(const ImageBrush& fill)
+        : image(&fill)
+    {
+    }
+
+    /** \brief Prevents borrowing temporary brushes. */
+    BackgroundLayer(const ImageBrush&&) = delete;
+    const ImageBrush* image             = nullptr; /**< Optional image fill. */
+
+    Color           color    = Color::Transparent; /**< Uniform color when no gradient is set. */
+    const Gradient* gradient = nullptr;            /**< Optional linear or radial fill. */
 };
 
 /** \brief Independent inward pens. When supplied these replace the uniform border. */

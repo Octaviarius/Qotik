@@ -20,6 +20,7 @@ namespace qotik
 
 class PainterPath;
 struct Box;
+struct ImageBrush;
 struct Gradient;
 class Image;
 
@@ -68,6 +69,13 @@ public:
     {
         drawBox(RectF(rect), box);
     }
+
+    /** \brief Maps a bitmap onto a closed contour using its local bounds.
+     * \param path Target silhouette. \param brush Mapping and borrowed bitmap.
+     * \throws std::invalid_argument For invalid slice margins.
+     * \throws std::logic_error For an image with an active painter.
+     */
+    QOTIK_GUI_EXPORT void fillPath(const PainterPath& path, const ImageBrush& brush);
 
     /** \brief Clears the current clip. \param color Replacement color. */
     QOTIK_GUI_EXPORT void clear(Color color);
