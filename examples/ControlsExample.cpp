@@ -15,6 +15,7 @@
 #include <qotik/widgets/Label.h>
 #include <qotik/widgets/LineEdit.h>
 #include <qotik/widgets/ListView.h>
+#include <qotik/widgets/Menu.h>
 #include <qotik/widgets/ProgressBar.h>
 #include <qotik/widgets/RadioButton.h>
 #include <qotik/widgets/ScrollArea.h>
@@ -175,6 +176,17 @@ public:
         tree.setExpanded(model->index(0), true);
         list.setCurrentIndex(model->index(0));
         buildPages();
+        contextMenu.addAction("Next style")->triggered.connect([this] { nextStyle.trigger(); });
+        auto& pages = contextMenu.addMenu("Go to");
+        pages.addAction("Controls")->triggered.connect([this] { tabs.setCurrentIndex(0); });
+        pages.addAction("Containers")->triggered.connect([this] { tabs.setCurrentIndex(1); });
+        contextMenuRequested.connect([this](Widget*, Point point) {
+            contextMenu.showAt({
+                point,
+                {1, 1}
+            });
+        });
+
         hint.setText("F2 edits a cell.   Enter saves.   Esc cancels.   Ctrl+T cycles styles.");
         fixedHeight(hint, 24);
         resize(980, 660);
@@ -467,6 +479,8 @@ private:
         tree.setCurrentIndex(row);
         input.selectAll();
     }
+
+    Menu contextMenu {&root()};
 
     RadioGroup                   status;
     CommonStyle                  heading;

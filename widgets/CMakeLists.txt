@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/Menu.cpp
     src/TabBar.cpp
     src/Splitter.cpp
     src/FormLayout.cpp
@@ -60,6 +61,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            Menu
             Separator
             ScrollFit
             TabWidget
