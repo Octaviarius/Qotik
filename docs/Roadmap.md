@@ -380,7 +380,7 @@ styles as each control lands. Use one branch per feature.
 | TRANSITION-174 | Animate hover, press and check changes. |
 | DARKPALETTE-175 | Provide light and dark style palettes. |
 | SYSTEMTHEME-176 | Read the system appearance and colors. |
-| STYLEGALLERY-177 | Exercise all controls and styles in an interactive gallery. |
+| STYLEGALLERY-177 ✓ | Exercise all controls and styles in an interactive gallery. |
 
 ### Stage 9 - Linux (P1)
 

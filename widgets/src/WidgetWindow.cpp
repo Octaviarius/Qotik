@@ -25,6 +25,12 @@ void WidgetWindow::resizeEvent(const ResizeEvent&)
 
 void WidgetWindow::paintEvent(const PaintEvent&)
 {
+    Painter painter(*this);
+    render(painter);
+}
+
+void WidgetWindow::render(Painter& painter)
+{
     if (m_layoutPending)
     {
         m_layoutPending = false;
@@ -32,8 +38,9 @@ void WidgetWindow::paintEvent(const PaintEvent&)
         m_root.activateLayout();
     }
 
-    Painter painter(*this);
-    painter.clear(m_root.palette().window);
+    painter.save();
+    painter.intersectClipRect(m_root.rect());
+    painter.fillRect(m_root.rect(), m_root.palette().window);
     m_root.render(painter);
     if (m_focus)
     {
@@ -44,6 +51,8 @@ void WidgetWindow::paintEvent(const PaintEvent&)
             m_focus->paintPopup(painter);
         }
     }
+
+    painter.restore();
 }
 
 HitResult WidgetWindow::widgetAt(Point point)

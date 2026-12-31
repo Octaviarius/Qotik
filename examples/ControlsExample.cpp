@@ -1,6 +1,11 @@
+#include <algorithm>
+#include <cstdio>
 #include <qotik/core/Application.h>
+#include <qotik/gui/Painter.h>
+#include <qotik/widgets/Action.h>
 #include <qotik/widgets/BoxLayout.h>
 #include <qotik/widgets/Button.h>
+#include <qotik/widgets/CheckBox.h>
 #include <qotik/widgets/ComboBox.h>
 #include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/Frame.h>
@@ -10,6 +15,7 @@
 #include <qotik/widgets/ListView.h>
 #include <qotik/widgets/ProgressBar.h>
 #include <qotik/widgets/RadioButton.h>
+#include <qotik/widgets/ScrollArea.h>
 #include <qotik/widgets/Slider.h>
 #include <qotik/widgets/Spacer.h>
 #include <qotik/widgets/StringModel.h>
@@ -34,10 +40,11 @@ void fixedHeight(Widget& widget, int height)
 class Showcase : public WidgetWindow
 {
 public:
-    Showcase()
+    explicit Showcase(const std::string& initial = {})
     {
         setTitle("Qotik Controls");
-        root().setLayout<BoxLayout>(Orientation::Vertical, 16, Margins(28, 24, 28, 20));
+        root().setLayout<BoxLayout>(Orientation::Vertical, 14, Margins(24, 18, 24, 16));
+        area.content().setLayout<BoxLayout>(Orientation::Vertical, 16, Margins(4, 4, 4, 4));
         header.setLayout<BoxLayout>(Orientation::Horizontal, 12);
         SizePolicy naturalHeight;
         naturalHeight.vertical = Policy::Fixed;
@@ -45,9 +52,19 @@ public:
         styles.setSizePolicy(naturalHeight);
         heading.font = Font("Segoe UI", 25);
         heading.font.setBold(true);
-        title.setText("Project browser");
+        title.setText("Widget gallery");
+        enabled.setText("Enable controls");
+        enabled.setChecked(true);
+        enabled.toggled.connect([this](bool on) { area.setEnabled(on); });
         title.setStyle(&heading);
-        styles.setItems(StyleRegistry::names());
+        const auto names = StyleRegistry::names();
+        styles.setItems(names);
+        const auto match = std::find(names.begin(), names.end(), initial);
+        if (match != names.end())
+        {
+            styles.setCurrentIndex(int(match - names.begin()));
+        }
+
         styles.currentIndexChanged.connect([this](int) { applyStyle(); });
         applyStyle();
 
@@ -64,7 +81,14 @@ public:
             percent.setText("Completion   " + std::to_string(value) + "%");
         });
 
+        position.setPageSize(25);
+        position.valueChanged.connect([this](int value) { slider.setValue(value); });
+        slider.valueChanged.connect([this](int value) { position.setValue(value); });
         slider.setValue(65);
+        nextStyle.setShortcut(std::make_shared<Shortcut>('T', true));
+        addShortcut(nextStyle.shortcut());
+        nextStyle.triggered.connect(
+            [this] { styles.setCurrentIndex((styles.currentIndex() + 1) % int(StyleRegistry::names().size())); });
         submit.clicked.connect([this]() { append(); });
         input.accepted.connect([this]() { append(); });
 
@@ -78,6 +102,7 @@ public:
         SizePolicy growing;
         growing.vertical = Policy::Expanding;
         views.setSizePolicy(growing);
+        area.setSizePolicy(growing);
         model = std::make_shared<StringModel>(2);
         for (const auto* name : {"Atlas", "Orion", "Vega", "Polaris", "Luna", "Gemini", "Aurora", "Artemis", "Apollo"})
         {
@@ -92,10 +117,117 @@ public:
         tree.setModel(model);
         tree.setExpanded(model->index(0), true);
         list.setCurrentIndex(model->index(0));
-        hint.setText(
-            "Select a cell and press F2 to edit.   Enter saves, Esc cancels.   Use the arrow keys to navigate.");
+        hint.setText("F2 edits a cell.   Enter saves.   Esc cancels.   Ctrl+T cycles styles.");
         fixedHeight(hint, 24);
-        resize(900, 600);
+        resize(980, 660);
+    }
+
+    void layoutWidgets() override
+    {
+        root().activateLayout();
+        const auto viewport = area.size();
+        const int  width    = (std::max)(viewport.width(), 760);
+        const int  height   = (std::max)(viewport.height(),
+                                         controls.preferredSize().height() + position.preferredSize().height() + 238);
+        area.setContentSize({width, height});
+    }
+
+    bool verify()
+    {
+        const auto names = StyleRegistry::names();
+        resize(980, 660);
+        for (int i = 0; i < int(names.size()); ++i)
+        {
+            styles.setCurrentIndex(i);
+            layoutWidgets();
+            root().activateLayout();
+            if (styles.currentText() != names[i] || &list.style() != theme.get() || area.verticalBar().isVisible())
+            {
+                return false;
+            }
+
+            for (int scale : {4, 5, 6, 8})
+            {
+                const int w = rect().width() * scale / 4, h = rect().height() * scale / 4;
+                Image     target(Size(w + 8, h + 8));
+                {
+                    Painter painter(target);
+                    painter.clear(Color::Transparent);
+                    painter.translate(4, 4);
+                    painter.scale(scale / 4.f, scale / 4.f);
+                    render(painter);
+                }
+
+                for (int y = 0; y < h + 8; ++y)
+                {
+                    if (target.pixel({2, y}).alpha() || target.pixel({w + 5, y}).alpha())
+                    {
+                        return false;
+                    }
+                }
+
+                for (int x = 0; x < w + 8; ++x)
+                {
+                    if (target.pixel({x, 2}).alpha() || target.pixel({x, h + 5}).alpha())
+                    {
+                        return false;
+                    }
+                }
+
+                Widget* samples[] = {&enabled,
+                                     &styles,
+                                     &input,
+                                     &active,
+                                     &planned,
+                                     &submit,
+                                     &slider,
+                                     &progress,
+                                     &position,
+                                     &list,
+                                     &table,
+                                     &tree};
+                for (auto* sample : samples)
+                {
+                    const auto origin = sample->mapToWindow({});
+                    const Rect bounds(origin, sample->size());
+                    if (bounds.isEmpty() || bounds.intersected(root().rect()) != bounds)
+                    {
+                        return false;
+                    }
+
+                    const int  x0 = 4 + bounds.x() * scale / 4, y0 = 4 + bounds.y() * scale / 4;
+                    const auto background = target.pixel({x0, y0});
+                    bool       varied     = false;
+                    for (int y = y0; !varied && y < 4 + bounds.bottom() * scale / 4; y += 2)
+                    {
+                        for (int x = x0; x < 4 + bounds.right() * scale / 4; x += 2)
+                        {
+                            if (target.pixel({x, y}) != background)
+                            {
+                                varied = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!varied)
+                    {
+                        std::fprintf(stderr,
+                                     "%s: blank control at %d,%d, scale %d/4\n",
+                                     names[i].c_str(),
+                                     x0,
+                                     y0,
+                                     scale);
+                        return false;
+                    }
+                }
+            }
+        }
+
+        resize(640, 420);
+        layoutWidgets();
+        root().activateLayout();
+        return area.horizontalBar().isVisible() && area.verticalBar().isVisible();
     }
 
     bool check()
@@ -148,8 +280,11 @@ private:
     Widget                       header {&root()};
     Label                        title {&header};
     Spacer                       space {Orientation::Horizontal, 1, &header};
+    CheckBox                     enabled {&header};
     ComboBox                     styles {&header};
-    Frame                        controls {&root()};
+    Action                       nextStyle {"Next style"};
+    ScrollArea                   area {&root()};
+    Frame                        controls {&area.content()};
     LineEdit                     input {&controls};
     Widget                       group {&controls};
     RadioButton                  active {status, &group}, planned {status, &group};
@@ -157,7 +292,8 @@ private:
     Slider                       slider {&controls};
     ProgressBar                  progress {&controls};
     Label                        percent {&controls};
-    Widget                       views {&root()};
+    ScrollBar                    position {&area.content(), Orientation::Horizontal};
+    Widget                       views {&area.content()};
     Label                        listLabel {&views}, tableLabel {&views}, treeLabel {&views};
     ListView                     list {&views};
     TableView                    table {&views};
@@ -169,7 +305,12 @@ private:
 int main(int argc, char** argv)
 {
     Application app;
-    Showcase    window;
+    Showcase    window(argc == 2 ? argv[1] : "");
+    if (argc == 2 && std::string(argv[1]) == "--verify")
+    {
+        return window.verify() ? 0 : 2;
+    }
+
     window.show();
     if (argc == 2 && std::string(argv[1]) == "--smoke")
     {

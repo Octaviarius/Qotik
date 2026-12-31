@@ -58,6 +58,13 @@ public:
     /** \brief Stops observing one binding. \param shortcut Binding to remove. */
     QOTIK_WIDGETS_EXPORT void removeShortcut(const std::shared_ptr<Shortcut>& shortcut);
 
+    /** \brief Paints the client, widget tree and popup into an existing painter.
+     * Finishes pending layout and restores the painter state. Call on the GUI thread
+     * outside a paint callback. The target can be an offscreen Image.
+     * \param painter Borrowed painter with the desired client origin and scale.
+     */
+    QOTIK_WIDGETS_EXPORT void render(Painter& painter);
+
 protected:
     /** \brief Delivers text to the focus widget. \param text UTF-8 input. */
     QOTIK_WIDGETS_EXPORT void textInputEvent(const std::string& text) override;

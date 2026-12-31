@@ -141,7 +141,11 @@ Register a default-constructible `Style` subclass with
 keys are rejected. Unknown keys return a null pointer from `create()`.
 Registrations last until Widgets shuts down.
 
-Run [ControlsExample](examples/ControlsExample.cpp) for automatic layouts,
+Run [ControlsExample](examples/ControlsExample.cpp) with an optional style name.
+Select a style or press Ctrl+T to cycle. Resize the window to exercise both
+scroll axes. Pass `--verify` to render every style at 100%, 125%, 150% and
+200% and check for blank controls and paint outside the window.
+The gallery demonstrates automatic layouts,
 radio buttons, a slider, progress, text editing and three views of one
 shared `StringModel`. Select a cell, press F2 and confirm with Enter.
 The default `ItemDelegate` edits UTF-8 text. Escape cancels. Each view has
