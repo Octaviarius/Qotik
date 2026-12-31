@@ -18,6 +18,12 @@ class CommonStyle : public Style
 public:
     /** \brief Constructs the default appearance. */
     QOTIK_WIDGETS_EXPORT CommonStyle();
+    /** \brief Copies the style settings. \param other Source style. */
+    QOTIK_WIDGETS_EXPORT CommonStyle(const CommonStyle& other);
+
+    /** \brief Copies visual settings. \param other Source style. \return This style. */
+    QOTIK_WIDGETS_EXPORT CommonStyle& operator=(const CommonStyle& other);
+
     /** \brief Releases resources after detaching the style. */
     QOTIK_WIDGETS_EXPORT ~CommonStyle() override;
     /** \brief Paints a primitive.

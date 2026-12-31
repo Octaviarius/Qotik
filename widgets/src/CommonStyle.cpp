@@ -7,7 +7,10 @@
 #include <qotik/widgets/CommonStyle.h>
 namespace qotik
 {
-CommonStyle::CommonStyle()  = default;
+CommonStyle::CommonStyle()                              = default;
+CommonStyle::CommonStyle(const CommonStyle&)            = default;
+CommonStyle& CommonStyle::operator=(const CommonStyle&) = default;
+
 CommonStyle::~CommonStyle() = default;
 
 void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption& option) const
