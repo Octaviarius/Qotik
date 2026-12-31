@@ -196,7 +196,7 @@ hit geometry, allocations on simple paths and library sizes as the API evolves.
 |---|---|
 | SHAPE-077 ✓ | Share normalized rectangle, capsule, ellipse, slanted and custom path contours between drawing and picking. |
 | PATHCLIP-078 ✓ | Intersect arbitrary paths with the painter clip across transforms and saved states. |
-| BOX-079 | Draw a shape with fill, inside border and opacity, fast paths and visual bounds. Keep layout and widget data out of Box. |
+| BOX-079 ✓ | Draw a shape with fill, inside border and opacity, fast paths and visual bounds. Keep layout and widget data out of Box. |
 
 ### 2. Style interface (P0)
 

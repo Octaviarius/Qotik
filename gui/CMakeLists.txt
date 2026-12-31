@@ -7,6 +7,7 @@ target_include_directories(QotikGui PUBLIC
 set_target_properties(QotikGui PROPERTIES EXPORT_NAME Gui CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 if(WIN32)
     target_sources(QotikGui PRIVATE
+        src/windows/Box.cpp
         src/Shape.cpp
         src/windows/Image.cpp
         src/windows/Dispatcher.cpp
@@ -35,7 +36,7 @@ endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set(portableTests Paint Color Geometry Module)
-    set(windowsTests PathClip Shape Offscreen Cursor Dpi Gradient Transform Image InnerStroke PaintTarget Font Path Painter Repaint Events Window Dispatcher)
+    set(windowsTests Box PathClip Shape Offscreen Cursor Dpi Gradient Transform Image InnerStroke PaintTarget Font Path Painter Repaint Events Window Dispatcher)
     if(WIN32)
         list(APPEND portableTests ${windowsTests})
     endif()

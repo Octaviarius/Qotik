@@ -19,6 +19,7 @@ namespace qotik
 /** \{ */
 
 class PainterPath;
+struct Box;
 struct Gradient;
 class Image;
 
@@ -52,6 +53,21 @@ public:
      * \param destination Local extent. \param image Source borrowed during this call.
      * \throws std::system_error If the target cannot upload the image. */
     QOTIK_GUI_EXPORT void drawImage(RectF destination, const Image& image);
+
+    /** \brief Draws a surface without modifying painter settings.
+     * \param rect Local bounds. \param box Surface description borrowed during the call.
+     * \throws std::system_error On native geometry or layer failure.
+     */
+    QOTIK_GUI_EXPORT void drawBox(RectF rect, const Box& box);
+
+    /** \brief Draws a surface in converted coordinates.
+     * \tparam T Coordinate type. \param rect Local bounds. \param box Surface description.
+     */
+    template <typename T>
+    void drawBox(BasicRect<T> rect, const Box& box)
+    {
+        drawBox(RectF(rect), box);
+    }
 
     /** \brief Clears the current clip. \param color Replacement color. */
     QOTIK_GUI_EXPORT void clear(Color color);
