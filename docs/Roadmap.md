@@ -504,6 +504,9 @@ event ordering, layout correctness or native rendering fidelity for speed.
 
 ### Remaining rendering and text costs
 
+See [rendering and text results](RenderingResults.md) for the per-change
+measurements, memory checks and remaining costs.
+
 Compare each change with the preceding revision and Qt. Include varied
 input, cold rendering and steady reuse. Keep the reference pixel buffer
 and exercise native fallbacks separately from timed runs.
@@ -532,8 +535,8 @@ results, exceptions, dropped observers and cancellation.
 |---|---|---|
 | P0 | Task completion ✓ | Reproduce the crash and the stalled result across two loops. Add a bounded regression test and verify cancellation, exceptions and thread affinity. |
 | P0 | Stress ✓ | Check every exit status in 48 TaskTest runs and 40 isolated runs of the 1,000-task workload. |
-| P0 | Build matrix | Pass MinGW static Debug, MinGW shared Release and both MSVC Release variants. Rebuild clients of TextEdit and check the static gallery. |
-| P0 | Rendering report | Verify 852 comparisons, 71 paired workloads and 104 reference renders per build. Link the results from the roadmap and benchmarks. |
+| P0 | Build matrix ✓ | Pass MinGW static Debug, MinGW shared Release and both MSVC Release variants. Rebuild clients of TextEdit and check the static gallery. |
+| P0 | Rendering report ✓ | Verify 852 comparisons, 71 paired workloads and 104 reference renders per build. Link the results from the roadmap and benchmarks. |
 | P1 | FIRSTDRAW-254 | Separate first-use graphics and font initialization from the first field paint. Reduce the cold cost. |
 | P1 | FACES-255 | Reduce Fusion face cost across the four-to-five appearance boundary. Check 40 and 240 variants and memory use. |
 | P1 | CELLPAINT-256 | Reduce work for a single clipped table cell. Measure the fill, frame and delegate separately. |

@@ -1,5 +1,8 @@
 # Benchmarks
 
+See [rendering and text results](RenderingResults.md) for the follow-up
+measurements of software images, fields, tables and editor updates.
+
 See [optimization results for stages 1–8](OptimizationResults.md) for the
 per-change comparisons with Qt 6.9.3 and the final cross-check.
 
