@@ -132,6 +132,17 @@ LRESULT CALLBACK Window::Private::procedure(HWND handle, UINT message, WPARAM ke
     }
 }
 
+void Window::Private::recordBackdrop(Rect sample)
+{
+    backdrops.add(sample);
+    if (sample.intersected(damage) != sample)
+    {
+        // A new or moved effect can extend beyond all previous samples.
+        // Redraw the missing source pixels in normal paint order next time.
+        owner.update(sample);
+    }
+}
+
 LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
 {
     switch (message)
@@ -159,24 +170,17 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
             const auto  ratio  = owner.devicePixelRatio();
             const int   x      = static_cast<int>(std::floor(r.left / ratio));
             const int   y      = static_cast<int>(std::floor(r.top / ratio));
-            const Rect  region = owner.rect().intersected({x,
-                                                           y,
-                                                           static_cast<int>(std::ceil(r.right / ratio)) - x,
-                                                           static_cast<int>(std::ceil(r.bottom / ratio)) - y});
+            const Rect  client = owner.rect();
+            const Rect  region = client.intersected({x,
+                                                     y,
+                                                     static_cast<int>(std::ceil(r.right / ratio)) - x,
+                                                     static_cast<int>(std::ceil(r.bottom / ratio)) - y});
             painting           = true;
             try
             {
                 if (!region.isEmpty())
                 {
-
-                    damage = region;
-                    // Repaint the complete sampling area before filtering a previously composited surface.
-                    if (!backdrop.intersected(region).isEmpty())
-                    {
-                        damage   = damage.united(backdrop).intersected(owner.rect());
-                        backdrop = {};
-                    }
-
+                    damage = backdrops.repaint(region, client);
                     owner.paintEvent({damage});
                     checkFrame();
                 }

@@ -1,4 +1,5 @@
 #pragma once
+#include "BackdropRegions.h"
 #include "Surface.h"
 
 #include <qotik/gui/Window.h>
@@ -17,9 +18,11 @@ struct Window::Private final : detail::Surface
 
     Size               size() const override;
     ID2D1RenderTarget* prepare() override;
+    void               recordBackdrop(Rect sample) override;
     void               checkFrame();
     void               releaseTarget() noexcept;
 
+    detail::BackdropRegions               backdrops;
     detail::ComPtr<ID2D1HwndRenderTarget> windowTarget;
     Window&                               owner;
     bool                                  painting  = false;

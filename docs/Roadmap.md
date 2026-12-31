@@ -493,7 +493,7 @@ event ordering, layout correctness or native rendering fidelity for speed.
 | 7 | TEXTWIDTH-238 ✓ | Keep short-text measurement predictable beyond the layout cache capacity. |
 | 8 | CELLS-239 ✓ | Bound row and column work by the damaged viewport. |
 | 8 | ROUTE-240 ✓ | Avoid repeated parent walks during pointer capture. |
-| 8 | BLURAREA-241 | Avoid whole-window damage from disjoint blur dependencies. |
+| 8 | BLURAREA-241 ✓ | Avoid whole-window damage from disjoint blur dependencies. |
 
 ### Stage 14 - Continuous verification
 

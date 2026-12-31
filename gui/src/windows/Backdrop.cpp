@@ -68,16 +68,16 @@ namespace detail
         }
 
         const auto& t      = state.transform;
+        const auto  mapped = t.mapRect(area);
+
         const float spread = blur * (std::max)(std::hypot(t.a, t.b), std::hypot(t.c, t.d));
-        const auto
-            region = t.mapRect(area).adjusted(-spread, -spread, spread, spread).intersected(RectF(Rect({}, size())));
+        const Rect  client({}, size());
+        const auto  region = mapped.adjusted(-spread, -spread, spread, spread).intersected(RectF(client));
         if (region.isEmpty())
         {
             return {};
         }
 
-        const int x = static_cast<int>(std::floor(region.x())), y = static_cast<int>(std::floor(region.y()));
-        backdrop = backdrop.united({x, y, int(std::ceil(region.right())) - x, int(std::ceil(region.bottom())) - y});
         float dx, dy;
         target->GetDpi(&dx, &dy);
         dx                /= 96;
@@ -91,6 +91,18 @@ namespace detail
         {
             return {};
         }
+
+        // Include every physical pixel actually sampled, even at fractional DPI.
+        const int  x          = static_cast<int>(std::floor(src.left / dx));
+        const int  y          = static_cast<int>(std::floor(src.top / dy));
+        const auto sampleArea = client.intersected(
+            {x, y, int(std::ceil(src.right / dx)) - x, int(std::ceil(src.bottom / dy)) - y});
+        if (sampleArea.intersected(damage).isEmpty())
+        {
+            return {};
+        }
+
+        recordBackdrop(sampleArea);
 
         const UINT          w = src.right - src.left, h = src.bottom - src.top;
         ComPtr<ID2D1Bitmap> sample;
