@@ -1,3 +1,4 @@
+#include <limits>
 #include <qotik/widgets/StringModel.h>
 #include <stdexcept>
 namespace qotik
@@ -30,34 +31,72 @@ int StringModel::rowCount(ModelIndex p) const
 
 ModelIndex StringModel::appendRow(std::vector<std::string> values, ModelIndex p)
 {
-    if (!columnCount(p) || values.size() > static_cast<std::size_t>(columns))
+    return append(&values, 1, p);
+}
+
+ModelIndex StringModel::appendRows(std::vector<std::vector<std::string>> rows, ModelIndex parent)
+{
+    return append(rows.data(), rows.size(), parent);
+}
+
+ModelIndex StringModel::append(std::vector<std::string>* rows, std::size_t count, ModelIndex p)
+{
+    if (!columnCount(p))
     {
-        throw std::invalid_argument("Invalid row");
+        throw std::invalid_argument("Invalid row parent");
     }
 
-    values.resize(columns);
-    const auto slot = p.model ? p.id - base : 0;
-    const auto id   = nodes.size();
-    const int  row  = rowCount(p);
-    nodes.push_back({p, std::move(values), {}, row});
+    if (!count)
+    {
+        return {};
+    }
+
+    const auto slot    = p.model ? p.id - base : 0;
+    const auto first   = nodes[slot].children.size();
+    const auto id      = nodes.size();
+    const auto lastKey = base + (id - 1);
+    if (count > static_cast<std::size_t>((std::numeric_limits<int>::max)()) - first
+        || count > (std::numeric_limits<std::size_t>::max)() - lastKey)
+    {
+        throw std::length_error("Too many rows");
+    }
+
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        if (rows[i].size() > static_cast<std::size_t>(columns))
+        {
+            throw std::invalid_argument("Invalid row");
+        }
+
+        rows[i].resize(columns);
+    }
+
+    // Keep vector growth amortized for the single-row API. Node insertion
+    // can relocate the parent, so reacquire it by slot after every push.
     try
     {
-        nodes[slot].children.push_back(id);
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            nodes.push_back({p, std::move(rows[i]), {}, static_cast<int>(first + i)});
+            nodes[slot].children.push_back(id + i);
+        }
     }
     catch (...)
     {
-        nodes.pop_back();
+        nodes[slot].children.resize(first);
+        nodes.resize(id);
         throw;
     }
 
-    const ModelIndex result(this, id + base, row, 0);
+    const ModelIndex result(this, lastKey + 1, static_cast<int>(first), 0);
     rowsInserted();
     return result;
 }
 
 void StringModel::clear()
 {
-    base += nodes.size();
+    // The root has no public key. Leave base at the last issued row key.
+    base += nodes.size() - 1;
     nodes.clear();
     nodes.resize(1);
     reset();

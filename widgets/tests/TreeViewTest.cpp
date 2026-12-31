@@ -11,6 +11,79 @@ struct Probe : TreeView
     using TreeView::TreeView;
 };
 
+struct CountingModel : StringModel
+{
+    mutable int queries = 0;
+
+    ModelIndex index(int row, int column = 0, ModelIndex parent = {}) const override
+    {
+        ++queries;
+        return StringModel::index(row, column, parent);
+    }
+};
+
+bool checkInsertions(Widget& root)
+{
+    auto  model = std::make_shared<CountingModel>();
+    Probe view(&root);
+    view.resize({200, 120});
+    view.setModel(model);
+    const auto first = model->appendRow({"root"});
+    if (!view.edit(first) || !view.editor())
+    {
+        return false;
+    }
+
+    view.editor()->setText("uncommitted");
+    model->queries = 0;
+    for (int i = 0; i < 1024; ++i)
+    {
+        model->appendRow({"next"});
+    }
+
+    if (model->queries != 1024 || view.rowCount() != 1025 || view.editor() || model->data(first) != "root"
+        || view.currentIndex() != first)
+    {
+        return false;
+    }
+
+    model->queries   = 0;
+    const auto child = model->appendRows({{"child"}, {"sibling"}}, first);
+    if (model->queries || view.rowCount() != 1025 || view.setCurrentIndex(child))
+    {
+        return false;
+    }
+
+    model->queries  = 0;
+    const auto tail = model->appendRows({{"one"}, {"two"}, {"three"}});
+    if (model->queries != 3 || view.rowCount() != 1028 || !view.setCurrentIndex(tail))
+    {
+        return false;
+    }
+
+    view.setExpanded(first, true);
+    if (!view.setCurrentIndex(child) || view.rowCount() != 1030)
+    {
+        return false;
+    }
+
+    model->appendRows({{"more"}, {"children"}}, first);
+    if (view.rowCount() != 1032 || !view.isExpanded(first) || view.currentIndex() != child)
+    {
+        return false;
+    }
+
+    view.setExpanded(first, false);
+    if (view.rowCount() != 1028 || view.currentIndex() != first || view.setCurrentIndex(child))
+    {
+        return false;
+    }
+
+    model->queries  = 0;
+    const auto last = model->appendRow({"last"});
+    return model->queries == 1 && view.rowCount() == 1029 && view.setCurrentIndex(last);
+}
+
 int main()
 {
     Application app;
@@ -63,5 +136,10 @@ int main()
     }
 
     model->clear();
-    return v.rowCount() == 0 && !v.isExpanded(a) ? 0 : 6;
+    if (v.rowCount() || v.isExpanded(a))
+    {
+        return 6;
+    }
+
+    return checkInsertions(w.root()) ? 0 : 7;
 }

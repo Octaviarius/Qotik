@@ -25,9 +25,19 @@ void TreeView::refresh(bool reset)
         editor()->setVisible(false);
     }
 
-    rows.clear();
-    positions.clear();
-    if (model())
+    // rowsInserted preserves existing sibling indices. Without expanded
+    // branches the visible prefix is already complete, and hidden inserts
+    // only require repainting the disclosure arrow. Collapsing the last
+    // open branch leaves more visible rows than roots and forces a rebuild.
+    const int roots = model() ? model()->rowCount() : 0;
+    if (reset || !expanded.empty() || rowCount() > roots
+        || (!rows.empty() && (rows.back().depth != 0 || rows.back().index.row != rowCount() - 1)))
+    {
+        rows.clear();
+        positions.clear();
+    }
+
+    if (rowCount() < roots)
     {
         struct Level
         {
@@ -37,7 +47,7 @@ void TreeView::refresh(bool reset)
         };
 
         std::vector<Level> stack {
-            {{}, 0, model()->rowCount()}
+            {{}, rowCount(), roots}
         };
 
         while (!stack.empty())
@@ -55,7 +65,16 @@ void TreeView::refresh(bool reset)
                 continue;
             }
 
-            rows.push_back({index, static_cast<int>(stack.size() - 1)});
+            try
+            {
+                rows.push_back({index, static_cast<int>(stack.size() - 1)});
+            }
+            catch (...)
+            {
+                positions.erase(index.id);
+                throw;
+            }
+
             if (isExpanded(index))
             {
                 stack.push_back({index, 0, model()->rowCount(index)});

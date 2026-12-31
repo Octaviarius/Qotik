@@ -24,8 +24,23 @@ public:
     QOTIK_WIDGETS_EXPORT ~StringModel() override;
 
     /** \brief Adds a row and signals insertion. \param values Initial cells, padded with empty strings.
-     * \param parent Parent in column zero. \return First cell. \throws std::invalid_argument For invalid rows. */
+     * \param parent Parent in column zero. \return First cell. \throws std::invalid_argument For invalid rows.
+     * \throws std::length_error If the row count or stable key space would overflow. */
     QOTIK_WIDGETS_EXPORT ModelIndex appendRow(std::vector<std::string> values, ModelIndex parent = {});
+
+    /** \brief Appends sibling rows on the GUI thread in one operation.
+     * Empty input produces no signal. A successful nonempty batch emits rowsInserted once,
+     * after all rows are visible. Existing indices stay valid. Validation and allocation
+     * failures leave the model unchanged. Exceptions from observers propagate after commit.
+     * Keep the model alive until all synchronous observers have returned.
+     * \param rows Initial rows, each padded to the column count with empty strings.
+     * \param parent Root sentinel or a valid cell in column zero of this model.
+     * \return First cell of the first new row, or an invalid index for an empty batch.
+     * \throws std::invalid_argument For an invalid parent or a row with too many columns.
+     * \throws std::length_error If the row count or stable key space would overflow.
+     */
+    QOTIK_WIDGETS_EXPORT ModelIndex appendRows(std::vector<std::vector<std::string>> rows, ModelIndex parent = {});
+
     /** \brief Removes all rows and invalidates their indices. */
     QOTIK_WIDGETS_EXPORT void clear();
     /** \brief Returns child count. \param parent Parent or root. */
@@ -51,6 +66,7 @@ private:
         int                      row;
     };
 
+    ModelIndex        append(std::vector<std::string>* rows, std::size_t count, ModelIndex parent);
     bool              valid(ModelIndex cell) const;
     int               columns;
     std::size_t       base = 1;
