@@ -95,17 +95,17 @@ bool checkInsertions(Widget& root)
 
 int main()
 {
-    Application app;
-    auto        model = std::make_shared<StringModel>();
-    auto        a     = model->appendRow({"A"});
-    auto        b     = model->appendRow({"B"}, a);
-    auto        c     = model->appendRow({"C"}, b);
-    model->appendRow({"D"});
+    Application  app;
+    auto         model = std::make_shared<StringModel>();
+    auto         a     = model->appendRow({"A"});
+    auto         b     = model->appendRow({"B"}, a);
+    auto         c     = model->appendRow({"C"}, b);
+    const auto   d     = model->appendRow({"D"});
     WidgetWindow w;
     Probe        v(&w.root());
     v.resize({160, 72});
     v.setModel(model);
-    if (v.rowCount() != 2 || v.setCurrentIndex(c))
+    if (v.rowCount() != 2 || v.setCurrentIndex(c) || !v.setCurrentIndex(d) || !v.setCurrentIndex(a))
     {
         return 1;
     }
@@ -139,7 +139,7 @@ int main()
 
     v.setExpanded(a, true);
     model->appendRow({"E"}, b);
-    if (v.rowCount() != 5)
+    if (v.rowCount() != 5 || !v.setCurrentIndex(d) || v.currentIndex() != d)
     {
         return 5;
     }

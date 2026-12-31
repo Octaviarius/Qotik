@@ -7,10 +7,27 @@ ModelIndex TreeView::cell(int row, int column) const
     return row >= 0 && row < rowCount() && column == 0 ? rows[row].index : ModelIndex();
 }
 
+int TreeView::rowWithId(std::size_t id) const
+{
+    // Dense keys already identify their slot in the visible row array.
+    // Check the actual key because hidden or reordered nodes can leave gaps.
+    if (!rows.empty() && id >= rows.front().index.id)
+    {
+        const auto slot = id - rows.front().index.id;
+        if (slot < rows.size() && rows[slot].index.id == id)
+        {
+            return static_cast<int>(slot);
+        }
+    }
+
+    const auto found = positions.find(id);
+    return found == positions.end() ? -1 : found->second;
+}
+
 int TreeView::rowFor(ModelIndex index) const
 {
-    const auto found = positions.find(index.id);
-    return found == positions.end() || rows[found->second].index != index ? -1 : found->second;
+    const int row = rowWithId(index.id);
+    return row >= 0 && rows[row].index == index ? row : -1;
 }
 
 void TreeView::refresh(bool reset)
@@ -51,7 +68,6 @@ void TreeView::refresh(bool reset)
         if (rows.empty() && std::size_t(roots) > rows.capacity())
         {
             rows.reserve(roots);
-            positions.reserve(roots);
         }
 
         Level              level {{}, rowCount(), roots};
@@ -71,9 +87,14 @@ void TreeView::refresh(bool reset)
             }
 
             const auto index = model()->index(level.next++, 0, level.parent);
-            if (!index.isValid() || !positions.emplace(index.id, rowCount()).second)
+            if (!index.isValid() || rowWithId(index.id) >= 0)
             {
                 continue;
+            }
+
+            if (!rows.empty() && (index.id < rows.front().index.id || index.id - rows.front().index.id != rows.size()))
+            {
+                positions.emplace(index.id, rowCount());
             }
 
             try

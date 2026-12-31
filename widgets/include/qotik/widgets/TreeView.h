@@ -71,6 +71,7 @@ private:
     std::vector<Row>                     rows;
     std::unordered_set<std::size_t>      expanded;
     std::unordered_map<std::size_t, int> positions;
+    int                                  rowWithId(std::size_t id) const;
     Rect                                 arrow(int row) const;
 };
 
