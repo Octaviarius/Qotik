@@ -2,7 +2,7 @@
 #include <qotik/gui/FontMetrics.h>
 #include <qotik/gui/Image.h>
 #include <qotik/gui/Painter.h>
-
+#include <vector>
 using namespace qotik;
 #include <stdexcept>
 int main()
@@ -55,9 +55,26 @@ int main()
         return 3;
     }
 
-    for (int i = 0; i < 80; ++i)
+    std::vector<float> advances;
+    for (int i = 0; i < 1024; ++i)
     {
-        metrics.horizontalAdvance(std::to_string(i));
+        const auto line = std::to_string(i) + u8" \u042f ";
+        advances.push_back(metrics.horizontalAdvance(line));
+    }
+
+    for (int i = 1023; i >= 0; --i)
+    {
+        const auto line = std::to_string(i) + u8" \u042f ";
+        if (metrics.horizontalAdvance(line) != advances[i])
+        {
+            return 6;
+        }
+    }
+
+    if (FontMetrics(large).horizontalAdvance("Hello") <= value || metrics.horizontalAdvance("") != 0
+        || metrics.horizontalAdvance(std::string(65, 'W')) <= metrics.horizontalAdvance(std::string(64, 'W')))
+    {
+        return 7;
     }
 
     if (metrics.horizontalAdvance("Hello") != value)

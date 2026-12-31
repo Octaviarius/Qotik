@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <dwrite.h>
+#include <functional>
 #include <qotik/gui/FontMetrics.h>
 #include <qotik/gui/TextLayout.h>
 
@@ -25,8 +26,25 @@ namespace
             ComPtr<IDWriteTextLayout> layout;
         };
 
-        std::vector<Line> lines;
-        std::size_t       nextLine = 0;
+        // Measurement has a different working set from aligned drawing.
+        // Retain only exact short strings and scalar advances for the last
+        // measured font. Buckets grow on demand, independently of native layouts.
+        struct Width
+        {
+            std::string text;
+            float       value;
+        };
+
+        struct Bucket
+        {
+            std::vector<Width> entries;
+            std::size_t        next = 0;
+        };
+
+        Font                measured;
+        std::vector<Bucket> widths;
+        std::vector<Line>   lines;
+        std::size_t         nextLine = 0;
 
         ComPtr<IDWriteFactory>    factory;
         ComPtr<IDWriteTextFormat> format;
@@ -147,6 +165,44 @@ namespace
             return result;
         }
 
+        float advance(const Font& font, const std::string& text)
+        {
+            if (text.size() > 64)
+            {
+                return measure(font, text).widthIncludingTrailingWhitespace;
+            }
+
+            detail::application();
+            if (widths.empty() || !(measured == font))
+            {
+                widths.clear();
+                measured = font;
+                widths.resize(64);
+            }
+
+            auto& bucket = widths[std::hash<std::string>()(text) % widths.size()];
+            for (const auto& entry : bucket.entries)
+            {
+                if (entry.text == text)
+                {
+                    return entry.value;
+                }
+            }
+
+            const auto value = measure(font, text).widthIncludingTrailingWhitespace;
+            if (bucket.entries.size() < 8)
+            {
+                bucket.entries.push_back({text, value});
+            }
+            else
+            {
+                bucket.entries[bucket.next] = {text, value};
+                bucket.next                 = (bucket.next + 1) % bucket.entries.size();
+            }
+
+            return value;
+        }
+
         DWRITE_TEXT_METRICS measure(const Font& font, const std::string& text)
         {
             DWRITE_TEXT_METRICS metrics;
@@ -178,7 +234,7 @@ FontMetrics::FontMetrics(const Font& font)
 
 float FontMetrics::horizontalAdvance(const std::string& text) const
 {
-    return engine.measure(m_font, text).widthIncludingTrailingWhitespace;
+    return engine.advance(m_font, text);
 }
 
 RectF FontMetrics::boundingRect(const std::string& text) const
