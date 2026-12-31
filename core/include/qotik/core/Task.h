@@ -287,9 +287,12 @@ namespace detail
  * Arguments passed by reference, lambda captures and the object of a member
  * coroutine must remain valid across suspension. Prefer parameters by value
  * and use handles for loops that may be destroyed.
- * With GCC 15.2 and later, a task finishing on another thread can retain
- * its frame and by-value arguments until the first observation or disposal
- * of the returned task. This avoids a compiler race during startup.
+ * With GCC 15.2 and later, completion on another thread or a discarded
+ * continuation can retain the frame and by-value arguments until the
+ * returned task is first observed, moved or destroyed. This also applies
+ * when the destination has already stopped on the calling thread.
+ * Observe the task before waiting for a parameter's destructor to run.
+ * This avoids a compiler race during startup.
  *
  * \include TaskExample.cpp
  */

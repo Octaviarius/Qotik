@@ -1,5 +1,8 @@
 # Benchmarks
 
+The [Windows rendering follow-up](RenderingFollowUp.md) compares builds
+254–258 with the previous baseline and Qt, including memory and DLL sizes.
+
 See [rendering and text results](RenderingResults.md) for the follow-up
 measurements of software images, fields, tables and editor updates.
 

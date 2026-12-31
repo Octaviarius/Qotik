@@ -525,6 +525,9 @@ and exercise native fallbacks separately from timed runs.
 
 ### Stability and rendering follow-up
 
+See the [Windows rendering follow-up](RenderingFollowUp.md) for the
+per-change measurements and independent comparison with Qt.
+
 The rendering baseline is `790f938`. On MinGW GCC 15.2, `core.Task` failed
 or timed out when a worker finished during coroutine startup. The
 [GCC frame lifetime issue](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=127320)
@@ -537,7 +540,7 @@ results, exceptions, dropped observers and cancellation.
 | P0 | Stress ✓ | Check every exit status in 48 TaskTest runs and 40 isolated runs of the 1,000-task workload. |
 | P0 | Build matrix ✓ | Pass MinGW static Debug, MinGW shared Release and both MSVC Release variants. Rebuild clients of TextEdit and check the static gallery. |
 | P0 | Rendering report ✓ | Verify 852 comparisons, 71 paired workloads and 104 reference renders per build. Link the results from the roadmap and benchmarks. |
-| P1 | FIRSTDRAW-254 ✓ | Separate first-use graphics and font initialization from the first field paint. Reduce the cold cost. |
+| P1 | FIRSTDRAW-254 ✓ | Separate first-use graphics and font initialization. Reuse matching stroke geometry across new targets. |
 | P1 | FACES-255 ✓ | Reduce Fusion face cost across the four-to-five appearance boundary. Check 40 and 240 variants and memory use. |
 | P1 | CELLPAINT-256 ✓ | Reduce work for a single clipped table cell. Measure the fill, frame and delegate separately. |
 | P1 | FIELDPAINT-257 ✓ | Reduce steady field repaint time. Compare short and warmed runs with text, selection and caret changes. |
@@ -553,7 +556,13 @@ FIRSTDRAW-254 shares exact inner strokes between targets that use the
 same Direct2D factory. The first draw on a fresh target benefits when a
 matching contour was already drawn. The first occurrence in a new process
 still pays for both native geometry intersections and font initialization.
-Keep this cold-start case open for further profiling.
+
+| Open follow-up | Acceptance |
+|---|---|
+| COLDSTART-259 | Reduce first field draw time in a fresh process without preloading work outside the timed interval. |
+| SMALLFACES-260 | Recover time on frames with 0–32 distinct captions while preserving the gain at 40 appearances and pixel identity. |
+| FACEPRESSURE-261 | Reduce the cost of 240 distinct faces and track private memory under churn. |
+| CELLEDIT-262 | Reduce repaint time with changing cell text, selection and background. |
 
 ### Stage 14 - Continuous verification
 
