@@ -25,6 +25,16 @@ public:
     QOTIK_WIDGETS_EXPORT ~Frame() override;
 
     Property<bool> bordered {true}; /**< Whether to draw the outline. */
+
+    /** \brief Returns the paint extent reported by the effective style. */
+    Rect visualBounds() const override
+    {
+        StyleOption option;
+        initStyleOption(option);
+        option.states.setFlag(State::Bordered, bordered.value());
+        return style().visualBounds(Control::Frame, option);
+    }
+
 protected:
     /** \brief Paints the panel and border. \param painter Local painter. */
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;

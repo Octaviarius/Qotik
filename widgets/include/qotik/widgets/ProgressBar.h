@@ -30,6 +30,12 @@ public:
                                         rangeOption());
     }
 
+    /** \brief Returns the paint extent reported by the effective style. */
+    Rect visualBounds() const override
+    {
+        return style().visualBounds(Control::ProgressBar, rangeOption());
+    }
+
 protected:
     /** \brief Draws the track and completed range. \param painter Local painter. */
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;

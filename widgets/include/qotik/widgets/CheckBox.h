@@ -59,6 +59,12 @@ public:
     /** \brief Returns the indicator or caption region. \param point Local position. */
     QOTIK_WIDGETS_EXPORT PartId hitTest(Point point) const override;
 
+    /** \brief Returns the paint extent reported by the effective style. */
+    Rect visualBounds() const override
+    {
+        return style().visualBounds(control(), styleOption());
+    }
+
 protected:
     /** \brief Returns borrowed content and the current appearance. */
     TextOption styleOption() const

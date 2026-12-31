@@ -42,6 +42,12 @@ public:
     /** \brief Returns preferred dimensions. */
     QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
+    /** \brief Returns the paint extent reported by the effective style. */
+    Rect visualBounds() const override
+    {
+        return style().visualBounds(control(), styleOption());
+    }
+
 protected:
     /** \brief Returns the style control ID. */
     virtual Control control() const noexcept

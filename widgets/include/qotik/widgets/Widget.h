@@ -131,11 +131,16 @@ public:
     /** \brief Returns the hosting window or null for a detached tree. */
     QOTIK_WIDGETS_EXPORT WidgetWindow* window() const noexcept;
 
-    /** \brief Requests a deferred repaint of all visible pixels of this subtree. */
-    void update() const
+    /** \brief Returns local paint bounds. Decorations may extend beyond rect().
+     * Ancestors still clip painting to their layout area. Input uses hitTest().
+     */
+    virtual Rect visualBounds() const
     {
-        update(rect());
+        return rect();
     }
+
+    /** \brief Invalidates current and previously painted pixels, including external decoration. */
+    QOTIK_WIDGETS_EXPORT void update() const;
 
     /** \brief Maps local damage into the host. Overlapping requests coalesce before painting.
      * \param area Local rectangle to invalidate. Hidden and detached nodes do nothing.
@@ -298,8 +303,8 @@ protected:
     /** \brief Changes a local flag. \param flag State to modify. \param on New value. */
     QOTIK_WIDGETS_EXPORT void setState(State flag, bool on);
 
-    /** \brief Draws in local coordinates clipped to this node, its ancestors and the current damage. \param painter
-     * Shared painter borrowed until return. */
+    /** \brief Draws in local coordinates clipped to visualBounds(), ancestor layout areas and the current damage.
+     * \param painter Shared painter borrowed until return. */
     virtual void paintEvent(Painter& painter)
     {
         (void)painter;
@@ -380,6 +385,9 @@ private:
 
     Widget*              m_parent = nullptr;
     std::vector<Widget*> m_children;
+
+    Rect m_lastPainted;
+    void invalidate(Rect area) const;
 
     Rect m_bounds;
 

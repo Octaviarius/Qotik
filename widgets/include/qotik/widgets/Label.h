@@ -41,6 +41,12 @@ public:
     /** \brief Returns the measured text extent. */
     QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
+    /** \brief Returns the paint extent reported by the effective style. */
+    Rect visualBounds() const override
+    {
+        return style().visualBounds(Control::Label, styleOption());
+    }
+
 protected:
     /** \brief Returns borrowed content and the current appearance. */
     TextOption styleOption() const

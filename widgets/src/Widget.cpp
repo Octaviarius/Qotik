@@ -152,6 +152,11 @@ void Widget::setParent(Widget* parent)
     const bool  changed = oldStyle != &style();
     const auto* current = paletteOverride();
     appearanceChanged(changed, oldPalette != current);
+    if (changed)
+    {
+        updateGeometry();
+    }
+
     update();
 }
 
@@ -258,46 +263,79 @@ WidgetWindow* Widget::window() const noexcept
 
 void Widget::render(Painter& painter)
 {
-    if (!m_states.testFlag(State::Visible) || painter.clipRect().intersected(RectF(m_bounds)).isEmpty())
+    if (!m_states.testFlag(State::Visible) || m_bounds.isEmpty())
     {
         return;
     }
 
+    const auto local = rect().united(visualBounds());
+    auto       ink   = local;
+    ink.translate(m_bounds.x(), m_bounds.y());
+    if (painter.clipRect().intersected(RectF(ink)).isEmpty())
+    {
+        return;
+    }
+
+    m_lastPainted = local;
     painter.save();
     const PointF offset(m_bounds.topLeft());
     painter.translate(offset.x(), offset.y());
-    painter.intersectClipRect(rect());
     painter.save();
+    painter.intersectClipRect(local);
     paintEvent(painter);
     painter.restore();
 
-    for (auto* child : m_children)
+    // A parent's own decoration never enlarges the viewport of its children.
+    if (!m_children.empty())
     {
-        child->render(painter);
+        painter.intersectClipRect(rect());
+        for (auto* child : m_children)
+        {
+            child->render(painter);
+        }
     }
 
     painter.restore();
 }
 
+void Widget::update() const
+{
+    if (!isVisible() || !window())
+    {
+        return;
+    }
+
+    invalidate(rect().united(visualBounds()).united(m_lastPainted));
+}
+
 void Widget::update(Rect area) const
 {
-    for (auto* p = this; p; p = p->m_parent)
+    if (!isVisible() || !window())
     {
-        if (!p->m_states.testFlag(State::Visible))
+        return;
+    }
+
+    invalidate(area.intersected(rect().united(visualBounds()).united(m_lastPainted)));
+}
+
+void Widget::invalidate(Rect area) const
+{
+    for (auto* node = this; node; node = node->m_parent)
+    {
+        if (node != this)
         {
-            return;
+            area = area.intersected(node->rect());
         }
 
-        area = area.intersected(p->rect());
         if (area.isEmpty())
         {
             return;
         }
 
-        area.translate(p->m_bounds.x(), p->m_bounds.y());
-        if (p->m_host)
+        area.translate(node->m_bounds.x(), node->m_bounds.y());
+        if (node->m_host)
         {
-            p->m_host->update(area);
+            node->m_host->update(area);
         }
     }
 }

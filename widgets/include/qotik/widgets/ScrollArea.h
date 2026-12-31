@@ -49,6 +49,14 @@ public:
         return {160, 120};
     }
 
+    /** \brief Returns the paint extent reported by the effective style. */
+    Rect visualBounds() const override
+    {
+        StyleOption option;
+        initStyleOption(option);
+        return style().visualBounds(Control::ScrollArea, option);
+    }
+
 protected:
     /** \brief Draws the viewport background. \param painter Local painter. */
     void paintEvent(Painter& painter) override

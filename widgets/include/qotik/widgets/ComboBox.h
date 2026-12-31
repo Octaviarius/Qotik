@@ -57,6 +57,12 @@ public:
         return style().hitTest(Control::ComboBox, point, styleOption());
     }
 
+    /** \brief Returns the paint extent reported by the effective style. */
+    Rect visualBounds() const override
+    {
+        return style().visualBounds(Control::ComboBox, styleOption());
+    }
+
 protected:
     /** \brief Returns borrowed field content for layout and painting. */
     FieldOption styleOption() const

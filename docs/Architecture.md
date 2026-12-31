@@ -142,6 +142,11 @@ A custom path is borrowed in local coordinates. For gradients, pass the same
 shape outline to `Painter::fillPath()`. A saved `clipPath()` mask remains in
 target space until the matching `restore()`.
 
+Report external decoration in `Style::visualBounds()` or override
+`Widget::visualBounds()` for custom drawing. A full update covers both the
+previous and new extents. Children stay inside their parent's layout clip.
+Hit testing and size hints are independent of this extra paint area.
+
 ## Signal delivery
 
 A worker thread polls a sensor. The controller updates application state on

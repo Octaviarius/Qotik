@@ -64,6 +64,16 @@ public:
         return option.palette ? *option.palette : defaultPalette();
     }
 
+    /** \brief Returns conservative paint bounds in local pixels, including any external effects.
+     * Override when a style draws outside the layout rectangle. Round fractional edges outwards.
+     * \param control Element ID. \param option Local parameters.
+     */
+    virtual Rect visualBounds(Control control, const StyleOption& option) const
+    {
+        (void)control;
+        return option.rect;
+    }
+
     /** \brief Returns local part bounds, empty for an absent part.
      * \param control Element ID. \param part Region ID. \param option Local parameters.
      */

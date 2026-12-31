@@ -85,6 +85,14 @@ public:
         return input && input->isVisible() ? input : nullptr;
     }
 
+    /** \brief Returns the paint extent reported by the effective style. */
+    Rect visualBounds() const override
+    {
+        StyleOption option;
+        initStyleOption(option);
+        return style().visualBounds(viewControl(), option);
+    }
+
 protected:
     /** \brief Returns the style ID for the viewport. */
     virtual Control viewControl() const noexcept
