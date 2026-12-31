@@ -56,7 +56,7 @@ int main()
         {
             Painter painter(target);
             painter.clear(Color::White);
-            painter.translate(x, 0);
+            painter.translate(static_cast<float>(x), 0);
             painter.strokePathInside(outline, Pen(Color::Black, 2));
             painter.strokePathInside(outline, Pen(edge, 1));
         }

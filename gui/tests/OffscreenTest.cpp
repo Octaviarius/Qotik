@@ -45,7 +45,7 @@ bool checkClippedText()
                 p.fillRect({9, 7, 12, 9}, Color::Blue);
             }
 
-            p.setFont(Font("Segoe UI", pass == 7 ? 17 : 14));
+            p.setFont(Font("Segoe UI", pass == 7 ? 17.f : 14.f));
             p.setPen(pass == 6 ? Color::Blue : Color::Black);
             p.drawText({pass == 4 ? 10.f : 7.f, 1, 30, 24}, pass == 3 ? "XY" : "Test");
             if (pass == 11)
