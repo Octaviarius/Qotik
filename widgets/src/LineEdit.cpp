@@ -86,11 +86,101 @@ void LineEdit::replace(const std::string& value)
     model->replace(cursor, value);
 }
 
+namespace
+{
+    bool slotAccepts(char slot, char ch)
+    {
+        const bool digit  = ch >= '0' && ch <= '9';
+        const bool letter = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+        return slot == '0' ? digit : slot == 'A' ? letter : letter || digit;
+    }
+} // namespace
+
+void LineEdit::setInputMask(const std::string& pattern)
+{
+    std::vector<std::size_t> positions;
+    for (std::size_t i = 0; i < pattern.size(); ++i)
+    {
+        char ch = pattern[i];
+        if (ch == '0' || ch == 'A' || ch == 'X')
+        {
+            positions.push_back(i);
+        }
+        else if (ch < 32 || ch > 126 || slotAccepts('X', ch))
+        {
+            throw std::invalid_argument("Invalid mask literal");
+        }
+    }
+
+    if (!pattern.empty() && positions.empty())
+    {
+        throw std::invalid_argument("Mask requires an input slot");
+    }
+
+    mask   = pattern;
+    slots  = std::move(positions);
+    scroll = 0;
+    update();
+}
+
+bool LineEdit::fits(const std::string& value) const
+{
+    if (value.size() > slots.size())
+    {
+        return false;
+    }
+
+    for (std::size_t i = 0; i < value.size(); ++i)
+    {
+        if (!slotAccepts(mask[slots[i]], value[i]))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 void LineEdit::textInputEvent(const std::string& value)
 {
     if (!readOnly && !value.empty())
     {
-        replace(value);
+
+        if (mask.empty())
+        {
+            replace(value);
+            return;
+        }
+
+        std::string raw;
+        auto        slot = cursor.start();
+        if (slot >= slots.size())
+        {
+            return;
+        }
+
+        std::size_t offset = slot ? slots[slot - 1] + 1 : 0;
+        for (char ch : value)
+        {
+            if (offset < mask.size() && (slot == slots.size() || offset < slots[slot]) && ch == mask[offset])
+            {
+                ++offset;
+                continue;
+            }
+
+            if (slot >= slots.size() || !slotAccepts(mask[slots[slot]], ch))
+            {
+                return;
+            }
+
+            raw    += ch;
+            offset  = slots[slot++] + 1;
+        }
+
+        if (!raw.empty() && fits(text().substr(0, cursor.start()) + raw + text().substr(cursor.end())))
+        {
+            replace(raw);
+        }
     }
 }
 
@@ -178,7 +268,20 @@ std::string LineEdit::displayText() const
 {
     if (!password)
     {
-        return text();
+
+        if (mask.empty() || text().empty() || !fits(text()))
+        {
+            return text();
+        }
+
+        std::string formatted = mask.substr(0,
+                                            text().size() == slots.size() ? mask.size() : slots[text().size() - 1] + 1);
+        for (std::size_t i = 0; i < text().size(); ++i)
+        {
+            formatted[slots[i]] = text()[i];
+        }
+
+        return formatted;
     }
 
     std::string result;
@@ -199,6 +302,13 @@ std::size_t LineEdit::positionAt(Point point) const
 
     const auto pos = TextLayout(displayText(), style().font)
                          .hitTest({static_cast<float>(point.x() - area.x() + scroll), 0});
+
+    if (!password && !mask.empty() && fits(text()))
+    {
+        return (std::min)(text().size(),
+                          static_cast<std::size_t>(std::lower_bound(slots.begin(), slots.end(), pos) - slots.begin()));
+    }
+
     return password ? detail::byteOffset(text(), pos / 3) : pos;
 }
 
@@ -234,6 +344,11 @@ void LineEdit::paintEvent(Painter& p)
         if (password)
         {
             pos = 3 * detail::characters(text(), 0, pos);
+        }
+
+        else if (!mask.empty() && pos && fits(text()))
+        {
+            pos = pos == slots.size() ? mask.size() : slots[pos - 1] + 1;
         }
 
         return static_cast<int>(std::round(layout.caret(pos).x()));

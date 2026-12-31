@@ -9,6 +9,7 @@
 #include <qotik/widgets/TextModel.h>
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/Widgets.h>
+#include <vector>
 
 namespace qotik
 {
@@ -179,7 +180,7 @@ public:
     /** \brief Returns whether the current value can be submitted. */
     bool hasAcceptableInput() const
     {
-        return !validator || validator(text());
+        return (mask.empty() || (text().size() == slots.size() && fits(text()))) && (!validator || validator(text()));
     }
 
     /** \brief Emits accepted for valid input and inputRejected otherwise. */
@@ -196,6 +197,18 @@ public:
     }
 
     Signal<> inputRejected; /**< A submission failed the current validation rule. */
+
+    /** \brief Sets an ASCII mask. Use 0 for digits, A for letters, X for either and punctuation for literals.
+     * User input accepts raw or formatted text. The model stores raw characters. Programmatic assignments
+     * that do not fit remain visible and cannot be submitted. Password display takes precedence.
+     * \param pattern Mask such as AA-000 or empty to disable it.
+     * \throws std::invalid_argument For unsupported patterns. */
+    QOTIK_WIDGETS_EXPORT void setInputMask(const std::string& pattern);
+    /** \brief Returns the mask including literal separators. */
+    const std::string& inputMask() const noexcept
+    {
+        return mask;
+    }
 
 protected:
     /** \brief Returns borrowed field content for layout and painting. */
@@ -237,6 +250,9 @@ protected:
     QOTIK_WIDGETS_EXPORT virtual std::size_t positionAt(Point point) const;
 
 private:
+    std::string                             mask;
+    std::vector<std::size_t>                slots;
+    QOTIK_WIDGETS_EXPORT bool               fits(const std::string& value) const;
     std::function<bool(const std::string&)> validator;
     std::string                             hint;
     bool                                    readOnly = false, password = false;
