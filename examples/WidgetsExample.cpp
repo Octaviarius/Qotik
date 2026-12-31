@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <cctype>
 #include <qotik/core/Application.h>
 #include <qotik/gui/Gradient.h>
 #include <qotik/gui/Painter.h>
@@ -124,8 +123,8 @@ public:
             const Point corner = m_next.mapToWindow({2, 2});
             const bool  hit    = widgetAt(corner).widget == &m_next;
             const auto& key    = m_names[m_index];
-            if (m_backdrop.isVisible() != (key == "glassmorphism") || (key == "windows-classic" && !hit)
-                || ((key == "aqua" || key == "material-3") && hit) || root().palette().window != background
+            if (m_backdrop.isVisible() != (key == "Glassmorphism") || (key == "Classic" && !hit)
+                || ((key == "Aqua" || key == "Material 3") && hit) || root().palette().window != background
                 || &m_dark.style() != m_style.get())
             {
                 return false;
@@ -151,22 +150,9 @@ private:
 
         selected->font = Font("Segoe UI", 16);
         selected.swap(m_style);
-        m_backdrop.setVisible(name == "glassmorphism");
+        m_backdrop.setVisible(name == "Glassmorphism");
         applyPalette();
-        std::string title = name;
-        for (std::size_t i = 0; i < title.size(); ++i)
-        {
-            if (title[i] == '-')
-            {
-                title[i] = ' ';
-            }
-            else if (!i || title[i - 1] == ' ')
-            {
-                title[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(title[i])));
-            }
-        }
-
-        m_title.setText(name == "gtk" ? "GTK" : name == "xp-luna" ? "XP Luna" : title);
+        m_title.setText(name);
     }
 
     void applyPalette()

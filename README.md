@@ -96,16 +96,18 @@ Keep them alive until detached. Use `Widget::setDefaultStyle()` for all
 windows or `setStyle()` for a subtree. Reinstall after editing style values.
 
 `StyleRegistry::names()` lists the drawing styles. Run
-`WidgetsExample.exe glassmorphism` to start with a particular style.
-These are Qotik interpretations drawn with `Painter`. They use no native
-theme libraries.
+`WidgetsExample.exe "XP Luna"` to start with a particular style. The display
+names below are also the exact, case-sensitive registry keys. These are Qotik
+interpretations drawn with `Painter`. They use no native theme libraries.
 
 | Family | Keys |
 |---|---|
-| Default | `flat` |
-| Desktop | `windows-classic`, `xp-luna`, `windows-modern` (Fluent), `aqua`, `gtk` (Adwaita), `breeze`, `fusion` |
-| Android | `holo-dark`, `material-3` |
-| Other | `brutalism`, `neumorphism`, `glassmorphism` |
+| Windows | `Classic`, `XP Luna`, `Fluent` |
+| Apple | `Aqua` |
+| Linux | `GNOME Adwaita`, `KDE Breeze` |
+| Android | `Holo Dark`, `Material 3` |
+| General | `Flat` (default), `Fusion` |
+| Other | `Brutalism`, `Neumorphism`, `Glassmorphism` |
 
 `Painter::drawBox()` accepts an optional borrowed `BoxEffects` through
 `Box::effects`. It supports gradient and image layers, separate borders,
@@ -125,7 +127,7 @@ and `resetStyle()` to resume inheritance.
 #include <qotik/widgets/WidgetWindow.h>
 
 // Inside main, after constructing Application.
-auto style = qotik::StyleRegistry::create("windows-modern");
+auto style = qotik::StyleRegistry::create("Fluent");
 qotik::Palette colors;
 colors.accent.normal = qotik::Color::fromRgb(0x086754);
 qotik::WidgetWindow window;

@@ -337,19 +337,19 @@ namespace
 detail::StyleFactories detail::builtInStyles()
 {
     return {
-        {           "aqua",       makeStyle<detail::AquaStyle>},
-        {         "breeze",     makeStyle<detail::BreezeStyle>},
-        {      "brutalism",  makeStyle<detail::BrutalismStyle>},
-        {           "flat",             makeStyle<CommonStyle>},
-        {         "fusion",             makeStyle<FusionStyle>},
-        {  "glassmorphism",      makeStyle<detail::GlassStyle>},
-        {            "gtk",    makeStyle<detail::AdwaitaStyle>},
-        {      "holo-dark",       makeStyle<detail::HoloStyle>},
-        {     "material-3",   makeStyle<detail::MaterialStyle>},
-        {    "neumorphism", makeStyle<detail::NeumorphicStyle>},
-        {"windows-classic",            makeStyle<ClassicStyle>},
-        { "windows-modern",     makeStyle<detail::FluentStyle>},
-        {        "xp-luna",       makeStyle<detail::LunaStyle>}
+        {         "Aqua",       makeStyle<detail::AquaStyle>},
+        {    "Brutalism",  makeStyle<detail::BrutalismStyle>},
+        {      "Classic",            makeStyle<ClassicStyle>},
+        {         "Flat",             makeStyle<CommonStyle>},
+        {       "Fluent",     makeStyle<detail::FluentStyle>},
+        {       "Fusion",             makeStyle<FusionStyle>},
+        {"GNOME Adwaita",    makeStyle<detail::AdwaitaStyle>},
+        {"Glassmorphism",      makeStyle<detail::GlassStyle>},
+        {    "Holo Dark",       makeStyle<detail::HoloStyle>},
+        {   "KDE Breeze",     makeStyle<detail::BreezeStyle>},
+        {   "Material 3",   makeStyle<detail::MaterialStyle>},
+        {  "Neumorphism", makeStyle<detail::NeumorphicStyle>},
+        {      "XP Luna",       makeStyle<detail::LunaStyle>}
     };
 }
 } // namespace qotik

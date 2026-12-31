@@ -21,22 +21,22 @@ struct HalfStyle : CommonStyle
 
 int main()
 {
-    const std::vector<std::string> keys = {"aqua",
-                                           "breeze",
-                                           "brutalism",
-                                           "flat",
-                                           "fusion",
-                                           "glassmorphism",
-                                           "gtk",
-                                           "holo-dark",
-                                           "material-3",
-                                           "neumorphism",
-                                           "windows-classic",
-                                           "windows-modern",
-                                           "xp-luna"};
+    const std::vector<std::string> keys = {"Aqua",
+                                           "Brutalism",
+                                           "Classic",
+                                           "Flat",
+                                           "Fluent",
+                                           "Fusion",
+                                           "GNOME Adwaita",
+                                           "Glassmorphism",
+                                           "Holo Dark",
+                                           "KDE Breeze",
+                                           "Material 3",
+                                           "Neumorphism",
+                                           "XP Luna"};
     for (int i = 0; i < 2; ++i)
     {
-        if (!StyleRegistry::names().empty() || StyleRegistry::create("flat")
+        if (!StyleRegistry::names().empty() || StyleRegistry::create("Flat")
             || StyleRegistry::add<CommonStyle>("custom"))
         {
             return 1;
@@ -44,14 +44,14 @@ int main()
 
         Application app;
         if (StyleRegistry::names() != keys || StyleRegistry::create("unknown") || StyleRegistry::add<CommonStyle>("")
-            || StyleRegistry::add("empty", nullptr) || StyleRegistry::add<CommonStyle>("fusion")
+            || StyleRegistry::add("empty", nullptr) || StyleRegistry::add<CommonStyle>("Fusion")
             || !StyleRegistry::add<HalfStyle>("custom") || StyleRegistry::add<CommonStyle>("custom"))
         {
             return 2;
         }
 
         auto custom  = StyleRegistry::create("custom");
-        auto classic = StyleRegistry::create("windows-classic");
+        auto classic = StyleRegistry::create("Classic");
         if (!custom || !classic)
         {
             return 3;

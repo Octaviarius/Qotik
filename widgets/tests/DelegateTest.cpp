@@ -60,7 +60,7 @@ int main()
         return 3;
     }
 
-    for (auto name : {"fusion", "windows-classic"})
+    for (auto name : {"Fusion", "Classic"})
     {
         auto style                 = StyleRegistry::create(name);
         style->palette.onSelection = Color::Red;
