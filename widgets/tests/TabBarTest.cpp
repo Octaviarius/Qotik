@@ -5,6 +5,7 @@ using namespace qotik;
 struct Tabs : TabBar
 {
     using TabBar::keyPressEvent;
+    using TabBar::wheelEvent;
 };
 
 int main()
@@ -29,6 +30,18 @@ int main()
     if (tabs.currentIndex() != 2)
     {
         return 2;
+    }
+
+    tabs.resize({78, 28});
+    if (tabs.tabRect(2).isEmpty() || tabs.hitTest({1, 1}) != TabBar::Previous || tabs.hitTest({77, 1}) != TabBar::Next)
+    {
+        return 4;
+    }
+
+    tabs.wheelEvent({{}, MouseButton::None, 120, 0});
+    if (tabs.currentIndex() != 1 || tabs.hitTest(tabs.tabRect(1).center()) != 2)
+    {
+        return 5;
     }
 
     tabs.removeTab(0);

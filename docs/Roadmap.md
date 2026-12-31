@@ -313,6 +313,7 @@ styles as each control lands. Use one branch per feature.
 | STACKED-130 ✓ | Manage pages and the current index. |
 | SPLITTER-131 ✓ | Resize adjacent panes interactively. |
 | TABBAR-132 ✓ | Navigate selectable tabs. |
+| TABSCROLL-215 ✓ | Fit whole tab labels and navigate overflow with arrows and wheel. |
 | TABWIDGET-133 ✓ | Bind tabs to stacked pages. |
 | SCROLLFIT-134 ✓ | Derive scroll extents from content. |
 

@@ -14,7 +14,7 @@ namespace qotik
 /** \addtogroup widgets */
 /** \{ */
 
-/** \brief A strip of equal-width tabs selected by click, Home, End or arrow keys. */
+/** \brief A strip of text-sized tabs. Use the wheel or arrow buttons to navigate overflow. */
 class TabBar : public Widget
 {
 public:
@@ -45,11 +45,18 @@ public:
     QOTIK_WIDGETS_EXPORT void setCurrentIndex(int index);
     /** \brief Returns a tab's local bounds. \param index Invalid indices return an empty rectangle. */
     QOTIK_WIDGETS_EXPORT Rect tabRect(int index) const;
-    /** \brief Returns the tab index plus one, or None. \param point Local point. */
+    /** \brief Returns the tab index plus one, Previous, Next or None. \param point Local point. */
     QOTIK_WIDGETS_EXPORT PartId hitTest(Point point) const override;
     /** \brief Returns preferred strip dimensions. */
     QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
     Signal<int>               currentChanged; /**< New index after selection, or -1 when emptied. */
+    /** \brief Navigation buttons displayed when the strip overflows. */
+    enum Navigation : PartId
+    {
+        Previous = 65534, /**< Select the preceding tab. */
+        Next     = 65535  /**< Select the next tab. */
+    };
+
 protected:
     /** \brief Draws the tabs. \param painter Local painter. */
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
@@ -58,16 +65,46 @@ protected:
     {
         if (event.button == MouseButton::Left)
         {
-            setCurrentIndex(int(event.part) - 1);
+            setCurrentIndex(event.part == Previous ? m_current - 1 :
+                            event.part == Next     ? m_current + 1 :
+                                                     int(event.part) - 1);
         }
     }
 
     /** \brief Navigates the strip. \param event Focused key press. */
     QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
 
+    /** \brief Keeps the selected tab visible. \param event New size. */
+    void resizeEvent(const ResizeEvent& event) override
+    {
+        (void)event;
+        arrange();
+    }
+
+    /** \brief Remeasures captions when the inherited font changes. */
+    void styleChangeEvent() override
+    {
+        arrange();
+    }
+
+    /** \brief Moves between tabs. \param event Wheel delta in notches of 120. */
+    void wheelEvent(const WidgetMouseEvent& event) override
+    {
+        m_wheel         += event.wheelDelta;
+        const int steps  = m_wheel / 120;
+        m_wheel         %= 120;
+        if (steps)
+        {
+            setCurrentIndex((std::max)(0, (std::min)(count() - 1, m_current - steps)));
+        }
+    }
+
 private:
-    int                      m_current = -1;
-    std::vector<std::string> m_labels;
+    QOTIK_WIDGETS_EXPORT void arrange();
+    int                       m_first = 0, m_wheel = 0, m_button = 0;
+    std::vector<Rect>         m_bounds;
+    int                       m_current = -1;
+    std::vector<std::string>  m_labels;
 };
 
 /** \} */
