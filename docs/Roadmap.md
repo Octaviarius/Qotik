@@ -289,7 +289,7 @@ styles as each control lands. Use one branch per feature.
 | MENUBAR-116 ✓ | Navigate top-level menus. |
 | TOOLBUTTON-117 ✓ | Present actions as compact icon buttons. |
 | TOOLBAR-118 ✓ | Arrange tool buttons and separators. |
-| STATUSBAR-119 | Show transient messages and permanent indicators. |
+| STATUSBAR-119 ✓ | Show transient messages and permanent indicators. |
 | MAINWINDOW-120 | Arrange a central widget, menu, toolbars and status bar. |
 
 ### Stage 3 - Asynchronous dialogs (P0)

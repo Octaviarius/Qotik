@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/StatusBar.cpp
     src/Menu.cpp
     src/TabBar.cpp
     src/Splitter.cpp
@@ -61,6 +62,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            StatusBar
             ToolBar
             ToolButton
             MenuBar
