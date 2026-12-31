@@ -1,4 +1,4 @@
-# Signal delivery and receiver migration
+# Benchmarks
 
 These measurements describe one Windows x64 machine. Use the same build,
 number of producers and workload when comparing runs. The signal argument
@@ -224,3 +224,54 @@ Separate GCC 13.3 runs under Ubuntu 24.04 in WSL checked 148,504 deliveries
 with ThreadSanitizer and 618,760 with AddressSanitizer and UBSan. No diagnostic
 was reported during these runs. Random testing covers a subset of possible
 thread schedules.
+
+## GUI performance on Windows
+
+The [performance priorities](Roadmap.md#performance-priorities) were measured
+on Windows 11 x64 (build 26100), Ryzen 7 5800X, MinGW GCC 13.1, Release
+(-O3, NDEBUG). The drivers used C++17 and shared libraries. Qotik used
+C++11 with newer MinGW 15.2 Direct2D and Windows Storage headers. The
+comparison used the Qt 6.9.3 MinGW kit.
+
+All values are **microseconds** per operation, lower is better. Each column
+is cumulative, starting at `8a9fa27` and continuing through `d17731c`,
+`b6b07a4`, `ede6e55` and `ea4d2af`. The last column shows Qt from the
+final series. Each result is the median of nine trials after warm-up.
+The order of the libraries varied between trials. Each timed batch ran for
+at least 32 ms. System load can vary between series.
+
+| Operation | Baseline | STROKE | SIZEHINT | TEXTCACHE | UPLOAD | Qt |
+|---|---:|---:|---:|---:|---:|---:|
+| Edit and draw a Fusion field | 6171.08 | 185.86 | 204.37 | 160.42 | 160.78 | 52.52 |
+| 40 Holo Dark buttons | 76982.30 | 3893.96 | 4203.14 | 3008.48 | 3088.76 | - |
+| Resize the grid | 1744.58 | 1669.84 | 2.604 | 2.576 | 2.569 | 3.026 |
+| Rename buttons and resize the grid | 1789.58 | 1698.03 | 878.44 | 22.78 | 22.39 | 389.21 |
+| Measure a short line | 8.466 | 8.017 | 8.166 | 0.072 | 0.072 | 4.445 |
+| Draw a short line | 13.81 | 13.25 | 13.77 | 3.397 | 3.431 | 8.688 |
+| Scale an image | 17.69 | 16.72 | 17.08 | 16.80 | 1.246 | 4.447 |
+| 40 Fusion buttons | 6202.98 | 3986.38 | 4299.59 | 3127.94 | 3188.09 | 480.59 |
+| 40 Fusion buttons without text | 4760.00 | 2845.66 | 3078.66 | 2891.13 | 2866.96 | 163.13 |
+| 40 Glassmorphism buttons | 25649.75 | 18652.20 | 23894.55 | 17537.70 | 17676.05 | - |
+
+The local comparison driver used the following workloads.
+
+- Hidden widget trees rendered into premultiplied software bitmaps via
+  Direct2D/WIC and QImage, with Segoe UI at 14 px. The 800 by 500 scene
+  used 40 buttons in eight rows. The field changed between two strings
+  before each 320 by 48 frame. The default comparison style was Fusion.
+- A 10 by 10 grid alternated between widths of 1280 and 1380 px. After
+  SIZEHINT, a warm resize made zero sizeHint calls, down from 200.
+  The rename case changed all captions between Apply and Cancel.
+- Text operations reused a short caption. Scaling repeatedly drew the
+  same 32 by 32 image into 48 by 48 destinations. Unique content or a cold
+  cache can yield substantially different results.
+- After each change, 104 full pixel buffers matched the baseline. Each
+  scene contained enabled and disabled buttons, a checked box, a text
+  field and two image draws. Each of 13 Qotik styles ran twice at 100%,
+  125%, 150% and 200% scale.
+
+The three stripped Qotik DLLs grew from 712 to 724 KiB. Private committed
+memory per additional button increased by about 8 bytes across 4,000
+buttons. These measurements exclude display presentation and GPU frame
+pacing. In the final Fusion scene, even the buttons without text took
+2.87 ms per frame, making button surfaces a useful next profiling target.
