@@ -43,4 +43,31 @@ int main()
     {
         return 5;
     }
+
+    const auto rounded = Shape::rectangle({10, 0, 0, 0});
+    auto       copy    = rounded.outline(r);
+    copy.moveTo(100, 100);
+    copy.lineTo(120, 100);
+    copy.lineTo(120, 120);
+    copy.closeSubpath();
+    if (!copy.contains({115, 105}) || rounded.outline(r).contains({115, 105}) || rounded.outline(r).contains({3, 4})
+        || !Shape::rectangle({0, 10, 0, 0}).outline(r).contains({3, 4}))
+    {
+        return 6;
+    }
+
+    const auto held = rounded.outline(r);
+    for (int i = 0; i < 64; ++i)
+    {
+        const RectF area(100 + i, 100, 60, 35);
+        if (!rounded.outline(area).contains(area.center()) || rounded.outline(area).contains(r.center()))
+        {
+            return 7;
+        }
+    }
+
+    if (!held.contains(r.center()) || !rounded.outline(r).contains(r.center()))
+    {
+        return 8;
+    }
 }

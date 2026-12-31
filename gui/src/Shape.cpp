@@ -1,9 +1,32 @@
+#include "Outlines.h"
+
 #include <algorithm>
 #include <cmath>
 #include <qotik/gui/Shape.h>
+#include <vector>
 
 namespace qotik
 {
+namespace
+{
+    struct Outline
+    {
+        Shape::Type  type;
+        RectF        bounds;
+        CornerRadius corners;
+        PainterPath  path;
+    };
+
+    thread_local std::vector<Outline> outlines;
+    thread_local std::size_t          nextOutline = 0;
+} // namespace
+
+void detail::releaseOutlines() noexcept
+{
+    outlines.clear();
+    nextOutline = 0;
+}
+
 CornerRadius Shape::radii(RectF r) const noexcept
 {
     if (r.isEmpty())
@@ -34,16 +57,32 @@ CornerRadius Shape::radii(RectF r) const noexcept
 
 PainterPath Shape::outline(RectF r) const
 {
-    if (!r.isEmpty() && m_type == Type::Path)
+    if (r.isEmpty())
+    {
+        return {};
+    }
+
+    if (m_type == Type::Path)
     {
         return *m_path;
     }
 
-    PainterPath path;
-    if (r.isEmpty())
+    const auto c        = radii(r);
+    const bool reusable = m_type != Type::Slanted && isGuiThread();
+    if (reusable)
     {
-        return path;
+        for (const auto& entry : outlines)
+        {
+            const auto& a = entry.corners;
+            if (entry.type == m_type && entry.bounds == r && a.topLeft == c.topLeft && a.topRight == c.topRight
+                && a.bottomLeft == c.bottomLeft && a.bottomRight == c.bottomRight)
+            {
+                return entry.path;
+            }
+        }
     }
+
+    PainterPath path;
 
     const float l = r.left(), t = r.top(), b = r.bottom(), x = r.right();
     if (m_type == Type::Ellipse)
@@ -90,7 +129,6 @@ PainterPath Shape::outline(RectF r) const
     }
     else
     {
-        const auto c      = radii(r);
         const auto corner = [&](float cx, float cy, float radius, float start) {
             if (radius > 0)
             {
@@ -110,6 +148,20 @@ PainterPath Shape::outline(RectF r) const
     }
 
     path.closeSubpath();
+    if (reusable)
+    {
+        // PainterPath detaches on modification. Never retain a caller's borrowed path.
+        if (outlines.size() < 32)
+        {
+            outlines.push_back({m_type, r, c, path});
+        }
+        else
+        {
+            outlines[nextOutline] = {m_type, r, c, path};
+            nextOutline           = (nextOutline + 1) % outlines.size();
+        }
+    }
+
     return path;
 }
 

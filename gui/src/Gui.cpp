@@ -1,4 +1,5 @@
 #if defined(_WIN32)
+#include "Outlines.h"
 #include "windows/Dispatcher.h"
 #include "windows/Surface.h"
 #endif
@@ -24,6 +25,7 @@ void startup(qotik::Application& app)
 void shutdown() noexcept
 {
 #if defined(_WIN32)
+    qotik::detail::releaseOutlines();
     qotik::detail::releaseFonts();
     qotik::detail::releaseFactory();
     if (previousDpi)
