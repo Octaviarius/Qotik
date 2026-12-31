@@ -54,9 +54,17 @@ int main()
             painter.strokePathInside(rectangle(1 + i / 100.f), Pen(Color::Blue, 1));
         }
 
+        // Revisit both bands after streaming distinct widths of the same contour.
+        const auto fixed = rectangle(1);
+        for (int i = 0; i < 130; ++i)
+        {
+            painter.strokePathInside(fixed, Pen(Color::Blue, 1 + i / 32.f));
+        }
+
         painter.translate(0, 24);
-        painter.strokePathInside(rectangle(1), Pen(Color::Red, 2));
+        painter.strokePathInside(fixed, Pen(Color::Red, 3));
+        painter.strokePathInside(fixed, Pen(Color::Blue, 1));
     }
 
-    return image.pixel({2, 34}) != Color::Red;
+    return image.pixel({1, 34}) != Color::Blue || image.pixel({3, 34}) != Color::Red || image.pixel({4, 34}).alpha();
 }

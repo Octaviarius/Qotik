@@ -305,7 +305,8 @@ namespace detail
         std::vector<Key> recent;
         std::size_t      next = 0;
 
-        bool grow(std::size_t count, const Key& key, bool (*equal)(const Key&, const Key&))
+        template <class Matches>
+        bool grow(std::size_t count, Matches matches)
         {
             if (count < minimum)
             {
@@ -319,7 +320,7 @@ namespace detail
 
             for (const auto& old : recent)
             {
-                if (equal(old, key))
+                if (matches(old))
                 {
                     if (count + 1 == maximum)
                     {
@@ -368,9 +369,16 @@ namespace detail
             Band        second;
         };
 
-        CacheHistory<PainterPath> history;
-        std::vector<Entry>        entries;
-        std::size_t               next = 0;
+        struct Evicted
+        {
+            PainterPath path;
+            float       first;
+            float       second;
+        };
+
+        CacheHistory<Evicted> history;
+        std::vector<Entry>    entries;
+        std::size_t           next = 0;
 
         ID2D1Geometry* get(const PainterPath& path, float width)
         {
@@ -403,14 +411,16 @@ namespace detail
                 {}
             };
 
-            if (history.grow(entries.size(), path, PathGeometry::equal))
+            if (history.grow(entries.size(), [&](const Evicted& old) {
+                    return (old.first == width || old.second == width) && PathGeometry::equal(old.path, path);
+                }))
             {
                 entries.push_back(std::move(entry));
                 return entries.back().first.geometry.Get();
             }
 
             auto& slot = entries[next];
-            history.evict(entries.size(), std::move(slot.path));
+            history.evict(entries.size(), {std::move(slot.path), slot.first.width, slot.second.width});
             next = (next + 1) % entries.size();
             slot = std::move(entry);
             return slot.first.geometry.Get();
@@ -495,7 +505,7 @@ struct detail::GradientCache
 
     void insert(Entry entry)
     {
-        if (history.grow(entries.size(), entry.fill, matches))
+        if (history.grow(entries.size(), [&](const Gradient& old) { return matches(old, entry.fill); }))
         {
             entries.push_back(std::move(entry));
             return;
