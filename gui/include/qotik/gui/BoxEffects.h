@@ -48,11 +48,31 @@ struct Outline
     float offset = 0;                  /**< Gap in logical pixels. Negative values move the ring inward. */
 };
 
+/** \brief Relief with a light source above and to the left. */
+struct Bevel
+{
+    /** \brief Orientation of the outer and inner slopes. */
+    enum Type
+    {
+        Raised, /**< Light upper edge. */
+        Sunken, /**< Dark upper edge. */
+        Ridge,  /**< Raised outside and recessed inside. */
+        Groove  /**< Recessed outside and raised inside. */
+    };
+
+    Type  type  = Raised;             /**< Relief profile. */
+    float width = 0;                  /**< Total inward thickness. Zero disables relief. */
+    Color light {255, 255, 255, 190}; /**< Highlight. */
+    Color dark {0, 0, 0, 105};        /**< Shaded edge. */
+};
+
 /** \brief Optional effects stored by the caller and shared between boxes.
  * Draw the base fill first, followed by backgrounds in insertion order, then the border.
  */
 struct BoxEffects
 {
+    Bevel bevel; /**< Relief above fills and below the border. */
+
     const Borders* borders = nullptr; /**< Optional borrowed side pens replacing the uniform border. */
     Outline        outline;           /**< Additional focus or decorative ring. */
 

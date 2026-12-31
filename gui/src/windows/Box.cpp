@@ -95,6 +95,35 @@ namespace
         surface.target->FillGeometry(ring.Get(), surface.ink(outline.pen.color()));
     }
 
+    void drawBevel(detail::Surface& surface, const PainterPath& path, const Bevel& bevel)
+    {
+        auto*       geometry = detail::PathGeometry::get(path);
+        const bool  twice    = bevel.type == Bevel::Ridge || bevel.type == Bevel::Groove;
+        const float width    = twice ? bevel.width / 2 : bevel.width;
+        const auto  slope    = [&](ID2D1Geometry* contour, bool sunken) {
+            const auto band  = detail::innerStroke(contour, width);
+            const auto shade = [&](float shift, Color color) {
+                detail::ComPtr<ID2D1TransformedGeometry> copy;
+                const auto                               map = D2D1::Matrix3x2F::Translation(shift, shift);
+                detail::checkResult(detail::factory()->CreateTransformedGeometry(contour, map, copy.GetAddressOf()),
+                                    "Relief offset");
+                const auto face = detail::combine(band.Get(), copy.Get(), D2D1_COMBINE_MODE_EXCLUDE);
+                surface.target->FillGeometry(face.Get(), surface.ink(color));
+            };
+
+            shade(width, sunken ? bevel.dark : bevel.light);
+            shade(-width, sunken ? bevel.light : bevel.dark);
+        };
+
+        const bool sunken = bevel.type == Bevel::Sunken || bevel.type == Bevel::Groove;
+        slope(geometry, sunken);
+        if (twice)
+        {
+            const auto inner = detail::offset(geometry, -width);
+            slope(inner.Get(), !sunken);
+        }
+    }
+
     class OpacityGroup
     {
     public:
@@ -157,6 +186,11 @@ void Painter::drawBox(RectF r, const Box& box)
             {
                 fillPath(path, layer.color);
             }
+        }
+
+        if (box.effects->bevel.width > 0)
+        {
+            drawBevel(*d, path, box.effects->bevel);
         }
 
         if (box.effects->borders)
