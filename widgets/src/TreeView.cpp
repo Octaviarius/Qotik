@@ -46,16 +46,27 @@ void TreeView::refresh(bool reset)
             int        count;
         };
 
-        std::vector<Level> stack {
-            {{}, rowCount(), roots}
-        };
-
-        while (!stack.empty())
+        // During initial attachment the root count is known. Retain
+        // geometric growth for subsequent single-row insertions.
+        if (rows.empty() && std::size_t(roots) > rows.capacity())
         {
-            auto& level = stack.back();
+            rows.reserve(roots);
+            positions.reserve(roots);
+        }
+
+        Level              level {{}, rowCount(), roots};
+        std::vector<Level> ancestors;
+        for (;;)
+        {
             if (level.next >= level.count)
             {
-                stack.pop_back();
+                if (ancestors.empty())
+                {
+                    break;
+                }
+
+                level = ancestors.back();
+                ancestors.pop_back();
                 continue;
             }
 
@@ -67,7 +78,7 @@ void TreeView::refresh(bool reset)
 
             try
             {
-                rows.push_back({index, static_cast<int>(stack.size() - 1)});
+                rows.push_back({index, static_cast<int>(ancestors.size())});
             }
             catch (...)
             {
@@ -75,9 +86,10 @@ void TreeView::refresh(bool reset)
                 throw;
             }
 
-            if (isExpanded(index))
+            if (!expanded.empty() && isExpanded(index))
             {
-                stack.push_back({index, 0, model()->rowCount(index)});
+                ancestors.push_back(level);
+                level = {index, 0, model()->rowCount(index)};
             }
         }
     }

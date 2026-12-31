@@ -485,6 +485,7 @@ event ordering, layout correctness or native rendering fidelity for speed.
 | 1 | VISIBILITY-230 ✓ | Measure hidden pages without dropping locally visible descendants. |
 | 2 | TREEROWS-231 ✓ | Avoid full tree refresh on live appends and support batched loading. |
 | 2 | TABWIDTH-232 ✓ | Maintain natural tab widths and limit arrangement to visible captions. |
+| 2 | ROOTS-243 ✓ | Reserve root storage on initial attachment and defer stack allocation until descent. |
 | 3 | PARAGRAPHS-233 ✓ | Reuse paragraph layout during multiline edits, preserving cursor and selection. |
 | 4 | FACE-234 ✓ | Reduce repeated Fusion face rasterization with exact DPI and compositing checks. |
 | 4 | REUSE-242 ✓ | Prevent repeated raster allocation when Fusion button appearances exceed the cache. |

@@ -24,7 +24,16 @@ struct CountingModel : StringModel
 
 bool checkInsertions(Widget& root)
 {
-    auto  model = std::make_shared<CountingModel>();
+    auto model = std::make_shared<CountingModel>();
+    auto ready = std::make_shared<CountingModel>();
+    ready->appendRows(std::vector<std::vector<std::string>>(2048, {"data"}));
+    Probe attached(&root);
+    attached.setModel(ready);
+    if (ready->queries != 2048 || attached.rowCount() != 2048 || !attached.setCurrentIndex(ready->index(2047)))
+    {
+        return false;
+    }
+
     Probe view(&root);
     view.resize({200, 120});
     view.setModel(model);
