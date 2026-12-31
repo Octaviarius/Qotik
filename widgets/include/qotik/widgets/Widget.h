@@ -418,6 +418,15 @@ protected:
         setFocus();
     }
 
+    /** \brief Handles a context menu request or lets the parent handle it.
+     * \param point Local pointer or keyboard anchor. \return True when handled.
+     */
+    virtual bool contextMenuEvent(Point point)
+    {
+        (void)point;
+        return false;
+    }
+
 private:
     void detach() noexcept;
 

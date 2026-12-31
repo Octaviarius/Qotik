@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <memory>
+#include <qotik/core/Signal.h>
 #include <qotik/gui/Window.h>
 #include <qotik/widgets/Shortcut.h>
 #include <qotik/widgets/Widget.h>
@@ -71,6 +72,9 @@ public:
         return m_tipVisible;
     }
 
+    /** \brief Unhandled context request with the borrowed target and client position. */
+    Signal<Widget*, Point> contextMenuRequested;
+
 protected:
     /** \brief Delivers text to the focus widget. \param text UTF-8 input. */
     QOTIK_WIDGETS_EXPORT void textInputEvent(const std::string& text) override;
@@ -122,6 +126,8 @@ private:
     Widget* m_focus = nullptr;
 
     static Widget* mnemonicTarget(Widget& node, unsigned key);
+
+    void context(Widget* target, Point point);
 
     struct Traversal;
     void visit(Widget& node, Traversal& order);

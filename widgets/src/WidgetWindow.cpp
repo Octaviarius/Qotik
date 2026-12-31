@@ -292,9 +292,30 @@ void WidgetWindow::mousePressEvent(const MouseEvent& event)
     hideTip();
 }
 
+void WidgetWindow::context(Widget* target, Point point)
+{
+    for (auto* item = target; item; item = item->parent())
+    {
+        if (item->contextMenuEvent(item->mapFromWindow(point)))
+        {
+            return;
+        }
+    }
+
+    if (target)
+    {
+        contextMenuRequested(target, point);
+    }
+}
+
 void WidgetWindow::mouseReleaseEvent(const MouseEvent& event)
 {
+    const bool right = event.button == MouseButton::Right && m_button == event.button && m_capture;
     route(event, &Widget::mouseReleaseEvent);
+    if (right)
+    {
+        context(widgetAt(event.position).widget, event.position);
+    }
 }
 
 void WidgetWindow::wheelEvent(const MouseEvent& event)
@@ -430,6 +451,16 @@ Widget* WidgetWindow::mnemonicTarget(Widget& node, unsigned key)
 void WidgetWindow::keyPressEvent(const KeyEvent& event)
 {
     hideTip();
+    if (!event.control && !event.alt && (event.key == KeyEvent::Menu || (event.shift && event.key == KeyEvent::F10)))
+    {
+        auto* target = m_focus ? m_focus : &m_root;
+        if (!event.repeat)
+        {
+            context(target, target->mapToWindow(target->rect().center()));
+        }
+
+        return;
+    }
 
     for (const auto& entry : m_shortcuts)
     {
