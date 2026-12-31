@@ -265,7 +265,7 @@ WidgetWindow* Widget::window() const noexcept
 
 void Widget::render(Painter& painter)
 {
-    if (!m_states.testFlag(State::Visible) || m_bounds.isEmpty())
+    if (m_overlay || !m_states.testFlag(State::Visible) || m_bounds.isEmpty())
     {
         return;
     }
@@ -380,7 +380,8 @@ void Widget::lower()
 
 HitResult Widget::pick(Point local)
 {
-    if (!m_states.testFlag(State::Visible) || !m_states.testFlag(State::Enabled) || !rect().contains(local))
+    if (m_overlay || !m_states.testFlag(State::Visible) || !m_states.testFlag(State::Enabled)
+        || !rect().contains(local))
     {
         return {nullptr, None};
     }

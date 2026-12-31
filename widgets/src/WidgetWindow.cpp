@@ -141,7 +141,7 @@ void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
         if (target->rect().contains(local))
         {
             bool inside = true;
-            for (auto* p = target->parent(); p; p = p->parent())
+            for (auto* p = target->isOverlay() ? nullptr : target->parent(); p; p = p->parent())
             {
                 if (!p->rect().contains(p->mapFromWindow(event.position)))
                 {

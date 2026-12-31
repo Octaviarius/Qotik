@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/Popup.cpp
     src/CommonStyle.cpp
     src/TreeView.cpp
     src/TableView.cpp
@@ -56,6 +57,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            Popup
             Mnemonic
             ActionGroup
             Action

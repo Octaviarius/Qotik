@@ -286,6 +286,12 @@ public:
         return m_mnemonic;
     }
 
+    /** \brief Returns whether this widget paints above the tree outside normal layout. */
+    bool isOverlay() const noexcept
+    {
+        return m_overlay;
+    }
+
 protected:
     /** \brief Receives committed text separately from physical keys. \param text UTF-8 input. */
     virtual void textInputEvent(const std::string& text)
@@ -414,6 +420,9 @@ private:
     States m_states = States(State::Enabled) | State::Visible;
 
     unsigned m_mnemonic = 0;
+
+    friend class Popup;
+    bool m_overlay = false;
 
     friend class WidgetWindow;
     WidgetWindow* m_host = nullptr;

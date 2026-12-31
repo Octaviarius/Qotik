@@ -2,6 +2,7 @@
 
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/ComboBox.h>
+#include <qotik/widgets/Popup.h>
 #include <qotik/widgets/WidgetWindow.h>
 #include <system_error>
 namespace qotik
@@ -63,16 +64,11 @@ Rect ComboBox::popupRect() const
         return {};
     }
 
-    const auto point  = mapToWindow({});
-    const int  bottom = point.y() + size().height();
-    const auto bounds = window()->size();
-    const int  width  = (std::min)(size().width(), bounds.width());
-    const int  left   = (std::max)(0, (std::min)(point.x(), bounds.width() - width));
-    const int  wanted = (std::min)(8, count()) * rowHeight();
-    const int  below  = bounds.height() - bottom;
-    const bool up     = below < wanted && point.y() > below;
-    const int  height = (std::min)(wanted, (up ? point.y() : below) / rowHeight() * rowHeight());
-    return {left, up ? point.y() - height : bottom, width, height};
+    const int row = rowHeight();
+    return Popup::place({mapToWindow({}), size()},
+                        {size().width(), (std::min)(8, count()) * row},
+                        window()->size(),
+                        row);
 }
 
 SliderOption ComboBox::popupBar(Rect area) const
