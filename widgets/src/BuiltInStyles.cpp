@@ -556,10 +556,28 @@ namespace
 
                 case Primitive::Field:
                 {
-                    const auto path = outline(Primitive::Field, r);
-                    p.fillPath(path, pressed(states) ? palette.track : palette.field);
-                    p.strokePathInside(path, Pen(palette.window, 2 * metric(Metric::BorderWidth)));
-                    p.strokePathInside(path, Pen(edge(states, palette), metric(Metric::BorderWidth)));
+                    const auto  fill  = pressed(states) ? palette.track : palette.field;
+                    const auto  width = metric(Metric::BorderWidth);
+                    const auto  field = shape(id, r);
+                    const RectF bounds(r);
+                    const auto  clip = p.clipRect();
+                    const auto  t    = p.transform();
+
+                    // Inside a Fusion field only the solid face contributes. Leave one pixel
+                    // for antialiasing beyond both the rounded corners and the wider inner stroke.
+                    const float inset = (std::max)(field.radii(bounds).topLeft, 2 * width) + 1;
+                    if (fill.alpha() == 255 && t.a == 1 && t.d == 1 && t.b == 0 && t.c == 0
+                        && clip.left() >= bounds.left() + inset && clip.top() >= bounds.top() + inset
+                        && clip.right() <= bounds.right() - inset && clip.bottom() <= bounds.bottom() - inset)
+                    {
+                        p.fillRect(bounds, fill);
+                        return;
+                    }
+
+                    const auto path = field.outline(bounds);
+                    p.fillPath(path, fill);
+                    p.strokePathInside(path, Pen(palette.window, 2 * width));
+                    p.strokePathInside(path, Pen(edge(states, palette), width));
                     return;
                 }
 

@@ -5,10 +5,72 @@
 
 using namespace qotik;
 
+namespace
+{
+bool checkFieldDamage()
+{
+    auto       style = StyleRegistry::create("Fusion");
+    Image      full(Size(64, 40));
+    Image      partial(full.size());
+    const auto background = Color::fromRgb(0x392574);
+    Palette    palette    = style->palette;
+    palette.track         = Color(137, 195, 62);
+
+    StyleOption option;
+    option.rect    = {0, 0, 8192, 480};
+    option.palette = &palette;
+    option.states  = State::Enabled;
+    for (int i = 0; i < 6; ++i)
+    {
+        const Rect damage(3, i == 2 ? 0 : 4, 24, 16);
+        style->metrics.borderWidth = i == 3 ? 3.f : 1.f;
+        option.states.setFlag(State::Pressed, i == 1);
+        palette.field = Color(45, 120, 210, i == 5 ? 140 : 255);
+        for (auto* image : {&full, &partial})
+        {
+            Painter p(*image);
+            p.clear(background);
+            if (image == &partial)
+            {
+                p.intersectClipRect(damage);
+            }
+
+            // The full pass touches the top border, so it uses the original contour.
+            p.translate(i == 2 ? 3.f : -640.f, 0);
+            if (i == 4)
+            {
+                p.scale(1.25f, 1.25f);
+            }
+
+            style->drawControl(p, Control::TableView, option);
+        }
+
+        for (int y = 0; y < partial.size().height(); ++y)
+        {
+            for (int x = 0; x < partial.size().width(); ++x)
+            {
+                const Point point(x, y);
+                if (partial.pixel(point) != (damage.contains(point) ? full.pixel(point) : background))
+                {
+                    return false;
+                }
+            }
+        }
+    }
+
+    return true;
+}
+} // namespace
+
 int main()
 {
     Application app;
-    const auto  luna = StyleRegistry::create("XP Luna");
+    if (!checkFieldDamage())
+    {
+        return 15;
+    }
+
+    const auto luna = StyleRegistry::create("XP Luna");
     if (!luna || luna->palette.window != Color::fromRgb(0xece9d8)
         || luna->palette.selection != Color::fromRgb(0x316ac5))
     {
