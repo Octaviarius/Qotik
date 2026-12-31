@@ -227,6 +227,9 @@ thread schedules.
 
 ## GUI performance on Windows
 
+See the [performance audit](PerformanceAudit.md) for the follow-up profiles,
+scaling limits, proposed experiments and source catalog.
+
 The [performance priorities](Roadmap.md#performance-priorities) were measured
 on Windows 11 x64 (build 26100), Ryzen 7 5800X, MinGW GCC 13.1, Release
 (-O3, NDEBUG). The drivers used C++17 and shared libraries. Qotik used
