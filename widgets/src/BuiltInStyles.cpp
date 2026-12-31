@@ -1,6 +1,7 @@
 #include "AndroidStyles.h"
 #include "Brutalism.h"
 #include "DesktopStyles.h"
+#include "GlossStyles.h"
 #include "StyleDrawing.h"
 #include "StyleFactories.h"
 #include "Theme.h"
@@ -368,6 +369,8 @@ namespace
 detail::StyleFactories detail::builtInStyles()
 {
     return {
+        {           "aqua",      makeStyle<detail::AquaStyle>},
+        {        "xp-luna",      makeStyle<detail::LunaStyle>},
         {     "material-3",  makeStyle<detail::MaterialStyle>},
         {      "holo-dark",      makeStyle<detail::HoloStyle>},
         {         "breeze",    makeStyle<detail::BreezeStyle>},

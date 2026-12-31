@@ -240,5 +240,5 @@ Include live palette and style switching in the examples.
 | THEMES-091 ✓ | Refine flat, Classic and Fusion and add Brutalism (P1). |
 | DESKTOP-092 ✓ | Refine Fluent and Adwaita and add Breeze (P1). |
 | ANDROID-093 ✓ | Add Holo and Material 3 (P1). |
-| GLOSS-094 | Add XP Luna and Aqua (P2). |
+| GLOSS-094 ✓ | Add XP Luna and Aqua (P2). |
 | DEPTH-095 | Add Neumorphism and Glassmorphism (P2). |

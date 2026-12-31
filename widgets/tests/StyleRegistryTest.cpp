@@ -21,7 +21,8 @@ struct HalfStyle : CommonStyle
 
 int main()
 {
-    const std::vector<std::string> keys = {"breeze",
+    const std::vector<std::string> keys = {"aqua",
+                                           "breeze",
                                            "brutalism",
                                            "flat",
                                            "fusion",
@@ -32,7 +33,8 @@ int main()
                                            "slanted",
                                            "square",
                                            "windows-classic",
-                                           "windows-modern"};
+                                           "windows-modern",
+                                           "xp-luna"};
     for (int i = 0; i < 2; ++i)
     {
         if (!StyleRegistry::names().empty() || StyleRegistry::create("flat")
