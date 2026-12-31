@@ -57,4 +57,6 @@ void FormLayout::arrange(const std::vector<Widget*>& items, Rect area) const
         }
     }
 }
+
+FormLayout::~FormLayout() = default;
 } // namespace qotik

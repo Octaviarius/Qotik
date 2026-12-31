@@ -19,11 +19,7 @@ class TabBar : public Widget
 {
 public:
     /** \brief Creates an empty strip. \param parent Optional owner. */
-    explicit TabBar(Widget* parent = nullptr)
-        : Widget(parent)
-    {
-        setFocusable(true);
-    }
+    QOTIK_WIDGETS_EXPORT explicit TabBar(Widget* parent = nullptr);
 
     /** \brief Appends a caption. \param text UTF-8 label. \return New index or -1 at the part limit. */
     QOTIK_WIDGETS_EXPORT int addTab(const std::string& text);
@@ -56,6 +52,9 @@ public:
         Previous = 65534, /**< Select the preceding tab. */
         Next     = 65535  /**< Select the next tab. */
     };
+
+    /** \brief Releases this object and its owned resources. */
+    QOTIK_WIDGETS_EXPORT ~TabBar() override;
 
 protected:
     /** \brief Draws the tabs. \param painter Local painter. */

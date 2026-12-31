@@ -63,4 +63,14 @@ void Popup::focusOutEvent()
 
     dismissed();
 }
+
+Popup::Popup(Widget* owner)
+    : Widget(owner)
+{
+    m_overlay = true;
+    setVisible(false);
+    setFocusable(true);
+}
+
+Popup::~Popup() = default;
 } // namespace qotik

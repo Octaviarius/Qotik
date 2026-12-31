@@ -18,12 +18,7 @@ class Splitter : public Widget
 {
 public:
     /** \brief Starts with equal panes. \param parent Owner. \param axis Direction of growth. */
-    explicit Splitter(Widget* parent = nullptr, Orientation axis = Orientation::Horizontal)
-        : Widget(parent)
-        , m_horizontal(axis == Orientation::Horizontal)
-    {
-        setFocusable(true);
-    }
+    QOTIK_WIDGETS_EXPORT explicit Splitter(Widget* parent = nullptr, Orientation axis = Orientation::Horizontal);
 
     /** \brief Returns the left or upper container. */
     Widget& first() noexcept
@@ -48,6 +43,9 @@ public:
     /** \brief Returns the preferred combined pane dimensions. */
     QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
     Signal<int>               moved; /**< First pane extent after an explicit move. */
+    /** \brief Releases this object and its owned resources. */
+    QOTIK_WIDGETS_EXPORT ~Splitter() override;
+
 protected:
     /** \brief Preserves the split ratio. \param event New extent. */
     void resizeEvent(const ResizeEvent& event) override

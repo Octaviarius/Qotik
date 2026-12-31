@@ -61,4 +61,13 @@ void Splitter::paintEvent(Painter& p)
     o.rect = m_handle;
     style().drawPrimitive(p, Primitive::Separator, o);
 }
+
+Splitter::Splitter(Widget* parent, Orientation axis)
+    : Widget(parent)
+    , m_horizontal(axis == Orientation::Horizontal)
+{
+    setFocusable(true);
+}
+
+Splitter::~Splitter() = default;
 } // namespace qotik

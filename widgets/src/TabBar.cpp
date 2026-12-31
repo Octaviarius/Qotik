@@ -212,4 +212,12 @@ void TabBar::keyPressEvent(const KeyEvent& event)
             break;
     }
 }
+
+TabBar::TabBar(Widget* parent)
+    : Widget(parent)
+{
+    setFocusable(true);
+}
+
+TabBar::~TabBar() = default;
 } // namespace qotik

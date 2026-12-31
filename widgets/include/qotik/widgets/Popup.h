@@ -21,13 +21,7 @@ class Popup : public Widget
 {
 public:
     /** \brief Creates a closed overlay outside normal layout. \param owner Parent widget. */
-    explicit Popup(Widget* owner)
-        : Widget(owner)
-    {
-        m_overlay = true;
-        setVisible(false);
-        setFocusable(true);
-    }
+    QOTIK_WIDGETS_EXPORT explicit Popup(Widget* owner);
 
     /** \brief Computes a clamped position above or below the anchor.
      * \param anchor Client rectangle. \param extent Desired size.
@@ -60,6 +54,9 @@ public:
     }
 
     Signal<> dismissed; /**< Emitted after focus leaves this popup. */
+
+    /** \brief Releases this object and its owned resources. */
+    QOTIK_WIDGETS_EXPORT ~Popup() override;
 
 protected:
     /** \brief Draws the popup surface. \param painter Client painter. */

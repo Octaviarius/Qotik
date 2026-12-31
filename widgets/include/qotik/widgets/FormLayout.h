@@ -24,6 +24,9 @@ public:
      */
     QOTIK_WIDGETS_EXPORT explicit FormLayout(int spacing = 8, Margins margins = {});
 
+    /** \brief Releases this object and its owned resources. */
+    QOTIK_WIDGETS_EXPORT ~FormLayout() override;
+
 protected:
     /** \brief Returns preferred row sizes combined. \param items Visible children. */
     QOTIK_WIDGETS_EXPORT Size measure(const std::vector<Widget*>& items) const override;
