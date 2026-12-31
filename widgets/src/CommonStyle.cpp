@@ -78,22 +78,59 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
         case Primitive::Text:
         {
             const auto* label = styleOptionCast<TextOption>(option);
-            if (!label || !label->text)
+            if (!label || (!label->text && !label->icon.isVisible()))
             {
                 return;
             }
 
-            const auto  role      = label->role;
-            const auto  alignment = label->alignment;
-            const auto& text      = *label->text;
-            const Color fg        = states.testFlag(State::Selected) ? palette.onSelection :
-                                    role == TextRole::OnAccent       ? palette.onAccent :
-                                    states.testFlag(State::Enabled)  ? palette.text :
-                                                                       palette.muted;
+            const auto role = label->role;
+
+            auto alignment = label->alignment;
+            auto caption   = r;
+            if (label->icon.isVisible())
+            {
+                const auto& icon = label->icon;
+                const auto  pos  = icon.position;
+                const auto  size = labelSize(*label);
+                const int   w = (std::min)(r.width(), size.width()), h = (std::min)(r.height(), size.height());
+                const int   x  = alignment == Alignment::Center ? r.x() + (r.width() - w) / 2 :
+                                 alignment == Alignment::Right  ? r.right() - w :
+                                                                  r.x();
+                const int   y  = r.y() + (r.height() - h) / 2;
+                const int   iw = (std::min)(icon.size.width(), w), ih = (std::min)(icon.size.height(), h);
+                const bool  vertical = pos == IconPosition::Top || pos == IconPosition::Bottom;
+                const int   ix       = vertical ? x + (w - iw) / 2 : pos == IconPosition::Right ? x + w - iw : x;
+                const int   iy       = !vertical ? y + (h - ih) / 2 : pos == IconPosition::Bottom ? y + h - ih : y;
+                const auto  mode     = !states.testFlag(State::Enabled) ? IconMode::Disabled :
+                                       states.testFlag(State::Pressed)  ? IconMode::Pressed :
+                                       states.testFlag(State::Hovered)  ? IconMode::Hovered :
+                                       states.testFlag(State::Checked)  ? IconMode::Checked :
+                                                                          IconMode::Normal;
+                p.drawIcon(RectF(Rect(ix, iy, iw, ih)), *icon.source, mode);
+                if (pos == IconPosition::Only || !label->text || label->text->empty())
+                {
+                    return;
+                }
+
+                const int gap = int(metric(Metric::Spacing));
+                caption       = vertical ? Rect(x, pos == IconPosition::Top ? iy + ih + gap : y, w, h - ih - gap) :
+                                           Rect(pos == IconPosition::Left ? ix + iw + gap : x, y, w - iw - gap, h);
+                if (caption.isEmpty())
+                {
+                    return;
+                }
+
+                alignment = Alignment::Center;
+            }
+
+            const Color fg = states.testFlag(State::Selected) ? palette.onSelection :
+                             role == TextRole::OnAccent       ? palette.onAccent :
+                             states.testFlag(State::Enabled)  ? palette.text :
+                                                                palette.muted;
             p.save();
             p.setFont(font);
             p.setPen(fg);
-            p.drawText(r, alignment, text);
+            p.drawText(caption, alignment, *label->text);
             p.restore();
             return;
         }

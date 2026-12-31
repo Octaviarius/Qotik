@@ -11,7 +11,8 @@ Label::Label(Widget* parent)
 
 Size Label::sizeHint() const
 {
-    return style().sizeFromContents(Control::Label, style().textSize(text.value()), styleOption());
+    const auto option = styleOption();
+    return style().sizeFromContents(Control::Label, style().labelSize(option), option);
 }
 
 void Label::paintEvent(Painter& painter)

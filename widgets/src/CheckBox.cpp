@@ -12,7 +12,8 @@ CheckBox::CheckBox(Widget* parent)
 
 Size CheckBox::sizeHint() const
 {
-    return style().sizeFromContents(control(), style().textSize(text.value()), styleOption());
+    const auto option = styleOption();
+    return style().sizeFromContents(control(), style().labelSize(option), option);
 }
 
 void CheckBox::paintEvent(Painter& painter)

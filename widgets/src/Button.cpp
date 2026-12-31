@@ -11,7 +11,8 @@ Button::Button(Widget* parent)
 
 Size Button::sizeHint() const
 {
-    return style().sizeFromContents(Control::Button, style().textSize(text.value()), styleOption());
+    const auto option = styleOption();
+    return style().sizeFromContents(Control::Button, style().labelSize(option), option);
 }
 
 PartId Button::hitTest(Point point) const

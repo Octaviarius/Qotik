@@ -103,6 +103,9 @@ public:
      */
     QOTIK_WIDGETS_EXPORT bool contains(Primitive element, Rect bounds, Point point) const;
 
+    /** \brief Returns caption dimensions including artwork and any gap. \param option Local label parameters. */
+    QOTIK_WIDGETS_EXPORT Size labelSize(const TextOption& option) const;
+
     /** \brief Returns the rounded-up extent of a single line in the style font.
      * \param text UTF-8 content. \throws std::invalid_argument For invalid UTF-8.
      */

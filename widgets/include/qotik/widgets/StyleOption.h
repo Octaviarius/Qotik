@@ -3,8 +3,8 @@
  * \brief Typed inputs to style dispatch.
  */
 #pragma once
-
 #include <qotik/gui/Font.h>
+#include <qotik/gui/Icon.h>
 #include <qotik/widgets/Palette.h>
 #include <qotik/widgets/SizePolicy.h>
 #include <qotik/widgets/WidgetEvents.h>
@@ -163,6 +163,30 @@ private:
     const Type m_type;
 };
 
+/** \brief Position relative to a caption. */
+enum class IconPosition
+{
+    Left,   /**< Before text. */
+    Right,  /**< After text. */
+    Top,    /**< Above text. */
+    Bottom, /**< Below text. */
+    Only    /**< Hide the caption. */
+};
+
+/** \brief Borrowed artwork and layout request. */
+struct IconPlacement
+{
+    const Icon*  source = nullptr;              /**< Optional image variants. */
+    Size         size {16, 16};                 /**< Requested logical dimensions. */
+    IconPosition position = IconPosition::Left; /**< Caption placement. */
+
+    /** \brief Returns true for nonempty artwork with positive dimensions. */
+    bool isVisible() const noexcept
+    {
+        return source && !source->isEmpty() && !size.isEmpty();
+    }
+};
+
 /** \brief Text parameters for labels, buttons, toggles and items. */
 struct TextOption final : StyleOption
 {
@@ -171,6 +195,8 @@ struct TextOption final : StyleOption
         : StyleOption(Type::Text, context)
     {
     }
+
+    IconPlacement icon; /**< Optional caption artwork. */
 
     const std::string* text      = nullptr;          /**< Borrowed UTF-8 string or null. */
     Alignment          alignment = Alignment::Left;  /**< Text placement. */

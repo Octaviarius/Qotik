@@ -262,4 +262,27 @@ Size Style::sizeFromContents(Control control, Size size, const StyleOption& opti
             return size;
     }
 }
+
+Size Style::labelSize(const TextOption& option) const
+{
+    const auto& icon = option.icon;
+    if (!icon.isVisible())
+    {
+        return option.text ? textSize(*option.text) : Size();
+    }
+
+    if (!option.text || option.text->empty() || icon.position == IconPosition::Only)
+    {
+        return icon.size;
+    }
+
+    const auto caption = textSize(*option.text);
+    const int  gap     = int(metric(Metric::Spacing));
+    if (icon.position == IconPosition::Top || icon.position == IconPosition::Bottom)
+    {
+        return {(std::max)(caption.width(), icon.size.width()), caption.height() + gap + icon.size.height()};
+    }
+
+    return {caption.width() + gap + icon.size.width(), (std::max)(caption.height(), icon.size.height())};
+}
 } // namespace qotik
