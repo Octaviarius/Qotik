@@ -139,7 +139,7 @@ public:
         projectName.setText("Name");
         projectField.setText("Atlas");
         modeLabel.setText("Show");
-        mode.setItems({"Summary", "Project list"});
+        mode.model()->appendRows({{"Summary"}, {"Project list"}});
         preview.setTitle("Preview");
         preview.content().setLayout<BoxLayout>(Orientation::Vertical, 0);
         cards.addPage(summary);
@@ -574,7 +574,7 @@ private:
             auto* field = new LineEdit(panel);
             field->setText("Sample text");
             auto* choice = new ComboBox(panel);
-            choice->setItems({"First option", "Second option"});
+            choice->setModel(model);
             auto* volume = new Slider(panel);
             volume->setValue(65);
             new Spacer(Orientation::Vertical, 1, panel);

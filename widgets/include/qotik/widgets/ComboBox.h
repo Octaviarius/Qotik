@@ -4,7 +4,10 @@
  */
 #pragma once
 
+#include <memory>
+#include <qotik/core/ScopedConnection.h>
 #include <qotik/core/Signal.h>
+#include <qotik/widgets/ItemModel.h>
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/Widgets.h>
 
@@ -13,16 +16,36 @@ namespace qotik
 /** \addtogroup widgets */
 /** \{ */
 
-/** \brief Noneditable list with a popup confined to the hosting window.
- * Use arrows to navigate, Enter or Space to confirm and Escape to dismiss. */
+/** \brief GUI-thread selector displaying column zero of the model's root rows.
+ * Use arrows to navigate, Enter or Space to confirm and Escape to dismiss.
+ * Each box keeps its own selection. Attaching or resetting the model selects
+ * its first row if available. Appending to an empty model selects its first
+ * row. Later appends preserve the selection, including an explicit -1. */
 class ComboBox : public Widget
 {
 public:
-    /** \brief Creates an empty selector. \param parent Optional owner. */
+    /** \brief Creates a selector with a private empty StringModel. \param parent Optional owner. */
     QOTIK_WIDGETS_EXPORT explicit ComboBox(Widget* parent = nullptr);
     /** \brief Removes an open popup. */
     QOTIK_WIDGETS_EXPORT ~ComboBox() override;
-    /** \brief Replaces the list and selects the first entry. \param items UTF-8 labels. */
+    /** \brief Returns the non-null borrowed model until replacement or destruction. */
+    ItemModel* model() const noexcept
+    {
+        return source.get();
+    }
+
+    /** \brief Returns a shared reference to the model for use by other controls. */
+    std::shared_ptr<ItemModel> sharedModel() const noexcept
+    {
+        return source;
+    }
+
+    /** \brief Changes the source and dismisses an open popup. Reassigning the same source has no effect.
+     * \param model Shared source or null for a fresh empty StringModel. */
+    QOTIK_WIDGETS_EXPORT void setModel(std::shared_ptr<ItemModel> model);
+
+    /** \brief Replaces the source with a new private model, leaving any shared data unchanged.
+     * \param items UTF-8 labels. Selects the first entry if available. */
     QOTIK_WIDGETS_EXPORT void setItems(std::vector<std::string> items);
     /** \brief Returns selected row or -1. */
     int currentIndex() const noexcept
@@ -33,7 +56,7 @@ public:
     /** \brief Returns the selected text, empty for no selection. */
     std::string currentText() const
     {
-        return current < 0 ? std::string() : labels[current];
+        return label;
     }
 
     /** \brief Changes the selection. \param index Row or -1. \throws std::out_of_range For invalid rows. */
@@ -69,7 +92,7 @@ protected:
     {
         FieldOption option;
         initStyleOption(option);
-        option.text = current < 0 ? nullptr : &labels[current];
+        option.text = current < 0 ? nullptr : &label;
         option.open = isOpen();
         return option;
     }
@@ -98,6 +121,9 @@ protected:
     QOTIK_WIDGETS_EXPORT void focusOutEvent() override;
 
 private:
+    void         refreshModel(bool reset);
+    void         refreshSelection(int index);
+    void         refreshItem(ModelIndex cell);
     void         highlight(int index);
     SliderOption popupBar(Rect area) const;
     void         scrollTo(int row, const SliderOption& bar);
@@ -108,13 +134,16 @@ private:
 
     int count() const
     {
-        return static_cast<int>(labels.size());
+        return rows;
     }
 
-    std::vector<std::string> labels;
-    int                      current = -1, highlighted = -1, first = 0;
-    int                      dragOffset  = 0;
-    PartId                   scrollPress = StylePart::None;
+    std::shared_ptr<ItemModel> source;
+    ScopedConnection           dataConnection, insertConnection, resetConnection;
+    std::string                label;
+    int                        rows    = 0;
+    int                        current = -1, highlighted = -1, first = 0;
+    int                        dragOffset  = 0;
+    PartId                     scrollPress = StylePart::None;
 };
 
 /** \} */

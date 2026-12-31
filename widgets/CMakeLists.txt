@@ -120,6 +120,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
             ViewModel
             ItemModel
             ComboBox
+            ComboModel
             LineEdit
             Scroll
             Slider

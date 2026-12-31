@@ -3,14 +3,18 @@
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/ComboBox.h>
 #include <qotik/widgets/Popup.h>
+#include <qotik/widgets/StringModel.h>
 #include <qotik/widgets/WidgetWindow.h>
+#include <stdexcept>
 #include <system_error>
+
 namespace qotik
 {
 ComboBox::ComboBox(Widget* parent)
     : Widget(parent)
 {
     setFocusable(true);
+    setModel(nullptr);
 }
 
 ComboBox::~ComboBox()
@@ -27,12 +31,81 @@ ComboBox::~ComboBox()
     }
 }
 
+void ComboBox::setModel(std::shared_ptr<ItemModel> next)
+{
+    if (!next)
+    {
+        next = std::make_shared<StringModel>();
+    }
+
+    if (source == next)
+    {
+        return;
+    }
+
+    ScopedConnection data(next->dataChanged.connect([this](ModelIndex cell) { refreshItem(cell); }));
+    ScopedConnection inserted(next->rowsInserted.connect([this] { refreshModel(false); }));
+    ScopedConnection reset(next->reset.connect([this] { refreshModel(true); }));
+
+    dataConnection   = std::move(data);
+    insertConnection = std::move(inserted);
+    resetConnection  = std::move(reset);
+    source           = std::move(next);
+    refreshModel(true);
+}
+
 void ComboBox::setItems(std::vector<std::string> items)
 {
-    highlight(-1);
-    labels = std::move(items);
-    updateGeometry();
-    setCurrentIndex(count() ? 0 : -1);
+    auto                                  next = std::make_shared<StringModel>();
+    std::vector<std::vector<std::string>> values;
+    values.reserve(items.size());
+    for (auto& item : items)
+    {
+        values.emplace_back();
+        values.back().push_back(std::move(item));
+    }
+
+    next->appendRows(std::move(values));
+    setModel(std::move(next));
+}
+
+void ComboBox::refreshModel(bool reset)
+{
+    const int previous = rows;
+    rows               = source->rowCount();
+    if (reset || !previous)
+    {
+        if (isOpen())
+        {
+            highlight(-1);
+        }
+
+        first = 0;
+        refreshSelection(rows ? 0 : -1);
+    }
+    else if (isOpen() && previous != rows)
+    {
+        highlight(highlighted);
+    }
+}
+
+void ComboBox::refreshItem(ModelIndex cell)
+{
+    if (cell.column != 0 || cell != source->index(cell.row))
+    {
+        return;
+    }
+
+    if (cell.row == current)
+    {
+        refreshSelection(current);
+    }
+
+    // The popup extends outside the widget's damage rectangle.
+    if (isOpen() && window())
+    {
+        window()->update();
+    }
 }
 
 void ComboBox::setCurrentIndex(int index)
@@ -42,14 +115,23 @@ void ComboBox::setCurrentIndex(int index)
         throw std::out_of_range("Combo box index");
     }
 
-    if (current == index)
+    if (current != index)
     {
-        return;
+        refreshSelection(index);
     }
+}
 
-    current = index;
+void ComboBox::refreshSelection(int index)
+{
+    const bool changed = current != index;
+    label              = index < 0 ? std::string() : source->data(source->index(index));
+    current            = index;
+    updateGeometry();
     update();
-    currentIndexChanged(index);
+    if (changed)
+    {
+        currentIndexChanged(index);
+    }
 }
 
 void ComboBox::paintEvent(Painter& p)
@@ -135,7 +217,8 @@ void ComboBox::paintPopup(Painter& p)
         row.rect = {area.x(), area.y() + (i - bar.value) * rowHeight(), area.width() - bar.rect.width(), rowHeight()};
         row.states.setFlag(State::Selected, i == highlighted);
         row.states.setFlag(State::Focused, false);
-        row.text = &labels[i];
+        const auto text = source->data(source->index(i));
+        row.text        = &text;
         style().drawControl(p, Control::MenuItem, row);
     }
 

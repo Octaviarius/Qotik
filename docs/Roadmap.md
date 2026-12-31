@@ -343,7 +343,7 @@ styles as each control lands. Use one branch per feature.
 | SWITCH-147 ✓ | Present a sliding toggle. |
 | SPINBOX-148 ✓ | Step and edit numeric values with `SpinBox<T>`. |
 | MODELAPI-264 ✓ | Give each list, table and tree an editable default model. Expose structural edits through ItemModel. |
-| COMBOMODEL-149 | Use the same model contract for combo boxes, including external models and the existing setItems API. |
+| COMBOMODEL-149 ✓ | Use the same model contract for combo boxes, including external models and the existing setItems API. |
 | COMBOEDIT-150 | Edit combo box text. |
 | COMPLETER-151 | Suggest matching entries during input. |
 | BUSY-152 | Show indeterminate progress. |
@@ -548,7 +548,7 @@ results, exceptions, dropped observers and cancellation.
 | P1 | SCALING-258 ✓ | Reduce scaling cost when the output width or source pixels change. Keep repeated draws fast. |
 | P1 | SMALLFACES-260 ✓ | Reduce the cost of filling the Fusion cache on short runs. Measure the first five frames separately. |
 | P2 | Resume Widgets ✓ | Add BUTTONMENU-145, TRISTATE-146, SWITCH-147 and SPINBOX-148 to the style gallery. |
-| P2 | Continue Widgets | Resume stage 6 at COMBOMODEL-149, then continue stages 7 and 8 using the existing IDs. |
+| P2 | Continue Widgets | Resume stage 6 at COMBOEDIT-150, then continue stages 7 and 8 using the existing IDs. |
 
 For each optimization compare the preceding build, the new build and Qt
 on identical inputs. Record cold and warm timings, changing inputs, memory

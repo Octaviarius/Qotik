@@ -165,7 +165,7 @@ its own single selection. `ListView` supports prefix search, `TableView`
 shares the width between columns and `TreeView` expands with Right or
 a click on an arrow. `LineEdit` moves by Unicode code point.
 
-Each list, table and tree starts with its own editable, one-column
+Each list, table, tree and combo box starts with its own editable, one-column
 `StringModel`. Use `model()` for direct access and `sharedModel()` to
 share the same data while keeping selection and scrolling local to each view.
 
@@ -178,7 +178,15 @@ table.model()->appendRow({"Design"}, project);
 qotik::TreeView tree;
 tree.setModel(table.sharedModel());
 tree.setExpanded(project, true);
+
+qotik::ComboBox projects;
+projects.setModel(table.sharedModel());
 ```
+
+A combo box displays column zero of the root rows. Edit a project name
+in the gallery table to see it change in the lists on **States**.
+`ComboBox::setItems()` replaces the source with a private model, leaving
+the previous source intact.
 
 `setModel(nullptr)` installs a new empty model. The pointer returned by
 `model()` is borrowed. Retain a shared reference if a callback can replace
@@ -186,7 +194,8 @@ the data source. Appends preserve indices. After a removal, insertion before
 an existing row, column count change or clear, reacquire indices from the
 model. Custom read-only sources can inherit the default editing methods,
 which return false or an invalid index. Rebuild clients and custom models
-when upgrading because the virtual interface of `ItemModel` has changed.
+when upgrading because the virtual interface of `ItemModel` and the
+layout of `ComboBox` have changed.
 
 Install `BoxLayout` or `GridLayout` on a widget with
 `setLayout<BoxLayout>(Orientation::Vertical, 8)`. The layout manages
