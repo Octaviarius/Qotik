@@ -201,6 +201,8 @@ protected:
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Window)
+    friend class FileDialog;
+
     friend class PaintTarget;
     struct Private;
     std::unique_ptr<Private> d;
