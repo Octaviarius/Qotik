@@ -42,21 +42,28 @@ namespace detail
 
         struct Tile
         {
-            Size                   extent;
-            Color                  background;
-            Face                   face;
-            Kind                   kind;
-            std::uint8_t           uses;
-            std::unique_ptr<Image> image;
+            PointF                               origin;
+            Size                                 extent;
+            Color                                background;
+            Face                                 face;
+            Kind                                 kind;
+            std::uint8_t                         uses;
+            std::shared_ptr<Painter::RasterTile> image;
         };
 
+        // Keep at most 1 MiB of native pixels per destination. A key alone
+        // does not retain a bitmap or a software rendering surface.
+        static constexpr std::uint8_t admission   = 5;
+        static constexpr int          pixelBudget = 262144;
+        static constexpr std::size_t  capacity    = 64;
+
         std::vector<Tile> entries;
-        std::size_t       next = 0;
+        int               pixels = 0;
+        std::size_t       next   = 0;
 
         template <class Draw>
         static void draw(Painter& painter, Rect r, Kind kind, Face face, Draw render)
         {
-            // Four images, at most 512 KiB of source pixels per destination.
             Color background;
             auto* storage = !r.isEmpty() && r.topLeft() == Point() && r.width() <= 32768 / r.height() ?
                                 painter.rasterTiles(r, background) :
@@ -72,46 +79,60 @@ namespace detail
                 *storage = std::make_shared<RasterTiles>();
             }
 
-            auto& cache = **storage;
+            const auto origin = painter.origin();
+            auto&      cache  = **storage;
             for (auto& tile : cache.entries)
             {
-                if (tile.kind == kind && tile.extent == r.size() && tile.background == background && tile.face == face)
+                if (tile.origin != origin || tile.kind != kind || tile.extent != r.size()
+                    || tile.background != background || !(tile.face == face))
                 {
-                    if (!tile.image)
-                    {
-                        // A WIC surface and its first upload cost many vector draws.
-                        // Keep cold entries as keys only until they see sustained use.
-                        if (tile.uses < 16)
-                        {
-                            ++tile.uses;
-                            render(painter);
-                            return;
-                        }
+                    continue;
+                }
 
-                        std::unique_ptr<Image> image(new Image(r.size()));
-                        {
-                            Painter offscreen(*image);
-                            offscreen.clear(background);
-                            render(offscreen);
-                        }
-
-                        tile.image = std::move(image);
-                    }
-
-                    painter.drawImage(RectF(r), *tile.image);
+                if (tile.image)
+                {
+                    painter.drawTile(RectF(r), *tile.image);
                     return;
                 }
+
+                render(painter);
+
+                // Capture once after repeated use. The vector draw already
+                // produced this frame, including when the copy is unavailable.
+                const int area = r.width() * r.height();
+                if (tile.uses >= admission || area > pixelBudget - cache.pixels)
+                {
+                    return;
+                }
+
+                ++tile.uses;
+                if (tile.uses == admission)
+                {
+                    tile.image = painter.captureTile();
+                    if (tile.image)
+                    {
+                        cache.pixels += area;
+                    }
+                }
+
+                return;
             }
 
-            Tile tile {r.size(), background, face, kind, 1, nullptr};
-            if (cache.entries.size() < 4)
+            Tile tile {origin, r.size(), background, face, kind, 1, nullptr};
+            if (cache.entries.size() < capacity)
             {
                 cache.entries.push_back(std::move(tile));
             }
             else
             {
-                cache.entries[cache.next] = std::move(tile);
-                cache.next                = (cache.next + 1) % cache.entries.size();
+                auto& oldest = cache.entries[cache.next];
+                if (oldest.image)
+                {
+                    cache.pixels -= oldest.extent.width() * oldest.extent.height();
+                }
+
+                oldest     = std::move(tile);
+                cache.next = (cache.next + 1) % cache.entries.size();
             }
 
             render(painter);

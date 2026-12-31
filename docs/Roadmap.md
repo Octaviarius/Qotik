@@ -538,7 +538,7 @@ results, exceptions, dropped observers and cancellation.
 | P0 | Build matrix ✓ | Pass MinGW static Debug, MinGW shared Release and both MSVC Release variants. Rebuild clients of TextEdit and check the static gallery. |
 | P0 | Rendering report ✓ | Verify 852 comparisons, 71 paired workloads and 104 reference renders per build. Link the results from the roadmap and benchmarks. |
 | P1 | FIRSTDRAW-254 ✓ | Separate first-use graphics and font initialization from the first field paint. Reduce the cold cost. |
-| P1 | FACES-255 | Reduce Fusion face cost across the four-to-five appearance boundary. Check 40 and 240 variants and memory use. |
+| P1 | FACES-255 ✓ | Reduce Fusion face cost across the four-to-five appearance boundary. Check 40 and 240 variants and memory use. |
 | P1 | CELLPAINT-256 | Reduce work for a single clipped table cell. Measure the fill, frame and delegate separately. |
 | P1 | FIELDPAINT-257 | Reduce steady field repaint time. Compare short and warmed runs with text, selection and caret changes. |
 | P1 | SCALING-258 | Reduce scaling cost when the output width or source pixels change. Keep repeated draws fast. |

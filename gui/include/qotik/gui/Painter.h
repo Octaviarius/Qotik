@@ -334,6 +334,9 @@ public:
 private:
     QOTIK_DISABLE_COPY_MOVE(Painter)
     friend struct detail::RasterTiles;
+    struct RasterTile;
+    QOTIK_GUI_EXPORT std::shared_ptr<RasterTile> captureTile();
+    QOTIK_GUI_EXPORT void                        drawTile(RectF destination, const RasterTile& tile);
     QOTIK_GUI_EXPORT std::shared_ptr<detail::RasterTiles>* rasterTiles(Rect area, Color& background) const;
 
     detail::Surface* d;

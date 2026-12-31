@@ -9,6 +9,88 @@ using namespace qotik;
 
 namespace
 {
+bool samePixels(const Image& cached, const Image& reference)
+{
+    for (int y = 0; y < cached.size().height(); ++y)
+    {
+        for (int x = 0; x < cached.size().width(); ++x)
+        {
+            if (cached.pixel({x, y}) != reference.pixel({x, y}))
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+// Revisit faces at different positions and evict a full set of colors.
+// Forty large tiles also exceed the retained pixel budget, so the same
+// frame must match for native bitmap replays and immediate vector draws.
+bool matchesRepeatedFaces(const Style& style)
+{
+    Image cached(Size(800, 400));
+    Image reference(cached.size());
+
+    for (int batch : {-1, 0, 1, 2})
+    {
+        auto render = [&](Painter& painter, float foreground) {
+            painter.save();
+            painter.intersectClipRect({0, 0, 800, 399});
+
+            for (int i = 0; i < 40; ++i)
+            {
+                const int key    = batch < 0 ? 0 : batch == 0 ? i : batch == 1 ? (i + 5) % 40 : i + 40;
+                Palette   colors = style.palette;
+                colors.panel     = Color::fromRgb(0x305078u + 0x020100u * static_cast<unsigned>(key));
+
+                StyleOption option;
+                option.palette = &colors;
+                option.rect    = {0, 0, 145 + key % 5, 46 + key % 3};
+                option.states.setFlag(State::Enabled);
+
+                painter.save();
+                painter.translate(float(160 * (i % 5)), float(50 * (i / 5)));
+                painter.intersectClipRect(option.rect);
+                style.drawPrimitive(painter, Primitive::Button, option);
+
+                // The tile must exclude foreground and the nested clips must
+                // still constrain drawing after both capture and replay.
+                painter.fillRect({-1, foreground, 3, 12}, Color::Red);
+                painter.restore();
+            }
+
+            painter.restore();
+        };
+
+        for (int pass = 0; pass < 6; ++pass)
+        {
+            Painter painter(cached);
+            painter.clear(Color::White);
+            render(painter, pass == 5 ? 24.f : 6.f);
+        }
+
+        // A separate clear keeps the reference painter on the vector path.
+        {
+            Painter painter(reference);
+            painter.clear(Color::White);
+        }
+
+        {
+            Painter painter(reference);
+            render(painter, 24.f);
+        }
+
+        if (!samePixels(cached, reference))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 // Keep a fresh target for each vector reference so neither a brush with
 // different endpoints nor an inner band can survive a previous sample.
 bool matchesVector(const Style& style)
@@ -68,15 +150,9 @@ bool matchesVector(const Style& style)
 
         draw(cached, false);
         draw(reference, true);
-        for (int y = 0; y < cached.size().height(); ++y)
+        if (!samePixels(cached, reference))
         {
-            for (int x = 0; x < cached.size().width(); ++x)
-            {
-                if (cached.pixel({x, y}) != reference.pixel({x, y}))
-                {
-                    return false;
-                }
-            }
+            return false;
         }
     }
 
@@ -185,17 +261,16 @@ int main()
             render(p);
         }
 
-        for (int y = 0; y < cached.size().height(); ++y)
+        if (!samePixels(cached, reference))
         {
-            for (int x = 0; x < cached.size().width(); ++x)
-            {
-                if (cached.pixel({x, y}) != reference.pixel({x, y}))
-                {
-                    return i + 1;
-                }
-            }
+            return i + 1;
         }
     }
 
-    return matchesVector(*style) ? 0 : 15;
+    if (!matchesVector(*style))
+    {
+        return 15;
+    }
+
+    return matchesRepeatedFaces(*style) ? 0 : 16;
 }

@@ -371,6 +371,63 @@ std::shared_ptr<detail::RasterTiles>* Painter::rasterTiles(Rect area, Color& bac
     return &d->tiles;
 }
 
+struct Painter::RasterTile
+{
+    detail::ComPtr<ID2D1Bitmap> bitmap;
+};
+
+std::shared_ptr<Painter::RasterTile> Painter::captureTile()
+{
+    // rasterTiles() has verified a full, integer clip without layers. Copy
+    // the actual pixels since even a whole-pixel move can round a gradient
+    // differently. The tile belongs to this render target alone.
+    const auto area       = d->state.clip;
+    const auto size       = D2D1::SizeU(UINT(area.width()), UINT(area.height()));
+    const auto source     = D2D1::RectU(UINT(area.left()), UINT(area.top()), UINT(area.right()), UINT(area.bottom()));
+    const auto properties = D2D1::BitmapProperties(d->target->GetPixelFormat());
+    auto       tile       = std::make_shared<RasterTile>();
+
+    if (FAILED(d->target->CreateBitmap(size, properties, tile->bitmap.GetAddressOf())))
+    {
+        return {};
+    }
+
+    // Direct2D requires an unclipped source. The first state owns the base
+    // clip. Each nested scope may own one more, stored in device coordinates.
+    const auto clips = [&](bool restore) {
+        for (std::size_t i = 0; i <= d->stack.size(); ++i)
+        {
+            const auto& state = i == d->stack.size() ? d->state : d->stack[i];
+            if (i && !state.extraClip)
+            {
+                continue;
+            }
+
+            if (restore)
+            {
+                d->target->PushAxisAlignedClip(detail::bounds(state.clip), D2D1_ANTIALIAS_MODE_ALIASED);
+            }
+            else
+            {
+                d->target->PopAxisAlignedClip();
+            }
+        }
+    };
+
+    clips(false);
+    const auto result = tile->bitmap->CopyFromRenderTarget(nullptr, d->target, &source);
+    d->target->SetTransform(D2D1::Matrix3x2F::Identity());
+    clips(true);
+    d->applyTransform();
+    return SUCCEEDED(result) ? tile : nullptr;
+}
+
+void Painter::drawTile(RectF destination, const RasterTile& tile)
+{
+    d->recordWrite();
+    d->target->DrawBitmap(tile.bitmap.Get(), detail::bounds(destination));
+}
+
 void Painter::drawLine(PointF from, PointF to)
 {
     if (pen().isEnabled())
