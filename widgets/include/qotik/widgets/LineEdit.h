@@ -219,6 +219,11 @@ public:
 protected:
     /** \brief Initializes a specialized editor. \param parent Optional owner. \param multiline Enable paragraphs. */
     QOTIK_WIDGETS_EXPORT LineEdit(Widget* parent, bool multiline);
+    /** \brief Updates internal document state before external text change notifications. */
+    virtual void textChangeEvent()
+    {
+    }
+
     /** \brief Called after navigation so that a derived editor can reveal the insertion point. */
     virtual void cursorChangeEvent()
     {

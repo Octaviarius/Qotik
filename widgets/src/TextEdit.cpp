@@ -9,7 +9,6 @@ TextEdit::TextEdit(Widget* parent)
     bar.setFocusable(false);
     bar.setVisible(false);
     bar.valueChanged.connect([this](int) { update(); });
-    textChanged.connect([this](const std::string&) { reflow(); });
     reflow();
 }
 

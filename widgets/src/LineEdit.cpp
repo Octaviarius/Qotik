@@ -60,12 +60,14 @@ void LineEdit::setModel(std::shared_ptr<TextModel> model)
 
         cursor.select(text(), map(cursor.anchor()), map(cursor.position()));
         update();
+        textChangeEvent();
         textChanged(text());
     });
 
     update();
     if (changed)
     {
+        textChangeEvent();
         textChanged(text());
     }
     else

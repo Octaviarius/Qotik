@@ -1,4 +1,5 @@
 #include <qotik/core/Application.h>
+#include <qotik/core/SignalBlocker.h>
 #include <qotik/widgets/TextEdit.h>
 
 using namespace qotik;
@@ -12,7 +13,20 @@ struct Editor : TextEdit
 int main()
 {
     Application app;
-    Editor      e;
+    Editor      blocked;
+    blocked.resize({220, 100});
+    blocked.setText("x");
+    {
+        SignalBlocker guard(blocked.textChanged);
+        blocked.setText("a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk\nl");
+    }
+
+    if (!blocked.verticalBar().isVisible() || blocked.inputMethodRect().isEmpty())
+    {
+        return 9;
+    }
+
+    Editor e;
     e.resize({220, 100});
     e.textInputEvent("abc");
     e.keyPressEvent({KeyEvent::Enter, false, false, false, false});

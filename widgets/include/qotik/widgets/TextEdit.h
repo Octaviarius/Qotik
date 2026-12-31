@@ -37,6 +37,12 @@ protected:
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
     /** \brief Handles vertical movement and line breaks. \param event Key input. */
     QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
+    /** \brief Rebuilds text geometry even when external notifications are blocked. */
+    void textChangeEvent() override
+    {
+        reflow();
+    }
+
     /** \brief Rewraps the document. \param event New extent. */
     void resizeEvent(const ResizeEvent& event) override
     {
