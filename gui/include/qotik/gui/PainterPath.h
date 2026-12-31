@@ -83,6 +83,11 @@ public:
      */
     QOTIK_GUI_EXPORT bool contains(PointF point) const;
 
+    /** \brief Returns local geometric bounds, empty for an empty path.
+     * \throws std::system_error If native geometry creation fails.
+     */
+    QOTIK_GUI_EXPORT RectF bounds() const;
+
 private:
     friend class Painter;
     struct Private;

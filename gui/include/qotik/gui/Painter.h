@@ -126,6 +126,12 @@ public:
     /** \brief Intersects the clip with the mapped axis-aligned bounding box. \param area Local rectangle. */
     QOTIK_GUI_EXPORT void intersectClipRect(RectF area);
 
+    /** \brief Intersects the current clip with a filled path until restore().
+     * The mask stays fixed in target space. An empty path clips everything.
+     * \param path Local path. \throws std::system_error On native layer failure.
+     */
+    QOTIK_GUI_EXPORT void clipPath(const PainterPath& path);
+
     /** \brief Returns current clipping bounds in local coordinates. */
     QOTIK_GUI_EXPORT RectF clipRect() const;
 

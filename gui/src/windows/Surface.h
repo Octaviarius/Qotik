@@ -36,11 +36,12 @@ namespace detail
 
     struct DrawingState
     {
-        Font      font;
-        Pen       pen;
-        Brush     brush;
-        Transform transform;
-        RectF     clip;
+        Font        font;
+        Pen         pen;
+        Brush       brush;
+        Transform   transform;
+        RectF       clip;
+        std::size_t masks = 0;
     };
 
     struct Surface
@@ -50,16 +51,18 @@ namespace detail
 
         void        applyTransform();
         void        apply();
+        void        popMasks(std::size_t count) noexcept;
         ID2D1Brush* ink(Color color);
         void        drawGeometry(ID2D1Geometry* geometry);
 
         // Borrowed from the owner while a painter is active.
-        ID2D1RenderTarget*           target = nullptr;
-        ComPtr<ID2D1SolidColorBrush> solid;
-        DrawingState                 state;
-        std::vector<DrawingState>    stack;
-        Rect                         damage;
-        HRESULT                      result = S_OK;
+        ID2D1RenderTarget*              target = nullptr;
+        ComPtr<ID2D1SolidColorBrush>    solid;
+        DrawingState                    state;
+        std::vector<DrawingState>       stack;
+        std::vector<ComPtr<ID2D1Layer>> masks;
+        Rect                            damage;
+        HRESULT                         result = S_OK;
 
     protected:
         ~Surface() = default;

@@ -76,8 +76,19 @@ Painter::Painter(PaintTarget target)
     d->apply();
 }
 
+void detail::Surface::popMasks(std::size_t count) noexcept
+{
+    while (masks.size() > count)
+    {
+        target->PopAxisAlignedClip();
+        target->PopLayer();
+        masks.pop_back();
+    }
+}
+
 Painter::~Painter() noexcept
 {
+    d->popMasks(0);
     d->target->PopAxisAlignedClip();
     d->result = d->target->EndDraw();
     d->stack.clear();
@@ -101,6 +112,7 @@ void Painter::restore()
         throw std::logic_error("No saved painter state");
     }
 
+    d->popMasks(d->stack.back().masks);
     d->target->PopAxisAlignedClip();
     d->state = std::move(d->stack.back());
     d->stack.pop_back();

@@ -35,7 +35,7 @@ endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set(portableTests Paint Color Geometry Module)
-    set(windowsTests Shape Offscreen Cursor Dpi Gradient Transform Image InnerStroke PaintTarget Font Path Painter Repaint Events Window Dispatcher)
+    set(windowsTests PathClip Shape Offscreen Cursor Dpi Gradient Transform Image InnerStroke PaintTarget Font Path Painter Repaint Events Window Dispatcher)
     if(WIN32)
         list(APPEND portableTests ${windowsTests})
     endif()

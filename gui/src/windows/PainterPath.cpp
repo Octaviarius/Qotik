@@ -228,6 +228,44 @@ bool PainterPath::contains(PointF point) const
     return inside != FALSE;
 }
 
+RectF PainterPath::bounds() const
+{
+    if (isEmpty())
+    {
+        return {};
+    }
+
+    D2D1_RECT_F r;
+    detail::checkResult(d->native()->GetBounds(nullptr, &r), "GetBounds");
+    if (r.right <= r.left || r.bottom <= r.top)
+    {
+        return {};
+    }
+
+    return {r.left, r.top, r.right - r.left, r.bottom - r.top};
+}
+
+void Painter::clipPath(const PainterPath& path)
+{
+    const auto area = path.bounds();
+    if (area.isEmpty())
+    {
+        intersectClipRect({});
+        return;
+    }
+
+    detail::ComPtr<ID2D1Layer> layer;
+    detail::checkResult(d->target->CreateLayer(nullptr, layer.GetAddressOf()), "CreateLayer");
+    const auto mask = D2D1::LayerParameters(detail::bounds(area), path.d->native());
+    d->masks.push_back(layer);
+    // Each mask separates two axis clips. Rectangular intersections only
+    // replace the upper clip, so earlier masks stay in target coordinates.
+    d->target->PushLayer(mask, layer.Get());
+    d->state.masks = d->masks.size();
+    d->state.clip  = d->state.clip.intersected(transform().mapRect(area));
+    d->apply();
+}
+
 void Painter::drawPath(const PainterPath& path)
 {
     if (!path.isEmpty())
