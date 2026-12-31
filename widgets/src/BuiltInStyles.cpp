@@ -1,4 +1,5 @@
 #include "Brutalism.h"
+#include "DesktopStyles.h"
 #include "StyleDrawing.h"
 #include "StyleFactories.h"
 #include "Theme.h"
@@ -356,151 +357,6 @@ namespace
         }
     };
 
-    class ModernStyle : public CommonStyle
-    {
-    public:
-        ModernStyle()
-        {
-            metrics.radius        = 4;
-            metrics.indicatorSize = 20;
-        }
-
-        void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
-        {
-            auto r = option.rect;
-            if (r.isEmpty())
-            {
-                return;
-            }
-
-            const auto  states  = option.states;
-            const auto& palette = colors(option);
-            switch (id)
-            {
-                case Primitive::Button:
-                {
-                    const auto path = outline(Primitive::Button, r);
-                    const auto base = palette.accent.color(states);
-                    p.fillPath(path, base);
-                    p.strokePathInside(path, Pen(mix(base, palette.onAccent, 15), metric(Metric::BorderWidth)));
-                    return;
-                }
-
-                case Primitive::Field:
-                {
-                    const auto path = outline(Primitive::Field, r);
-                    p.fillPath(path, palette.field);
-                    p.strokePathInside(path, Pen(palette.border, metric(Metric::BorderWidth)));
-                    const bool active = states.testFlag(State::Focused);
-                    const int  height = (std::min)(r.height(), active ? 2 : 1);
-                    if (height > 0)
-                    {
-                        p.save();
-                        p.intersectClipRect(Rect(r.left(), r.bottom() - height, r.width(), height));
-                        p.fillPath(path, active ? palette.accent.color(states) : palette.muted);
-                        p.restore();
-                    }
-
-                    return;
-                }
-
-                case Primitive::Focus:
-                {
-                    const auto* mark    = styleOptionCast<MarkOption>(option);
-                    const auto  element = mark ? mark->element : Primitive::Panel;
-                    if (states.testFlag(State::Focused))
-                    {
-                        const auto path = outline(element, r);
-                        p.strokePathInside(path,
-                                           Pen(palette.panel,
-                                               metric(Metric::FocusWidth) + metric(Metric::BorderWidth)));
-                        p.strokePathInside(path, Pen(palette.text, metric(Metric::FocusWidth)));
-                    }
-
-                    return;
-                }
-
-                default:
-                    CommonStyle::drawPrimitive(p, id, option);
-            }
-        }
-    };
-
-    class GtkStyle : public CommonStyle
-    {
-    public:
-        GtkStyle()
-        {
-            metrics.radius        = 10;
-            metrics.spacing       = 10;
-            metrics.indicatorSize = 18;
-        }
-
-        Shape shape(Primitive element, Rect bounds) const override
-        {
-            if (element == Primitive::Indicator)
-            {
-                return Shape::rectangle(5);
-            }
-
-            return Style::shape(element, bounds);
-        }
-
-        void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
-        {
-            auto r = option.rect;
-            if (r.isEmpty())
-            {
-                return;
-            }
-
-            const auto  states  = option.states;
-            const auto& palette = colors(option);
-            switch (id)
-            {
-                case Primitive::Button:
-                {
-                    const auto  path = outline(Primitive::Button, r);
-                    const Color base = palette.accent.color(states);
-                    p.fillPath(path, mix(base, Color::Black, 30));
-                    if (!pressed(states) && r.height() > 2)
-                    {
-                        p.fillPath(outline(Primitive::Button, r.adjusted(0, 0, 0, -2)), base);
-                    }
-
-                    return;
-                }
-
-                case Primitive::Focus:
-                {
-                    const auto* mark    = styleOptionCast<MarkOption>(option);
-                    const auto  element = mark ? mark->element : Primitive::Panel;
-                    if (element == Primitive::Button && r.width() > 10 && r.height() > 10)
-                    {
-                        r = r.adjusted(3, 3, -3, -3);
-                    }
-
-                    MarkOption focus(option);
-                    focus.rect    = r;
-                    focus.element = element;
-                    CommonStyle::drawPrimitive(p, id, focus);
-                    return;
-                }
-
-                case Primitive::Panel:
-                {
-                    const auto path = outline(Primitive::Panel, r);
-                    p.fillPath(path, palette.panel);
-                    p.strokePathInside(path, Pen(palette.border, metric(Metric::BorderWidth)));
-                    return;
-                }
-
-                default:
-                    CommonStyle::drawPrimitive(p, id, option);
-            }
-        }
-    };
-
     template <class T>
     std::unique_ptr<Style> makeStyle()
     {
@@ -511,15 +367,16 @@ namespace
 detail::StyleFactories detail::builtInStyles()
 {
     return {
+        {         "breeze",    makeStyle<detail::BreezeStyle>},
         {      "brutalism", makeStyle<detail::BrutalismStyle>},
         {           "flat",            makeStyle<CommonStyle>},
         {         "fusion",            makeStyle<FusionStyle>},
-        {            "gtk",               makeStyle<GtkStyle>},
+        {            "gtk",   makeStyle<detail::AdwaitaStyle>},
         {        "rounded",           makeStyle<RoundedStyle>},
         {        "slanted",           makeStyle<SlantedStyle>},
         {         "square",            makeStyle<SquareStyle>},
         {"windows-classic",           makeStyle<ClassicStyle>},
-        { "windows-modern",            makeStyle<ModernStyle>}
+        { "windows-modern",    makeStyle<detail::FluentStyle>}
     };
 }
 } // namespace qotik

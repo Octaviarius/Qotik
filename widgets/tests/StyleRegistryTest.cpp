@@ -21,7 +21,8 @@ struct HalfStyle : CommonStyle
 
 int main()
 {
-    const std::vector<std::string> keys = {"brutalism",
+    const std::vector<std::string> keys = {"breeze",
+                                           "brutalism",
                                            "flat",
                                            "fusion",
                                            "gtk",
