@@ -8,7 +8,7 @@ namespace qotik
 {
 RectF Box::visualBounds(RectF rect) const
 {
-    if (rect.isEmpty() || !(opacity > 0) || (!background.alpha() && !border.isEnabled()))
+    if (rect.isEmpty() || !(opacity > 0) || (!background.alpha() && !border.isEnabled() && !effects))
     {
         return {};
     }
@@ -50,12 +50,46 @@ namespace
 void Painter::drawBox(RectF r, const Box& box)
 {
     const bool border = box.border.isEnabled(), fill = box.background.alpha() != 0;
-    if (r.isEmpty() || !(box.opacity > 0) || (!fill && !border))
+    if (r.isEmpty() || !(box.opacity > 0) || (!fill && !border && !box.effects))
     {
         return;
     }
 
     const float opacity = (std::min)(box.opacity, 1.f);
+    if (box.effects)
+    {
+        const auto path = box.shape.outline(r);
+        if (path.isEmpty())
+        {
+            return;
+        }
+
+        OpacityGroup group(d->target, opacity);
+        if (fill)
+        {
+            fillPath(path, box.background);
+        }
+
+        for (const auto& layer : box.effects->backgrounds)
+        {
+            if (layer.gradient)
+            {
+                fillPath(path, *layer.gradient);
+            }
+            else
+            {
+                fillPath(path, layer.color);
+            }
+        }
+
+        if (border)
+        {
+            strokePathInside(path, box.border);
+        }
+
+        return;
+    }
+
     // Only overlapping paints require an isolated opacity group.
     OpacityGroup group(d->target, fill && border ? opacity : 1);
     const auto   ink = [&](Color color) {

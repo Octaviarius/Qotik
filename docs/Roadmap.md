@@ -221,7 +221,7 @@ hit geometry, allocations on simple paths and library sizes as the API evolves.
 
 | Feature | Deliverable |
 |---|---|
-| LAYERS-084 | Add optional BoxEffects and layered backgrounds including gradients. |
+| LAYERS-084 ✓ | Add optional BoxEffects and layered backgrounds including gradients. |
 | EDGES-085 | Support per-side borders and offset outlines. |
 | BEVEL-086 | Draw raised, sunken, ridge and groove relief. |
 | SHADOW-087 | Render and cache inner and outer shadows with spread, offset and blur. |
