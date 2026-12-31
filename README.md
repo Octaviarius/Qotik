@@ -142,9 +142,10 @@ keys are rejected. Unknown keys return a null pointer from `create()`.
 Registrations last until Widgets shuts down.
 
 Run [ControlsExample](examples/ControlsExample.cpp) with an optional style name.
-Select a style or press Ctrl+T to cycle. The ten tabs cover a project browser, containers,
-buttons, inputs, ranges, a scrolling canvas, a list, a table, a tree and
-control states. Use the wheel over the tab strip in narrow windows. Resize the window to exercise both
+Select a style or press Ctrl+T to cycle. The tabs cover a project browser, containers,
+buttons, inputs, ranges, a scrolling canvas, a list, a table, a tree,
+control states and a multiline editor. In Editor, drag to select text,
+use Ctrl+Z and Ctrl+Y to undo or redo edits and Enter to start a new line. Use the wheel over the tab strip in narrow windows. Resize the window to exercise both
 scroll axes. Pass `--verify` to render every style at 100%, 125%, 150% and
 200% and check for blank controls and paint outside the window.
 The gallery demonstrates automatic layouts,

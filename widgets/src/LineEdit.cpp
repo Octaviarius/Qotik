@@ -9,7 +9,13 @@
 namespace qotik
 {
 LineEdit::LineEdit(Widget* parent)
+    : LineEdit(parent, false)
+{
+}
+
+LineEdit::LineEdit(Widget* parent, bool multiline)
     : Widget(parent)
+    , multiline(multiline)
 {
     setFocusable(true);
     setModel(nullptr);
@@ -24,10 +30,10 @@ void LineEdit::setModel(std::shared_ptr<TextModel> model)
 {
     if (!model)
     {
-        model = std::make_shared<TextModel>();
+        model = std::make_shared<TextModel>(multiline);
     }
 
-    if (model->isMultiline())
+    if (model->isMultiline() != multiline)
     {
         throw std::invalid_argument("Incompatible text model");
     }
@@ -52,7 +58,8 @@ void LineEdit::setModel(std::shared_ptr<TextModel> model)
             return pos <= start + removed ? start + inserted : pos - removed + inserted;
         };
 
-        setSelection(map(cursor.anchor()), map(cursor.position()));
+        cursor.select(text(), map(cursor.anchor()), map(cursor.position()));
+        update();
         textChanged(text());
     });
 
@@ -60,6 +67,10 @@ void LineEdit::setModel(std::shared_ptr<TextModel> model)
     if (changed)
     {
         textChanged(text());
+    }
+    else
+    {
+        cursorChangeEvent();
     }
 }
 
@@ -98,6 +109,12 @@ namespace
 
 void LineEdit::setInputMask(const std::string& pattern)
 {
+
+    if (multiline && !pattern.empty())
+    {
+        throw std::invalid_argument("Input masks require a single line");
+    }
+
     std::vector<std::size_t> positions;
     for (std::size_t i = 0; i < pattern.size(); ++i)
     {
@@ -261,6 +278,7 @@ void LineEdit::keyPressEvent(const KeyEvent& e)
             return;
     }
 
+    cursorChangeEvent();
     update();
 }
 
@@ -318,6 +336,7 @@ void LineEdit::mousePressEvent(const WidgetMouseEvent& e)
     {
         dragging = true;
         cursor.moveTo(text(), positionAt(e.position));
+        cursorChangeEvent();
         update();
     }
 }
@@ -327,6 +346,7 @@ void LineEdit::mouseMoveEvent(const WidgetMouseEvent& e)
     if (dragging)
     {
         cursor.moveTo(text(), positionAt(e.position), true);
+        cursorChangeEvent();
         update();
     }
 }

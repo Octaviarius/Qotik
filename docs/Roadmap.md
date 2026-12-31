@@ -321,7 +321,7 @@ styles as each control lands. Use one branch per feature.
 
 | Feature | Deliverable |
 |---|---|
-| See TEXT-026 | Multiline layout and selection. |
+| See TEXT-026 ✓ | Multiline layout and selection. |
 | TEXTCURSOR-135 ✓ | Track text positions and selection. |
 | TEXTMODEL-136 ✓ | Share an editable text model. |
 | UNDO-137 ✓ | Undo and redo edits. |
@@ -330,8 +330,8 @@ styles as each control lands. Use one branch per feature.
 | LINEINPUT-140 ✓ | Support placeholders, read-only and password modes and length limits. |
 | VALIDATOR-141 ✓ | Validate input before committing. |
 | INPUTMASK-142 ✓ | Apply text input masks. |
-| See IME-027 | Text composition. |
-| TEXTEDIT-143 | Edit multiline text. |
+| See IME-027 ✓ | Text composition. |
+| TEXTEDIT-143 ✓ | Edit multiline text. |
 
 ### Stage 6 - Standard controls (P1)
 

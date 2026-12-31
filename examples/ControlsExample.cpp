@@ -31,6 +31,7 @@
 #include <qotik/widgets/StyleRegistry.h>
 #include <qotik/widgets/TabWidget.h>
 #include <qotik/widgets/TableView.h>
+#include <qotik/widgets/TextEdit.h>
 #include <qotik/widgets/TreeView.h>
 #include <qotik/widgets/WidgetWindow.h>
 
@@ -342,6 +343,17 @@ public:
                         samples = {&canvas.horizontalBar(), &canvas.verticalBar()};
                     }
 
+                    if (page == 10)
+                    {
+                        if (noteTitle.size().height() != noteTitle.sizeHint().height()
+                            || noteBody.size().height() <= noteTitle.size().height())
+                        {
+                            return false;
+                        }
+
+                        samples = {&noteTitle, &noteBody};
+                    }
+
                     samples.push_back(&menuBar());
                     samples.push_back(&toolBar());
                     samples.push_back(&statusBar());
@@ -391,7 +403,7 @@ public:
             }
         }
 
-        if (tabs.count() != 10)
+        if (tabs.count() != 11)
         {
             return false;
         }
@@ -433,6 +445,22 @@ private:
         tabs.addTab(dataView, "Table");
         tabs.addTab(hierarchy, "Tree");
         tabs.addTab(states, "States");
+
+        tabs.addTab(notes, "Editor");
+        notes.setLayout<BoxLayout>(Orientation::Vertical, 12, Margins(12, 12, 12, 12));
+        noteTitle.setPlaceholderText("Document title");
+        noteTitle.setMaxLength(80);
+
+        SizePolicy titlePolicy;
+        titlePolicy.vertical = Policy::Fixed;
+        noteTitle.setSizePolicy(titlePolicy);
+
+        noteBody.setPlaceholderText("Start writing...");
+        noteBody.setText(u8"Qotik TextEdit\n\nEdit this document or select a few words with the mouse. "
+                         u8"Long lines wrap automatically as you resize the window.\n\n"
+                         u8"Shift + arrows    Extend selection\nCtrl + Z    Undo\nCtrl + Y    Redo\n\n"
+                         u8"Unicode    \u041f\u0440\u0438\u0432\u0435\u0442   \u00b7   \u65e5\u672c\u8a9e");
+        noteBody.setSelection(0, 14);
 
         buttons.setTitle("Actions");
         buttons.content().setLayout<FormLayout>(16, Margins(12, 12, 12, 12));
@@ -616,6 +644,10 @@ private:
     TableView                    dataView;
     TreeView                     hierarchy;
     GroupBox                     states;
+
+    Widget   notes;
+    LineEdit noteTitle {&notes};
+    TextEdit noteBody {&notes};
 };
 } // namespace
 

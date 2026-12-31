@@ -59,6 +59,7 @@ public:
     void setSelection(std::size_t anchor, std::size_t position)
     {
         cursor.select(text(), anchor, position);
+        cursorChangeEvent();
         update();
     }
 
@@ -150,6 +151,11 @@ public:
      * \param on Password mode. */
     void setPassword(bool on)
     {
+        if (multiline && on)
+        {
+            throw std::invalid_argument("Password requires a single line");
+        }
+
         password = on;
         scroll   = 0;
         update();
@@ -211,6 +217,13 @@ public:
     }
 
 protected:
+    /** \brief Initializes a specialized editor. \param parent Optional owner. \param multiline Enable paragraphs. */
+    QOTIK_WIDGETS_EXPORT LineEdit(Widget* parent, bool multiline);
+    /** \brief Called after navigation so that a derived editor can reveal the insertion point. */
+    virtual void cursorChangeEvent()
+    {
+    }
+
     /** \brief Returns the visible caret for native composition, or an empty rectangle for read-only input. */
     QOTIK_WIDGETS_EXPORT Rect inputMethodRect() const override;
     /** \brief Returns borrowed field content for layout and painting. */
@@ -252,6 +265,7 @@ protected:
     QOTIK_WIDGETS_EXPORT virtual std::size_t positionAt(Point point) const;
 
 private:
+    const bool                              multiline;
     std::size_t                             displayOffset(std::size_t pos) const;
     std::string                             mask;
     std::vector<std::size_t>                slots;

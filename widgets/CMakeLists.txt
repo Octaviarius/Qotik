@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/TextEdit.cpp
     src/TextModel.cpp
     src/StatusBar.cpp
     src/Menu.cpp
@@ -63,6 +64,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            TextEdit
             InputMask
             Validator
             LineInput
