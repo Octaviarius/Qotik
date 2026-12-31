@@ -514,7 +514,7 @@ and exercise native fallbacks separately from timed runs.
 | RESAMPLE-246 ✓ | Reuse verified opaque resampling results for repeated software image draws. |
 | INTERIOR-247 ✓ | Limit Fusion item view decoration to the damaged part of the frame. |
 | SHORTTEXT-248 ✓ | Reduce layout work after local changes in short multiline documents. |
-| CYRILLIC-249 | Extend paragraph layout reuse to Cyrillic while retaining native shaping. |
+| CYRILLIC-249 ✓ | Extend paragraph layout reuse to Cyrillic while retaining native shaping. |
 | BRUSHES-250 | Reduce repeated border and gradient construction for varying Fusion faces. |
 
 ### Stage 14 - Continuous verification

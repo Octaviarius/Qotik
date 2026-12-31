@@ -70,11 +70,35 @@ struct TextEdit::Document
 
     static bool simpleText(const std::string& value)
     {
-        // Keep contextual shaping, CRLF and bidirectional runs in one native layout.
-        return (value.size() <= shortLimit || boundary(value, 0, value.size()) < value.size())
-            && std::none_of(value.begin(), value.end(), [](unsigned char c) {
-                   return c != '\n' && (c < 32 || c > 126);
-               });
+        if (value.size() > shortLimit && boundary(value, 0, value.size()) == value.size())
+        {
+            return false;
+        }
+
+        // Admit printable ASCII, LF and the spacing letters U+0400..U+045F.
+        // Every split follows LF. Offsets stay in bytes, including in retained
+        // blocks. Other scripts, combining marks and controls use one native layout.
+        for (std::size_t i = 0; i < value.size();)
+        {
+            const auto lead = static_cast<unsigned char>(value[i++]);
+            if (lead == '\n' || (lead >= 0x20 && lead <= 0x7e))
+            {
+                continue;
+            }
+
+            if ((lead != 0xd0 && lead != 0xd1) || i == value.size())
+            {
+                return false;
+            }
+
+            const auto next = static_cast<unsigned char>(value[i++]);
+            if (next < 0x80 || next > (lead == 0xd0 ? 0xbf : 0x9f))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     bool sameView(const Font& currentFont, Size size, int barWidth) const
