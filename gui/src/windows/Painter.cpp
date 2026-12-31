@@ -177,7 +177,7 @@ Painter::~Painter() noexcept
 void Painter::clear(Color color)
 {
     d->capture = false;
-    if (!d->drawing && (color.alpha() == 255 || color == Color::Transparent))
+    if (!d->drawing && d->state.clip == RectF(d->damage) && (color.alpha() == 255 || color == Color::Transparent))
     {
         d->pending         = true;
         d->backgroundColor = color;
@@ -281,6 +281,16 @@ void Painter::intersectClipRect(RectF area)
         return;
     }
 
+    // A top-level integer clip cannot be restored to a wider area. Defer the
+    // native clip until a drawing operation actually needs Direct2D.
+    if (!d->drawing && d->stack.empty() && !clip.isEmpty() && clip.left() == std::floor(clip.left())
+        && clip.top() == std::floor(clip.top()) && clip.right() == std::floor(clip.right())
+        && clip.bottom() == std::floor(clip.bottom()))
+    {
+        d->state.clip = clip;
+        return;
+    }
+
     d->beginDrawing();
     // Keep the parent's clip in place for restore(). A path mask already owns
     // a replaceable top clip, as does a previous intersection in this scope.
@@ -325,9 +335,9 @@ void Painter::fillRect(RectF rect, Color color)
             return;
         }
 
-        // Before a native command or clip, an aligned opaque fill needs
+        // Before a native command, an aligned opaque fill needs
         // no sampling, blending, or path antialiasing.
-        if (!d->drawing && color.alpha() == 255 && t.a == 1 && t.d == 1 && t.b == 0 && t.c == 0 && t.x == 0 && t.y == 0
+        if (!d->drawing && color.alpha() == 255 && t.a == 1 && t.d == 1 && t.b == 0 && t.c == 0
             && d->writeRectangle(rect, color))
         {
             d->pending = false;
@@ -432,6 +442,21 @@ void Painter::drawLine(PointF from, PointF to)
 {
     if (pen().isEnabled())
     {
+        // The grid may send both separators even when the clip covers only
+        // the cell interior. Leave room for the entire antialiased stroke.
+        const auto& t = d->state.transform;
+        if ((!d->drawing || d->capture) && t.a == 1 && t.b == 0 && t.c == 0 && t.d == 1)
+        {
+            const auto& clip = d->state.clip;
+            const float pad  = pen().width() / 2 + 1;
+            const auto  a    = t.map(from);
+            if ((from.y() == to.y() && (a.y() + pad < clip.top() || a.y() - pad > clip.bottom()))
+                || (from.x() == to.x() && (a.x() + pad < clip.left() || a.x() - pad > clip.right())))
+            {
+                return;
+            }
+        }
+
         d->target->DrawLine(detail::point(from), detail::point(to), d->ink(pen().color()), pen().width());
     }
 }

@@ -7,6 +7,8 @@
 #include <vector>
 #include <wrl/client.h>
 
+struct IDWriteTextLayout;
+
 namespace qotik
 {
 namespace detail
@@ -80,6 +82,12 @@ namespace detail
         // A later drawing command cancels any readback of the preceding image.
         virtual void captureImage() noexcept
         {
+        }
+
+        // Only an image can replay native text pixels over a known clip.
+        virtual bool reuseText(PointF, IDWriteTextLayout*, Color, bool&)
+        {
+            return false;
         }
 
         bool  capture = false;

@@ -260,12 +260,18 @@ void Painter::drawText(RectF rect, Alignment alignment, const std::string& text)
         return;
     }
 
-    const auto layout = engine.line(d->state.font, text, rect.size(), alignment);
+    const auto layout   = engine.line(d->state.font, text, rect.size(), alignment);
+    bool       remember = false;
+    if (!d->drawing && text.size() <= 128 && d->reuseText(rect.topLeft(), layout.Get(), pen().color(), remember))
+    {
+        return;
+    }
 
     d->target->DrawTextLayout(detail::point(rect.topLeft()),
                               layout.Get(),
                               d->ink(pen().color()),
                               D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    d->capture = remember;
 }
 
 struct TextLayout::Data

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <dwrite.h>
 #include <qotik/gui/Image.h>
 #include <qotik/gui/ImageBrush.h>
 #include <wincodec.h>
@@ -177,20 +178,34 @@ struct Image::Private final : detail::Surface
         return result;
     }
 
-    // One recent, fully visible software blit. Remember the native output
-    // instead of approximating Direct2D filtering and alpha rounding.
-    struct Scale
+    // Reuse the exact native pixels, including alpha and glyph antialiasing.
+    struct Patch
     {
-        std::weak_ptr<detail::ImageRevision> source;
-        Rect                                 region;
-        Color                                background    = Color::Transparent;
-        bool                                 hasBackground = false;
-        bool                                 ready         = false;
-        bool                                 rejected      = false;
-        std::vector<std::uint32_t>           pixels;
+        Rect                       region;
+        Color                      background = Color::Transparent;
+        bool                       ready      = false;
+        bool                       rejected   = false;
+        std::vector<std::uint32_t> pixels;
     };
 
-    std::unique_ptr<Scale> scale;
+    struct Scale : Patch
+    {
+        std::weak_ptr<detail::ImageRevision> source;
+        bool                                 hasBackground = false;
+    };
+
+    struct Caption : Patch
+    {
+        detail::ComPtr<IDWriteTextLayout> layout;
+        PointF                            origin;
+        PointF                            translation;
+        Color                             ink;
+    };
+
+    std::unique_ptr<Scale>   scale;
+    std::unique_ptr<Caption> caption;
+    Patch*                   captureSource = nullptr;
+    Color                    patchColor    = Color::Transparent;
 
     bool opaque() const
     {
@@ -217,20 +232,20 @@ struct Image::Private final : detail::Surface
 
     void captureImage() noexcept override
     {
-        const auto&   r = scale->region;
+        const auto&   r = captureSource->region;
         const WICRect area {r.x(), r.y(), r.width(), r.height()};
-        scale->ready    = SUCCEEDED(bitmap->CopyPixels(&area,
-                                                       UINT(r.width() * 4),
-                                                       UINT(scale->pixels.size() * 4),
-                                                       reinterpret_cast<BYTE*>(scale->pixels.data())));
-        scale->rejected = !scale->ready;
+        captureSource->ready    = SUCCEEDED(bitmap->CopyPixels(&area,
+                                                               UINT(r.width() * 4),
+                                                               UINT(captureSource->pixels.size() * 4),
+                                                               reinterpret_cast<BYTE*>(captureSource->pixels.data())));
+        captureSource->rejected = !captureSource->ready;
     }
 
     bool reuse(const Private& source, RectF dest, bool& remember)
     {
         const auto& t = state.transform;
-        if (drawing || !source.revision || t.a != 1 || t.d != 1 || t.b != 0 || t.c != 0 || t.x != 0 || t.y != 0
-            || dest.intersected(RectF(damage)) != dest || dest.size() == SizeF(source.extent)
+        if (drawing || state.clip != RectF(damage) || !source.revision || t.a != 1 || t.d != 1 || t.b != 0 || t.c != 0
+            || t.x != 0 || t.y != 0 || dest.intersected(RectF(damage)) != dest || dest.size() == SizeF(source.extent)
             || dest.width() * dest.height() > 262144 || std::floor(dest.x()) != dest.x()
             || std::floor(dest.y()) != dest.y() || std::floor(dest.width()) != dest.width()
             || std::floor(dest.height()) != dest.height())
@@ -283,7 +298,8 @@ struct Image::Private final : detail::Surface
         }
 
         s.pixels.resize(std::size_t(area.width()) * area.height());
-        remember = true;
+        captureSource = &s;
+        remember      = true;
         return false;
     }
 
@@ -302,7 +318,18 @@ struct Image::Private final : detail::Surface
             return false;
         }
 
-        const auto r = rect.intersected(RectF(damage));
+        const auto& t = state.transform;
+        if (t.x != 0 || t.y != 0)
+        {
+            if (!std::isfinite(t.x) || !std::isfinite(t.y) || std::floor(t.x) != t.x || std::floor(t.y) != t.y)
+            {
+                return false;
+            }
+
+            rect.translate(t.x, t.y);
+        }
+
+        const auto r = rect.intersected(state.clip);
         if (r.isEmpty() || r.left() != std::floor(r.left()) || r.top() != std::floor(r.top())
             || r.right() != std::floor(r.right()) || r.bottom() != std::floor(r.bottom()))
         {
@@ -322,10 +349,61 @@ struct Image::Private final : detail::Surface
         }
 
         pixels.fill(patch.size(), color);
+        patchColor = r == state.clip && r != RectF(damage) ? color : Color::Transparent;
         return true;
     }
 
-    bool writePixels(const Color* color, const Scale* image) noexcept
+    bool reuseText(PointF origin, IDWriteTextLayout* layout, Color foreground, bool& remember) override
+    {
+        const auto& clip = state.clip;
+        const auto& t    = state.transform;
+        if (!patchColor.alpha() || pending || t.a != 1 || t.d != 1 || t.b != 0 || t.c != 0 || !std::isfinite(t.x)
+            || !std::isfinite(t.y) || std::floor(t.x) != t.x || std::floor(t.y) != t.y
+            || clip.width() * clip.height() > 16384)
+        {
+            return false;
+        }
+
+        // Cache only one repeated short run over a uniform opaque clip.
+        // The immutable layout captures text, dimensions, font and alignment.
+        if (!caption)
+        {
+            caption.reset(new Caption);
+        }
+
+        const Rect region(int(clip.x()), int(clip.y()), int(clip.width()), int(clip.height()));
+        auto&      item = *caption;
+        if (item.layout.Get() != layout || item.origin != origin || item.region != region
+            || item.translation != PointF(t.x, t.y) || item.background != patchColor || item.ink != foreground)
+        {
+            item.layout      = layout;
+            item.origin      = origin;
+            item.translation = {t.x, t.y};
+            item.region      = region;
+            item.background  = patchColor;
+            item.ink         = foreground;
+            item.ready = item.rejected = false;
+            return false;
+        }
+
+        if (item.ready)
+        {
+            patchColor = Color::Transparent;
+            return writePixels(nullptr, &item);
+        }
+
+        if (item.rejected)
+        {
+            return false;
+        }
+
+        item.pixels.resize(std::size_t(region.width()) * region.height());
+        captureSource = &item;
+        remember      = true;
+        return false;
+    }
+
+    bool writePixels(const Color* color, const Patch* image) noexcept
     {
         // This surface owns a 32-bit premultiplied BGRA bitmap. Only opaque
         // colors and transparent black can be stored without conversion.
@@ -359,6 +437,7 @@ struct Image::Private final : detail::Surface
     ID2D1RenderTarget* prepare() override
     {
         check();
+        patchColor = Color::Transparent;
         revision.reset();
         if (!canvas)
         {

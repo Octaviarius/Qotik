@@ -4,12 +4,84 @@
 #include <qotik/gui/Image.h>
 #include <qotik/gui/Painter.h>
 #include <qotik/gui/PainterPath.h>
+#include <stdexcept>
 
 using namespace qotik;
-#include <stdexcept>
+
+namespace
+{
+bool checkClippedText()
+{
+    Image image(Size(64, 40)), reference(image.size());
+    for (int pass = 0; pass < 19; ++pass)
+    {
+        for (auto* target : {&image, &reference})
+        {
+            Painter p(*target);
+            p.clear(pass % 2 ? Color::Blue : Color::Red);
+            if (target == &reference)
+            {
+                // Exercise the same scene with a native session already open.
+                p.fillRect({0, 0, 1, 1}, Color::Transparent);
+            }
+
+            if (pass > 14)
+            {
+                p.translate(6, 1);
+            }
+
+            p.intersectClipRect({pass == 8 ? 6.5f : 6.f, 4, 30, 20});
+            if (pass == 9)
+            {
+                p.clear(Color::Green);
+            }
+            else
+            {
+                p.fillRect({0, 0, 55, 30}, pass == 5 ? Color::Green : Color::White);
+            }
+
+            if (pass == 10)
+            {
+                p.fillRect({9, 7, 12, 9}, Color::Blue);
+            }
+
+            p.setFont(Font("Segoe UI", pass == 7 ? 17 : 14));
+            p.setPen(pass == 6 ? Color::Blue : Color::Black);
+            p.drawText({pass == 4 ? 10.f : 7.f, 1, 30, 24}, pass == 3 ? "XY" : "Test");
+            if (pass == 11)
+            {
+                p.drawText({11, 2, 28, 20}, "X");
+            }
+
+            p.setPen(Pen(Color::Red, pass == 12 ? 9.f : 1.f));
+            p.drawLine({0, 27}, {57, 27});
+            p.drawLine({39, 2}, {39, 39});
+        }
+
+        for (int y = 0; y < image.size().height(); ++y)
+        {
+            for (int x = 0; x < image.size().width(); ++x)
+            {
+                if (image.pixel({x, y}) != reference.pixel({x, y}))
+                {
+                    return false;
+                }
+            }
+        }
+    }
+
+    return true;
+}
+} // namespace
+
 int main()
 {
     Application app;
+    if (!checkClippedText())
+    {
+        return 11;
+    }
+
     Image       flat(Size(71, 29));
     const Color ink(15, 127, 218);
     {
