@@ -7,6 +7,94 @@ using namespace qotik;
 
 namespace
 {
+bool checkFieldTiles()
+{
+    auto    style = StyleRegistry::create("Fusion");
+    Image   cached(Size(48, 30));
+    Image   reference(cached.size());
+    Palette palette = style->palette;
+
+    // Match the button's resolved colors to the field's. Only the primitive
+    // distinguishes a shaded button from a solid field in the first pair.
+    palette.panel = palette.border = palette.field = Color::Black;
+    palette.track                                  = Color(80, 160, 90, 130);
+    const Color  rim(77, 77, 77);
+    const States normal  = State::Enabled;
+    const States pressed = normal | State::Pressed;
+    struct Sample
+    {
+        Primitive element;
+        States    states;
+        Color     rim;
+        Color     background;
+        float     stroke;
+        int       width;
+    };
+
+    const Sample cases[] = {
+        {Primitive::Button,                  normal,        rim, Color::White, 1, 38},
+        { Primitive::Field,                  normal,        rim, Color::White, 1, 38},
+        { Primitive::Field,                  normal, Color::Red, Color::White, 1, 38},
+        { Primitive::Field,                 pressed, Color::Red, Color::White, 1, 38},
+        { Primitive::Field,                 pressed, Color::Red,  Color::Blue, 1, 38},
+        { Primitive::Field,                 pressed, Color::Red,  Color::Blue, 2, 38},
+        { Primitive::Field,                 pressed, Color::Red,  Color::Blue, 2, 35},
+        { Primitive::Field,                  normal, Color::Red,  Color::Blue, 2, 35},
+        { Primitive::Field, normal | State::Focused, Color::Red,  Color::Blue, 2, 35},
+        { Primitive::Field, normal | State::Hovered, Color::Red,  Color::Blue, 2, 35},
+        { Primitive::Field,                  normal,        rim, Color::White, 1, 38}
+    };
+
+    for (const auto& sample : cases)
+    {
+        palette.window             = sample.rim;
+        style->metrics.borderWidth = sample.stroke;
+        StyleOption option;
+        option.rect     = {0, 0, sample.width, 21};
+        option.states   = sample.states;
+        option.palette  = &palette;
+        const auto draw = [&](Painter& p) {
+            p.translate(4, 3);
+            p.intersectClipRect(option.rect);
+            style->drawPrimitive(p, sample.element, option);
+        };
+
+        // A new painter has no record of the clear and must use vector drawing.
+        {
+            Painter p(reference);
+            p.clear(sample.background);
+        }
+
+        {
+            Painter p(reference);
+            draw(p);
+        }
+
+        // Check admission, initial upload and steady reuse against identical pixels.
+        for (int pass = 0; pass < 20; ++pass)
+        {
+            {
+                Painter p(cached);
+                p.clear(sample.background);
+                draw(p);
+            }
+
+            for (int y = 0; y < cached.size().height(); ++y)
+            {
+                for (int x = 0; x < cached.size().width(); ++x)
+                {
+                    if (cached.pixel({x, y}) != reference.pixel({x, y}))
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
 bool checkFieldDamage()
 {
     auto       style = StyleRegistry::create("Fusion");
@@ -65,6 +153,11 @@ bool checkFieldDamage()
 int main()
 {
     Application app;
+    if (!checkFieldTiles())
+    {
+        return 16;
+    }
+
     if (!checkFieldDamage())
     {
         return 15;

@@ -517,6 +517,7 @@ and exercise native fallbacks separately from timed runs.
 | CYRILLIC-249 ✓ | Extend paragraph layout reuse to Cyrillic while retaining native shaping. |
 | BRUSHES-250 ✓ | Reduce repeated border and gradient construction for varying Fusion faces. |
 | PATCHES-251 ✓ | Write opaque integer rectangles without a native draw submission. |
+| FIELDS-252 ✓ | Reuse stable Fusion field backgrounds while keeping text and selection dynamic. |
 
 ### Stage 14 - Continuous verification
 

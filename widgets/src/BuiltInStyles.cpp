@@ -9,6 +9,7 @@
 #include "Theme.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/CommonStyle.h>
 
@@ -16,18 +17,36 @@ namespace qotik
 {
 namespace detail
 {
-    // Fusion has a fixed three-pixel corner radius. Only the resolved
-    // appearance belongs in the key, never pointers to widgets or palettes.
+    // Each Fusion primitive has a fixed radius and fill recipe. Store the
+    // resolved colors and stroke width, never pointers to widgets or palettes.
     struct RasterTiles
     {
+        enum class Kind : std::uint8_t
+        {
+            Button,
+            Field
+        };
+
+        struct Face
+        {
+            Color base;
+            Color rim;
+            Color edge;
+            float width;
+
+            bool operator==(const Face& other) const noexcept
+            {
+                return base == other.base && rim == other.rim && edge == other.edge && width == other.width;
+            }
+        };
+
         struct Tile
         {
             Size                   extent;
             Color                  background;
-            Color                  base;
-            Color                  edge;
-            float                  width;
-            unsigned               uses;
+            Face                   face;
+            Kind                   kind;
+            std::uint8_t           uses;
             std::unique_ptr<Image> image;
         };
 
@@ -35,7 +54,7 @@ namespace detail
         std::size_t       next = 0;
 
         template <class Draw>
-        static void draw(Painter& painter, Rect r, Color base, Color edge, float width, Draw render)
+        static void draw(Painter& painter, Rect r, Kind kind, Face face, Draw render)
         {
             // Four images, at most 512 KiB of source pixels per destination.
             Color background;
@@ -56,8 +75,7 @@ namespace detail
             auto& cache = **storage;
             for (auto& tile : cache.entries)
             {
-                if (tile.extent == r.size() && tile.background == background && tile.base == base && tile.edge == edge
-                    && tile.width == width)
+                if (tile.kind == kind && tile.extent == r.size() && tile.background == background && tile.face == face)
                 {
                     if (!tile.image)
                     {
@@ -85,7 +103,7 @@ namespace detail
                 }
             }
 
-            Tile tile {r.size(), background, base, edge, width, 1, nullptr};
+            Tile tile {r.size(), background, face, kind, 1, nullptr};
             if (cache.entries.size() < 4)
             {
                 cache.entries.push_back(std::move(tile));
@@ -519,9 +537,9 @@ namespace
                     const auto border = edge(states, palette);
                     const auto width  = metric(Metric::BorderWidth);
                     const bool down   = pressed(states);
+                    const auto rim    = mix(base, down ? Color::Black : Color::White, 30);
                     const auto draw   = [&](Painter& target) {
                         const auto path = outline(id, r);
-                        const auto rim  = mix(base, down ? Color::Black : Color::White, 30);
                         if (down)
                         {
                             target.fillPath(path, mix(palette.window, palette.text, 10));
@@ -544,7 +562,11 @@ namespace
 
                     if (id == Primitive::Button && !down)
                     {
-                        detail::RasterTiles::draw(p, r, base, border, width, draw);
+                        detail::RasterTiles::draw(p,
+                                                  r,
+                                                  detail::RasterTiles::Kind::Button,
+                                                  {base, rim, border, width},
+                                                  draw);
                     }
                     else
                     {
@@ -574,10 +596,19 @@ namespace
                         return;
                     }
 
-                    const auto path = field.outline(bounds);
-                    p.fillPath(path, fill);
-                    p.strokePathInside(path, Pen(palette.window, 2 * width));
-                    p.strokePathInside(path, Pen(edge(states, palette), width));
+                    const auto border = edge(states, palette);
+                    const auto draw   = [&](Painter& target) {
+                        const auto path = field.outline(bounds);
+                        target.fillPath(path, fill);
+                        target.strokePathInside(path, Pen(palette.window, 2 * width));
+                        target.strokePathInside(path, Pen(border, width));
+                    };
+
+                    detail::RasterTiles::draw(p,
+                                              r,
+                                              detail::RasterTiles::Kind::Field,
+                                              {fill, palette.window, border, width},
+                                              draw);
                     return;
                 }
 
