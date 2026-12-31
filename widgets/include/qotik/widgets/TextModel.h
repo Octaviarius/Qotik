@@ -69,7 +69,17 @@ public:
         applied = 0;
     }
 
+    /** \brief Limits the document to a number of Unicode code points, clipping existing text and resetting history.
+     * \param count Maximum length or std::string::npos for unlimited. */
+    QOTIK_WIDGETS_EXPORT void setMaxLength(std::size_t count);
+    /** \brief Returns the shared document limit in code points. */
+    std::size_t maxLength() const noexcept
+    {
+        return limit;
+    }
+
 private:
+    std::size_t limit = std::string::npos;
     struct Edit
     {
         std::size_t start;

@@ -1,3 +1,5 @@
+#include "TextOffsets.h"
+
 #include <cmath>
 #include <qotik/gui/Painter.h>
 #include <qotik/gui/TextLayout.h>
@@ -86,7 +88,7 @@ void LineEdit::replace(const std::string& value)
 
 void LineEdit::textInputEvent(const std::string& value)
 {
-    if (!value.empty())
+    if (!readOnly && !value.empty())
     {
         replace(value);
     }
@@ -94,6 +96,13 @@ void LineEdit::textInputEvent(const std::string& value)
 
 void LineEdit::keyPressEvent(const KeyEvent& e)
 {
+
+    if (readOnly
+        && (e.key == KeyEvent::Backspace || e.key == KeyEvent::Delete || (e.control && (e.key == 'Z' || e.key == 'Y'))))
+    {
+        return;
+    }
+
     if (e.control)
     {
         auto model = source;
@@ -165,10 +174,32 @@ void LineEdit::keyPressEvent(const KeyEvent& e)
     update();
 }
 
+std::string LineEdit::displayText() const
+{
+    if (!password)
+    {
+        return text();
+    }
+
+    std::string result;
+    for (auto ch : text())
+    {
+        if ((ch & 0xc0) != 0x80)
+        {
+            result += u8"\u2022";
+        }
+    }
+
+    return result;
+}
+
 std::size_t LineEdit::positionAt(Point point) const
 {
     const auto area = style().partRect(Control::LineEdit, StylePart::Contents, styleOption());
-    return TextLayout(text(), style().font).hitTest({static_cast<float>(point.x() - area.x() + scroll), 0});
+
+    const auto pos = TextLayout(displayText(), style().font)
+                         .hitTest({static_cast<float>(point.x() - area.x() + scroll), 0});
+    return password ? detail::byteOffset(text(), pos / 3) : pos;
 }
 
 void LineEdit::mousePressEvent(const WidgetMouseEvent& e)
@@ -192,12 +223,25 @@ void LineEdit::mouseMoveEvent(const WidgetMouseEvent& e)
 
 void LineEdit::paintEvent(Painter& p)
 {
-    auto             option = styleOption();
-    const auto       area   = style().partRect(Control::LineEdit, StylePart::Contents, option);
-    const TextLayout layout(text(), style().font);
-    auto             advance = [&](std::size_t pos) { return static_cast<int>(std::round(layout.caret(pos).x())); };
-    option.cursor            = advance(cursor.position());
-    option.anchor            = advance(cursor.anchor());
+    auto       option = styleOption();
+    const auto area   = style().partRect(Control::LineEdit, StylePart::Contents, option);
+
+    const auto visible = displayText();
+    option.placeholder = visible.empty() && !hint.empty();
+    option.text        = option.placeholder ? &hint : &visible;
+    const TextLayout layout(visible, style().font);
+    auto             advance = [&](std::size_t pos) {
+        if (password)
+        {
+            pos = 3 * detail::characters(text(), 0, pos);
+        }
+
+        return static_cast<int>(std::round(layout.caret(pos).x()));
+    };
+
+    option.cursor = advance(cursor.position());
+    option.anchor = advance(cursor.anchor());
+
     if (!area.isEmpty())
     {
         scroll = (std::max)(option.cursor - area.width() + 1, (std::min)(scroll, option.cursor));
@@ -209,7 +253,7 @@ void LineEdit::paintEvent(Painter& p)
 
 bool LineEdit::copy() const
 {
-    if (!window() || !cursor.hasSelection())
+    if (password || !window() || !cursor.hasSelection())
     {
         return false;
     }
@@ -220,7 +264,7 @@ bool LineEdit::copy() const
 
 bool LineEdit::cut()
 {
-    if (!copy())
+    if (readOnly || !copy())
     {
         return false;
     }
@@ -232,7 +276,7 @@ bool LineEdit::cut()
 bool LineEdit::paste()
 {
     std::string value;
-    if (!window() || !window()->clipboardText(value) || value.empty())
+    if (readOnly || !window() || !window()->clipboardText(value) || value.empty())
     {
         return false;
     }

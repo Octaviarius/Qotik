@@ -106,6 +106,68 @@ public:
      * \return Whether a nonempty clipboard value was available for insertion. */
     QOTIK_WIDGETS_EXPORT bool paste();
 
+    /** \brief Returns the hint shown for an empty document. */
+    const std::string& placeholderText() const noexcept
+    {
+        return hint;
+    }
+
+    /** \brief Changes the empty field hint. \param value Single line of UTF-8. */
+    void setPlaceholderText(const std::string& value)
+    {
+        if (value.find_first_of("\r\n") != std::string::npos)
+        {
+            throw std::invalid_argument("Multiline hint");
+        }
+
+        style().textSize(value);
+        hint = value;
+        update();
+    }
+
+    /** \brief Returns whether user edits are blocked. */
+    bool isReadOnly() const noexcept
+    {
+        return readOnly;
+    }
+
+    /** \brief Allows selection and copying while blocking user edits. \param on Read-only mode. */
+    void setReadOnly(bool on)
+    {
+        readOnly = on;
+        update();
+    }
+
+    /** \brief Returns whether characters are obscured. */
+    bool isPassword() const noexcept
+    {
+        return password;
+    }
+
+    /** \brief Masks display and disables copying and cutting. The model still stores plain text.
+     * \param on Password mode. */
+    void setPassword(bool on)
+    {
+        password = on;
+        scroll   = 0;
+        update();
+    }
+
+    /** \brief Returns the visible text excluding the placeholder. */
+    QOTIK_WIDGETS_EXPORT std::string displayText() const;
+    /** \brief Returns the shared document length limit. */
+    std::size_t maxLength() const noexcept
+    {
+        return source->maxLength();
+    }
+
+    /** \brief Sets the limit on all views of this document. \param count Maximum number of code points. */
+    void setMaxLength(std::size_t count)
+    {
+        auto model = source;
+        model->setMaxLength(count);
+    }
+
 protected:
     /** \brief Returns borrowed field content for layout and painting. */
     FieldOption styleOption() const
@@ -146,6 +208,8 @@ protected:
     QOTIK_WIDGETS_EXPORT virtual std::size_t positionAt(Point point) const;
 
 private:
+    std::string                hint;
+    bool                       readOnly = false, password = false;
     void                       replace(const std::string& value);
     std::shared_ptr<TextModel> source;
     Connection                 connection;

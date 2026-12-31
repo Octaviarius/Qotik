@@ -1,3 +1,5 @@
+#include "TextOffsets.h"
+
 #include <qotik/widgets/TextModel.h>
 
 namespace qotik
@@ -41,9 +43,31 @@ void TextModel::validate(const std::string& value) const
     }
 }
 
+void TextModel::setMaxLength(std::size_t count)
+{
+    if (limit == count)
+    {
+        return;
+    }
+
+    limit = count;
+    setText(m_text);
+}
+
 void TextModel::setText(const std::string& value)
 {
     validate(value);
+
+    if (limit != std::string::npos)
+    {
+        auto end = detail::byteOffset(value, limit);
+        if (end < value.size())
+        {
+            setText(value.substr(0, end));
+            return;
+        }
+    }
+
     clearHistory();
     if (m_text == value)
     {
@@ -59,6 +83,19 @@ void TextModel::replace(TextCursor cursor, const std::string& value)
 {
     cursor.select(m_text, cursor.anchor(), cursor.position());
     validate(value);
+
+    if (limit != std::string::npos)
+    {
+        const auto retained = detail::characters(m_text, 0, cursor.start())
+                            + detail::characters(m_text, cursor.end(), m_text.size());
+        const auto end      = detail::byteOffset(value, limit - retained);
+        if (end < value.size())
+        {
+            replace(cursor, value.substr(0, end));
+            return;
+        }
+    }
+
     const auto start = cursor.start(), removed = cursor.end() - start, inserted = value.size();
     if (m_text.compare(start, removed, value) == 0)
     {

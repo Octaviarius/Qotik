@@ -240,11 +240,12 @@ struct FieldOption final : StyleOption
     {
     }
 
-    const std::string* text   = nullptr; /**< Borrowed UTF-8 string. */
-    int                cursor = 0;       /**< Caret advance in pixels. */
-    int                anchor = 0;       /**< Selection anchor advance. */
-    int                scroll = 0;       /**< Horizontal scroll offset. */
-    bool               open   = false;   /**< Visible drop-down. */
+    const std::string* text        = nullptr; /**< Borrowed UTF-8 string. */
+    int                cursor      = 0;       /**< Caret advance in pixels. */
+    int                anchor      = 0;       /**< Selection anchor advance. */
+    int                scroll      = 0;       /**< Horizontal scroll offset. */
+    bool               placeholder = false;   /**< Draw the empty field hint in muted ink. */
+    bool               open        = false;   /**< Visible drop-down. */
 };
 
 /** \brief Direction, indicator variant and focus silhouette. */

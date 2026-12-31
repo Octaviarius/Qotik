@@ -524,6 +524,11 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
 
             TextOption label(o);
             label.text = field->text;
+            if (field->placeholder)
+            {
+                label.states.setFlag(State::Enabled, false);
+            }
+
             label.rect = Rect(x, area.y(), (std::max)(area.width(), textSize(*field->text).width() + 1), area.height());
             drawPrimitive(p, Primitive::Text, label);
             if (focused)

@@ -327,7 +327,7 @@ styles as each control lands. Use one branch per feature.
 | UNDO-137 ✓ | Undo and redo edits. |
 | TEXTSELECT-138 ✓ | Select text with the mouse and keyboard. |
 | TEXTCLIP-139 ✓ | Cut, copy and paste text. |
-| LINEINPUT-140 | Support placeholders, read-only and password modes and length limits. |
+| LINEINPUT-140 ✓ | Support placeholders, read-only and password modes and length limits. |
 | VALIDATOR-141 | Validate input before committing. |
 | INPUTMASK-142 | Apply text input masks. |
 | See IME-027 | Text composition. |
