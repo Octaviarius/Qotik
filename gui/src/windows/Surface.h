@@ -47,6 +47,7 @@ namespace detail
 
     struct ShadowCache;
     struct StrokeCache;
+    struct UploadCache;
 
     struct Surface
     {
@@ -70,6 +71,7 @@ namespace detail
         std::vector<ComPtr<ID2D1Layer>> masks;
         std::shared_ptr<ShadowCache>    shadows;
         std::shared_ptr<StrokeCache>    strokes;
+        std::shared_ptr<UploadCache>    uploads;
 
         Rect    damage;
         HRESULT result = S_OK;

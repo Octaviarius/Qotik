@@ -36,14 +36,36 @@ namespace
     };
 } // namespace
 
+namespace detail
+{
+    // A token identifies one revision without retaining the source image.
+    // Every target owns its bitmaps and may be discarded independently.
+    struct ImageRevision
+    {
+    };
+
+    struct UploadCache
+    {
+        struct Entry
+        {
+            std::shared_ptr<ImageRevision> revision;
+            ComPtr<ID2D1Bitmap>            bitmap;
+        };
+
+        std::vector<Entry> entries;
+        std::size_t        next = 0;
+    };
+} // namespace detail
+
 struct Image::Private final : detail::Surface
 {
-    Apartment                          apartment;
-    detail::ComPtr<IWICImagingFactory> factory;
-    detail::ComPtr<IWICBitmap>         bitmap;
-    Size                               extent;
-    detail::ComPtr<ID2D1RenderTarget>  canvas;
-    Size                               size() const override
+    std::shared_ptr<detail::ImageRevision> revision;
+    Apartment                              apartment;
+    detail::ComPtr<IWICImagingFactory>     factory;
+    detail::ComPtr<IWICBitmap>             bitmap;
+    Size                                   extent;
+    detail::ComPtr<ID2D1RenderTarget>      canvas;
+    Size                                   size() const override
     {
         return extent;
     }
@@ -58,9 +80,59 @@ struct Image::Private final : detail::Surface
         detail::checkResult(result, "Image EndDraw");
     }
 
+    detail::ComPtr<ID2D1Bitmap> uploaded(detail::Surface& destination)
+    {
+        // Bound the total retained pixel data to 4 MiB per render target.
+        constexpr std::size_t capacity  = 8;
+        constexpr int         maxPixels = 4 * 1024 * 1024 / (capacity * 4);
+        const bool            cacheable = extent.height() > 0 && extent.width() <= maxPixels / extent.height();
+        if (cacheable && revision && destination.uploads)
+        {
+            for (const auto& entry : destination.uploads->entries)
+            {
+                if (entry.revision == revision)
+                {
+                    return entry.bitmap;
+                }
+            }
+        }
+
+        detail::ComPtr<ID2D1Bitmap> result;
+        detail::checkResult(destination.target->CreateBitmapFromWicBitmap(bitmap.Get(), nullptr, result.GetAddressOf()),
+                            "Upload image");
+        if (!cacheable)
+        {
+            return result;
+        }
+
+        if (!revision)
+        {
+            revision = std::make_shared<detail::ImageRevision>();
+        }
+
+        if (!destination.uploads)
+        {
+            destination.uploads = std::make_shared<detail::UploadCache>();
+        }
+
+        auto& cache = *destination.uploads;
+        if (cache.entries.size() < capacity)
+        {
+            cache.entries.push_back({revision, result});
+        }
+        else
+        {
+            cache.entries[cache.next] = {revision, result};
+            cache.next                = (cache.next + 1) % capacity;
+        }
+
+        return result;
+    }
+
     ID2D1RenderTarget* prepare() override
     {
         check();
+        revision.reset();
         if (!canvas)
         {
             auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
@@ -186,9 +258,7 @@ void Painter::drawImage(RectF dest, const Image& image)
     }
 
     image.d->check();
-    detail::ComPtr<ID2D1Bitmap> bitmap;
-    detail::checkResult(d->target->CreateBitmapFromWicBitmap(image.d->bitmap.Get(), nullptr, bitmap.GetAddressOf()),
-                        "Upload image");
+    const auto bitmap = image.d->uploaded(*d);
     d->target->DrawBitmap(bitmap.Get(), detail::bounds(dest));
 }
 
@@ -255,10 +325,8 @@ void Painter::fillPath(const PainterPath& path, const ImageBrush& brush)
         throw std::invalid_argument("Invalid image slices");
     }
 
-    detail::ComPtr<ID2D1Bitmap> bitmap;
-    detail::checkResult(d->target->CreateBitmapFromWicBitmap(image.d->bitmap.Get(), nullptr, bitmap.GetAddressOf()),
-                        "Upload fill");
-    auto* geometry = detail::PathGeometry::get(path);
+    const auto bitmap   = image.d->uploaded(*d);
+    auto*      geometry = detail::PathGeometry::get(path);
     if (brush.fit == ImageFit::Tile)
     {
         detail::ComPtr<ID2D1BitmapBrush> pattern;

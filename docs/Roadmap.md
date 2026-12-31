@@ -464,7 +464,7 @@ Check each change against the same Release benchmarks and reference pixels.
 | 1 | STROKE-219 ✓ | Reuse exact inner stroke geometry for repeated contours. |
 | 2 | SIZEHINT-220 ✓ | Reuse preferred sizes until content or layout constraints change. |
 | 3 | TEXTCACHE-221 ✓ | Reuse measurements and shaped single lines in the text engine. |
-| 4 | UPLOAD-222 | Avoid repeated bitmap uploads during painting. |
+| 4 | UPLOAD-222 ✓ | Avoid repeated bitmap uploads during painting. |
 
 ### Stage 14 - Continuous verification
 
