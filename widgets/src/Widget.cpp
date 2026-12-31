@@ -381,16 +381,21 @@ void Widget::lower()
 
 HitResult Widget::pick(Point local)
 {
-    if (m_overlay || !m_states.testFlag(State::Visible) || !m_states.testFlag(State::Enabled)
-        || !rect().contains(local))
+    // The caller has already checked the point against this widget's bounds.
+    if (m_overlay || !m_states.testFlag(State::Visible) || !m_states.testFlag(State::Enabled))
     {
         return {nullptr, None};
     }
 
     for (auto it = m_children.rbegin(); it != m_children.rend(); ++it)
     {
-        auto*      child = *it;
-        const auto hit   = child->pick(local - child->geometry().topLeft());
+        auto* child = *it;
+        if (!child->m_bounds.contains(local))
+        {
+            continue;
+        }
+
+        const auto hit = child->pick(local - child->m_bounds.topLeft());
         if (hit.widget)
         {
             return hit;

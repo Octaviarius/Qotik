@@ -113,6 +113,11 @@ HitResult WidgetWindow::widgetAt(Point point)
         return {m_focus, Widget::Body};
     }
 
+    if (!m_root.rect().contains(point))
+    {
+        return {nullptr, Widget::None};
+    }
+
     return m_root.pick(point);
 }
 

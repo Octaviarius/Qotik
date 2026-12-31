@@ -470,6 +470,7 @@ Check each change against the same Release benchmarks and reference pixels.
 | 7 | BLUR-225 ✓ | Reuse scratch surfaces when blurring backdrops. |
 | 8 | PAINTSTATE-226 ✓ | Restore native painter state without rebuilding unchanged clips. |
 | 9 | TIMERS-227 ✓ | Avoid repeated tree searches for timers posted in deadline order. |
+| 10 | PICK-228 ✓ | Reject out-of-bounds children before descending into the widget tree. |
 
 ### Stage 14 - Continuous verification
 

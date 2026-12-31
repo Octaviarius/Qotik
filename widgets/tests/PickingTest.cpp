@@ -50,5 +50,26 @@ int main()
         return 4;
     }
 
+    Widget parent(&w.root());
+    parent.setGeometry({10, 10, 40, 40});
+    Probe nested(&parent);
+    nested.setGeometry({-5, 10, 60, 10});
+    const auto nestedHit = w.widgetAt({49, 29});
+    if (nestedHit.widget != &nested || nestedHit.part != Probe::Handle || nested.calls != 1)
+    {
+        return 6;
+    }
+
+    if (w.widgetAt({50, 29}).widget == &nested || w.widgetAt({49, 30}).widget == &nested || nested.calls != 1)
+    {
+        return 7;
+    }
+
+    parent.setVisible(false);
+    if (w.widgetAt({49, 29}).widget == &nested || nested.calls != 1)
+    {
+        return 8;
+    }
+
     return w.widgetAt({-1, -1}).widget ? 5 : 0;
 }
