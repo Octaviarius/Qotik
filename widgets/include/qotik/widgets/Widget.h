@@ -104,6 +104,12 @@ public:
     /** \brief Returns paint state including restrictions inherited from ancestors. */
     QOTIK_WIDGETS_EXPORT States states() const noexcept;
 
+    /** \brief Returns whether this widget was explicitly hidden, regardless of its ancestors. */
+    bool isHidden() const noexcept
+    {
+        return !m_states.testFlag(State::Visible);
+    }
+
     /** \brief Returns effective visibility within the tree, independent of the native window. */
     bool isVisible() const noexcept
     {

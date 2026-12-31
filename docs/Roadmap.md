@@ -482,7 +482,7 @@ event ordering, layout correctness or native rendering fidelity for speed.
 | Stage | Feature | Deliverable |
 |---|---|---|
 | 1 | REFLOW-229 ✓ | Update internal editor layout before notifying external observers. |
-| 1 | VISIBILITY-230 | Measure hidden pages without dropping locally visible descendants. |
+| 1 | VISIBILITY-230 ✓ | Measure hidden pages without dropping locally visible descendants. |
 | 2 | TREEROWS-231 | Avoid full tree refresh on live appends and support batched loading. |
 | 2 | TABWIDTH-232 | Maintain natural tab widths and limit arrangement to visible captions. |
 | 3 | PARAGRAPHS-233 | Reuse paragraph layout during multiline edits, preserving cursor and selection. |

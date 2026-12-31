@@ -10,7 +10,7 @@ namespace
         std::vector<Widget*> result;
         for (auto* child : parent.children())
         {
-            if ((hidden || child->isVisible()) && !child->isOverlay())
+            if ((hidden || !child->isHidden()) && !child->isOverlay())
             {
                 result.push_back(child);
             }
