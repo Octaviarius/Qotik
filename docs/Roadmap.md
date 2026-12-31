@@ -455,6 +455,17 @@ styles as each control lands. Use one branch per feature.
 | PRINT-213 | Print through the system. |
 | PDF-214 | Render Painter output to PDF through system facilities. |
 
+### Performance priorities
+
+Check each change against the same Release benchmarks and reference pixels.
+
+| Priority | Feature | Deliverable |
+|---|---|---|
+| 1 | STROKE-219 ✓ | Reuse exact inner stroke geometry for repeated contours. |
+| 2 | SIZEHINT-220 | Reuse preferred sizes until content or layout constraints change. |
+| 3 | TEXTCACHE-221 | Reuse measurements and shaped single lines in the text engine. |
+| 4 | UPLOAD-222 | Avoid repeated bitmap uploads during painting. |
+
 ### Stage 14 - Continuous verification
 
 - Exercise each control, keyboard navigation, focus, cancellation and ownership.

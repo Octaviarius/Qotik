@@ -46,6 +46,7 @@ namespace detail
     };
 
     struct ShadowCache;
+    struct StrokeCache;
 
     struct Surface
     {
@@ -68,6 +69,7 @@ namespace detail
         std::vector<DrawingState>       stack;
         std::vector<ComPtr<ID2D1Layer>> masks;
         std::shared_ptr<ShadowCache>    shadows;
+        std::shared_ptr<StrokeCache>    strokes;
 
         Rect    damage;
         HRESULT result = S_OK;

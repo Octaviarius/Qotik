@@ -291,10 +291,65 @@ void Painter::strokePath(const PainterPath& path, Pen pen)
     }
 }
 
+namespace detail
+{
+    struct StrokeCache
+    {
+        struct Entry
+        {
+            PainterPath               path;
+            float                     width;
+            ComPtr<ID2D1PathGeometry> geometry;
+        };
+
+        std::vector<Entry> entries;
+        std::size_t        next = 0;
+
+        ID2D1Geometry* get(const PainterPath& path, float width)
+        {
+            // The band is in path coordinates. The render target applies the current transform,
+            // clip and ink separately. PainterPath preserves the original commands on edits.
+            for (const auto& item : entries)
+            {
+                if (item.width == width && PathGeometry::equal(item.path, path))
+                {
+                    return item.geometry.Get();
+                }
+            }
+
+            Entry                 entry {path, width, innerStroke(PathGeometry::get(path), width)};
+            constexpr std::size_t capacity = 64;
+            if (entries.size() < capacity)
+            {
+                entries.push_back(std::move(entry));
+                return entries.back().geometry.Get();
+            }
+
+            auto& slot = entries[next];
+            next       = (next + 1) % capacity;
+            slot       = std::move(entry);
+            return slot.geometry.Get();
+        }
+    };
+} // namespace detail
+
 void Painter::strokePathInside(const PainterPath& path, Pen pen)
 {
     if (path.isEmpty() || !pen.isEnabled())
     {
+        return;
+    }
+
+    // Retain only short UI contours. Large user paths can expand into much larger bands.
+    if (path.d->commands.size() <= 32)
+    {
+        if (!d->strokes)
+        {
+            d->strokes = std::make_shared<detail::StrokeCache>();
+        }
+
+        auto* geometry = d->strokes->get(path, pen.width());
+        d->target->FillGeometry(geometry, d->ink(pen.color()));
         return;
     }
 
