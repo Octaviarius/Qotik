@@ -61,12 +61,61 @@ public:
         return m_icon;
     }
 
+    /** \brief Allows successive activations to latch and release this button.
+     * Turning the mode off clears the checked state. \param on New mode. */
+    void setCheckable(bool on)
+    {
+        checkable = on;
+        if (!on)
+        {
+            setChecked(false);
+        }
+    }
+
+    /** \brief Returns whether clicks toggle the button. */
+    bool isCheckable() const noexcept
+    {
+        return checkable;
+    }
+
+    /** \brief Tests the persistent state independent of the current pointer press. */
+    bool isChecked() const
+    {
+        return states().testFlag(State::Checked);
+    }
+
+    /** \brief Sets a checkable button without clicking. \param on New persistent state. */
+    void setChecked(bool on)
+    {
+        if ((checkable || !on) && isChecked() != on)
+        {
+            setState(State::Checked, on);
+            toggled(on);
+        }
+    }
+
+    Signal<bool> toggled; /**< Emitted before clicked on a user toggle. */
+
 protected:
+    /** \brief Changes the latched state on successful activation. */
+    void activate() override
+    {
+        if (checkable)
+        {
+            setChecked(!isChecked());
+        }
+    }
+
     /** \brief Returns borrowed content and the current appearance. */
     TextOption styleOption() const
     {
         TextOption option;
         initStyleOption(option);
+        if (isChecked())
+        {
+            option.states.setFlag(State::Pressed, true);
+        }
+
         option.icon = m_icon;
         option.text = &text.value();
 
@@ -77,6 +126,7 @@ protected:
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
 
 private:
+    bool          checkable = false;
     IconPlacement m_icon;
 };
 

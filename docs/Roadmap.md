@@ -337,7 +337,7 @@ styles as each control lands. Use one branch per feature.
 
 | Feature | Deliverable |
 |---|---|
-| TOGGLE-144 | Make buttons checkable. |
+| TOGGLE-144 ✓ | Make buttons checkable. |
 | BUTTONMENU-145 | Attach menus to buttons. |
 | TRISTATE-146 | Support partially checked boxes. |
 | SWITCH-147 | Present a sliding toggle. |

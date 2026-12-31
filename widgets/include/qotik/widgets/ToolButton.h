@@ -66,6 +66,10 @@ protected:
         {
             action->trigger();
         }
+        else
+        {
+            Button::activate();
+        }
     }
 
     /** \brief Draws latched actions with a pressed surface. \param painter Local painter. */
@@ -87,7 +91,8 @@ private:
         setText(m_action ? m_action->text() : std::string());
         setToolTip(text.value());
         setIcon(m_action ? m_action->icon() : nullptr, {16, 16}, IconPosition::Only);
-        setState(State::Checked, m_action && m_action->isChecked());
+        setCheckable(m_action && m_action->isCheckable());
+        setChecked(m_action && m_action->isChecked());
         update();
     }
 
