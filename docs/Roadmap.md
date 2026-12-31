@@ -518,6 +518,7 @@ and exercise native fallbacks separately from timed runs.
 | BRUSHES-250 ✓ | Reduce repeated border and gradient construction for varying Fusion faces. |
 | PATCHES-251 ✓ | Write opaque integer rectangles without a native draw submission. |
 | FIELDS-252 ✓ | Reuse stable Fusion field backgrounds while keeping text and selection dynamic. |
+| RETENTION-253 ✓ | Grow native stroke and gradient caches only when recently evicted keys recur. |
 
 ### Stage 14 - Continuous verification
 

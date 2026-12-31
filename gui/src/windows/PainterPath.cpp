@@ -294,6 +294,63 @@ void Painter::strokePath(const PainterPath& path, Pen pen)
 
 namespace detail
 {
+    // Retain a small working set for one-off draws. Only a request for a
+    // recently evicted key justifies keeping another brush or pair of bands.
+    template <class Key>
+    struct CacheHistory
+    {
+        static constexpr std::size_t minimum = 16;
+        static constexpr std::size_t maximum = 64;
+
+        std::vector<Key> recent;
+        std::size_t      next = 0;
+
+        bool grow(std::size_t count, const Key& key, bool (*equal)(const Key&, const Key&))
+        {
+            if (count < minimum)
+            {
+                return true;
+            }
+
+            if (count >= maximum)
+            {
+                return false;
+            }
+
+            for (const auto& old : recent)
+            {
+                if (equal(old, key))
+                {
+                    if (count + 1 == maximum)
+                    {
+                        recent.clear();
+                    }
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        void evict(std::size_t count, Key&& key)
+        {
+            if (count >= maximum)
+            {
+                return;
+            }
+
+            if (recent.size() < maximum - minimum)
+            {
+                recent.push_back(std::move(key));
+                return;
+            }
+
+            recent[next] = std::move(key);
+            next         = (next + 1) % recent.size();
+        }
+    };
+
     struct StrokeCache
     {
         struct Band
@@ -311,8 +368,9 @@ namespace detail
             Band        second;
         };
 
-        std::vector<Entry> entries;
-        std::size_t        next = 0;
+        CacheHistory<PainterPath> history;
+        std::vector<Entry>        entries;
+        std::size_t               next = 0;
 
         ID2D1Geometry* get(const PainterPath& path, float width)
         {
@@ -345,16 +403,16 @@ namespace detail
                 {}
             };
 
-            constexpr std::size_t capacity = 64;
-            if (entries.size() < capacity)
+            if (history.grow(entries.size(), path, PathGeometry::equal))
             {
                 entries.push_back(std::move(entry));
                 return entries.back().first.geometry.Get();
             }
 
             auto& slot = entries[next];
-            next       = (next + 1) % capacity;
-            slot       = std::move(entry);
+            history.evict(entries.size(), std::move(slot.path));
+            next = (next + 1) % entries.size();
+            slot = std::move(entry);
             return slot.first.geometry.Get();
         }
     };
@@ -392,21 +450,28 @@ struct detail::GradientCache
         ComPtr<ID2D1Brush> brush;
     };
 
-    std::vector<Entry> entries;
-    std::size_t        next = 0;
+    CacheHistory<Gradient> history;
+    std::vector<Entry>     entries;
+    std::size_t            next = 0;
+
+    static bool matches(const Gradient& a, const Gradient& b)
+    {
+        return a.radius == b.radius && (a.radius == 0 || (a.start == b.start && a.end == b.end))
+            && a.stops.size() == b.stops.size()
+            && std::equal(a.stops.begin(),
+                          a.stops.end(),
+                          b.stops.begin(),
+                          [](const GradientStop& left, const GradientStop& right) {
+                              return left.position == right.position && left.color == right.color;
+                          });
+    }
 
     ID2D1Brush* find(const Gradient& fill)
     {
         for (auto& entry : entries)
         {
             auto& g = entry.fill;
-            if (g.radius != fill.radius || g.stops.size() != fill.stops.size()
-                || !std::equal(g.stops.begin(),
-                               g.stops.end(),
-                               fill.stops.begin(),
-                               [](const GradientStop& a, const GradientStop& b) {
-                                   return a.position == b.position && a.color == b.color;
-                               }))
+            if (!matches(g, fill))
             {
                 continue;
             }
@@ -415,11 +480,6 @@ struct detail::GradientCache
             // endpoints without rebuilding the linear brush or the collection.
             if (g.start != fill.start || g.end != fill.end)
             {
-                if (g.radius > 0)
-                {
-                    continue;
-                }
-
                 auto* linear = static_cast<ID2D1LinearGradientBrush*>(entry.brush.Get());
                 linear->SetStartPoint(point(fill.start));
                 linear->SetEndPoint(point(fill.end));
@@ -435,12 +495,13 @@ struct detail::GradientCache
 
     void insert(Entry entry)
     {
-        if (entries.size() < 64)
+        if (history.grow(entries.size(), entry.fill, matches))
         {
             entries.push_back(std::move(entry));
             return;
         }
 
+        history.evict(entries.size(), std::move(entries[next].fill));
         entries[next] = std::move(entry);
         next          = (next + 1) % entries.size();
     }

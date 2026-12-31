@@ -109,5 +109,22 @@ int main()
         return 7;
     }
 
+    // Cycle beyond the working set, then reuse a smaller sequence across
+    // eviction and growth. Include changes of brush type and endpoints.
+    for (int pass = 0; pass < 4; ++pass)
+    {
+        for (int i = 0; i < (pass ? 40 : 120); ++i)
+        {
+            fill.stops[1].color = Color(14, i, 244);
+            fill.radius         = (i % 3 == 0) ? 10.f : 0.f;
+            fill.start          = {float(pass), 0};
+            Image fresh(image.size());
+            if (render(image) != render(fresh))
+            {
+                return 8;
+            }
+        }
+    }
+
     return 0;
 }
