@@ -253,3 +253,209 @@ Include live palette and style switching in the examples.
 | GENERAL-104 ✓ | Use a flat turquoise palette and restore Fusion relief, range tracks and selection marks. |
 | SURFACES-105 ✓ | Refine the hard, inset and translucent surfaces using the gallery references. |
 | DETAILS-106 ✓ | Restore legacy Windows arrow and tree marks and use preferred control sizes in the gallery. |
+
+## Desktop application roadmap
+
+Stages 1 through 5 form the application baseline. Stages 6 through 10
+expand controls and platform support. Linux and macOS can progress
+independently of widget work. Existing Gui IDs below refer to their
+original entries above. Track their status there.
+
+Keep the API portable and use C++11 templates where behavior is shared.
+Use Core events for input, dialogs and animation. Do not start GUI threads,
+wait for input or run nested event loops. Prefer OS services and keep
+platform code in Gui. Follow the existing MVC split and support all thirteen
+styles as each control lands. Use one branch per feature.
+
+### Stage 1 - Commands and interaction (P0)
+
+| Feature | Deliverable |
+|---|---|
+| SHORTCUT-107 | Match window shortcuts and exact modifier combinations. |
+| ACTION-108 | Share command text, icons, state, shortcuts and activation. |
+| ACTIONGROUP-109 | Coordinate mutually exclusive actions. |
+| MNEMONIC-110 | Activate mnemonic targets with Alt. |
+| POPUP-111 | Share popup placement, focus and dismissal. |
+| TOOLTIP-112 | Show delayed contextual hints. |
+| CONTEXT-113 | Route context requests from the mouse and keyboard. |
+| See CLIPBOARD-024 | System clipboard. |
+
+### Stage 2 - Application shell (P0)
+
+| Feature | Deliverable |
+|---|---|
+| SEPARATOR-114 | Draw horizontal and vertical separators. |
+| MENU-115 | Present action menus and nested submenus. |
+| MENUBAR-116 | Navigate top-level menus. |
+| TOOLBUTTON-117 | Present actions as compact icon buttons. |
+| TOOLBAR-118 | Arrange tool buttons and separators. |
+| STATUSBAR-119 | Show transient messages and permanent indicators. |
+| MAINWINDOW-120 | Arrange a central widget, menu, toolbars and status bar. |
+
+### Stage 3 - Asynchronous dialogs (P0)
+
+| Feature | Deliverable |
+|---|---|
+| MODAL-121 | Manage window modality without nested event loops. |
+| DIALOG-122 | Deliver accept, reject and close results through signals. |
+| DIALOGBOX-123 | Arrange standard dialog actions by role. |
+| MESSAGEBOX-124 | Show information, questions and errors. |
+| FILEDIALOG-125 | Request native open and save dialogs asynchronously. |
+| INPUTDIALOG-126 | Collect a value and signal the result. |
+
+### Stage 4 - Containers and layouts (P0)
+
+| Feature | Deliverable |
+|---|---|
+| GROUPBOX-127 | Frame a group with a caption. |
+| FORMLAYOUT-128 | Align labels and fields in a form. |
+| STACKLAYOUT-129 | Lay out a stack with one visible page. |
+| STACKED-130 | Manage pages and the current index. |
+| SPLITTER-131 | Resize adjacent panes interactively. |
+| TABBAR-132 | Navigate selectable tabs. |
+| TABWIDGET-133 | Bind tabs to stacked pages. |
+| SCROLLFIT-134 | Derive scroll extents from content. |
+
+### Stage 5 - Text editing (P0)
+
+| Feature | Deliverable |
+|---|---|
+| See TEXT-026 | Multiline layout and selection. |
+| TEXTCURSOR-135 | Track text positions and selection. |
+| TEXTMODEL-136 | Share an editable text model. |
+| UNDO-137 | Undo and redo edits. |
+| TEXTSELECT-138 | Select text with the mouse and keyboard. |
+| TEXTCLIP-139 | Cut, copy and paste text. |
+| LINEINPUT-140 | Support placeholders, read-only and password modes and length limits. |
+| VALIDATOR-141 | Validate input before committing. |
+| INPUTMASK-142 | Apply text input masks. |
+| See IME-027 | Text composition. |
+| TEXTEDIT-143 | Edit multiline text. |
+
+### Stage 6 - Standard controls (P1)
+
+| Feature | Deliverable |
+|---|---|
+| TOGGLE-144 | Make buttons checkable. |
+| BUTTONMENU-145 | Attach menus to buttons. |
+| TRISTATE-146 | Support partially checked boxes. |
+| SWITCH-147 | Present a sliding toggle. |
+| SPINBOX-148 | Step and edit numeric values with `SpinBox<T>`. |
+| COMBOMODEL-149 | Bind a combo box to an external model. |
+| COMBOEDIT-150 | Edit combo box text. |
+| COMPLETER-151 | Suggest matching entries during input. |
+| BUSY-152 | Show indeterminate progress. |
+| IMAGEVIEW-153 | Display, pan and zoom an image. |
+| LABELTEXT-154 | Support wrapping, selection and links in labels. |
+
+### Stage 7 - Model and view extensions (P1)
+
+| Feature | Deliverable |
+|---|---|
+| ROLES-155 | Provide item data roles for icons, colors and state. |
+| SELECTION-156 | Separate the selection model from the view. |
+| MULTISELECT-157 | Select multiple items with Ctrl and Shift. |
+| HEADERVIEW-158 | Display row and column headers. |
+| COLUMNS-159 | Resize and reorder columns. |
+| HSCROLL-160 | Scroll views horizontally. |
+| TREECOLUMNS-161 | Show multiple columns in trees. |
+| TREELINES-162 | Draw hierarchy guides. |
+| PROXYMODEL-163 | Map indexes through a proxy model. |
+| SORTFILTER-164 | Sort and filter model data. |
+| EDITORS-165 | Use custom cell editors. |
+| LAZYMODEL-166 | Fetch model data on demand. |
+| VIRTUALIZE-167 | Limit work to visible items on large models. |
+| See DRAG-029 | System drag and drop. |
+| ITEMDRAG-168 | Drag and drop items between views. |
+
+### Stage 8 - Styling and gallery (P1)
+
+| Feature | Deliverable |
+|---|---|
+| STYLEMETRICS-169 | Expose metrics for the new controls. |
+| STYLEPARTS-170 | Share part geometry between painting and hit testing. |
+| STYLESTATES-171 | Unify interaction states across controls. |
+| STANDARDICON-172 | Supply standard action and dialog icons. |
+| ANIMATION-173 | Drive animation with Core timers. |
+| TRANSITION-174 | Animate hover, press and check changes. |
+| DARKPALETTE-175 | Provide light and dark style palettes. |
+| SYSTEMTHEME-176 | Read the system appearance and colors. |
+| STYLEGALLERY-177 | Exercise all controls and styles in an interactive gallery. |
+
+### Stage 9 - Linux (P1)
+
+| Feature | Deliverable |
+|---|---|
+| See POLL-019 | Display event polling. |
+| See X11-020 | X11 windows. |
+| See CAIRO-021 | Cairo painting. |
+| See PANGO-022 | Pango text. |
+| See CODECS-023 | System image codecs. |
+| LINUXDPI-178 | Handle monitor scaling on Linux. |
+| LINUXINPUT-179 | Integrate cursors, clipboard and input methods. |
+| LINUXDIALOG-180 | Use system dialogs on Linux. |
+| See WAYLAND-028 | Wayland windows. |
+
+### Stage 10 - macOS (P1)
+
+| Feature | Deliverable |
+|---|---|
+| APPLELOOP-181 | Integrate the system run loop with Core. |
+| COCOA-182 | Deliver AppKit windows and events. |
+| QUARTZ-183 | Draw through Core Graphics. |
+| CORETEXT-184 | Lay out and render text with Core Text. |
+| IMAGEIO-185 | Use system image codecs. |
+| RETINA-186 | Handle Retina scale changes. |
+| APPLEINPUT-187 | Integrate clipboard, cursors and input methods. |
+| APPLEDIALOG-188 | Use native macOS dialogs. |
+| APPLEMENU-189 | Integrate the application menu. |
+
+### Stage 11 - Additional controls (P2)
+
+| Feature | Deliverable |
+|---|---|
+| DIAL-190 | Adjust values with a rotary control. |
+| CALENDAR-191 | Navigate and select calendar dates. |
+| DATEEDIT-192 | Edit dates. |
+| TIMEEDIT-193 | Edit times. |
+| DATETIME-194 | Edit date and time together. |
+| COLORBUTTON-195 | Choose a color from a button. |
+| COLORDIALOG-196 | Show a color chooser. |
+| FONTDIALOG-197 | Show a font chooser. |
+| TOOLBOX-198 | Expand and collapse sections. |
+| RANGESLIDER-199 | Adjust both ends of a range. |
+| SEARCHEDIT-200 | Edit and clear a search query. |
+| BUSYINDICATOR-201 | Show a loading indicator. |
+
+### Stage 12 - Advanced workspaces (P2)
+
+| Feature | Deliverable |
+|---|---|
+| DOCK-202 | Dock a panel in a main window. |
+| DOCKLAYOUT-203 | Move and arrange docked panels. |
+| WINDOWSTATE-204 | Save and restore window layouts. |
+| TABMOVE-205 | Reorder and detach tabs. |
+| WIZARD-206 | Navigate multi-step dialogs. |
+| TRAY-207 | Show a notification area icon. |
+| NOTIFICATION-208 | Deliver system notifications. |
+
+### Stage 13 - Platform services (P2)
+
+| Feature | Deliverable |
+|---|---|
+| See TOUCH-030 | Touch events. |
+| GESTURES-209 | Recognize touch gestures. |
+| ACCESSIBILITY-210 | Expose accessible roles, names and actions. |
+| SCREEN-211 | Enumerate displays and available work areas. |
+| FULLSCREEN-212 | Switch windows to full screen. |
+| PRINT-213 | Print through the system. |
+| PDF-214 | Render Painter output to PDF through system facilities. |
+
+### Stage 14 - Continuous verification
+
+- Exercise each control, keyboard navigation, focus, cancellation and ownership.
+- Compare renders in every style at 100%, 125%, 150% and 200% scale.
+  Check clipping, damage bounds and pointer picking.
+- Measure painting and event throughput, allocations, memory use and binary sizes.
+- Test static and shared builds on Windows, Linux and macOS as backends land.
+- Keep Doxygen and runnable examples current. These checks do not reserve feature IDs.
