@@ -98,6 +98,14 @@ public:
         return style().visualBounds(Control::LineEdit, styleOption());
     }
 
+    /** \brief Publishes the selection. \return False for an empty selection or unavailable clipboard. */
+    QOTIK_WIDGETS_EXPORT bool copy() const;
+    /** \brief Removes the selection only after a successful copy. \return Whether text was cut. */
+    QOTIK_WIDGETS_EXPORT bool cut();
+    /** \brief Replaces the selection with Unicode clipboard text, folding line breaks in single-line fields.
+     * \return Whether a nonempty clipboard value was available for insertion. */
+    QOTIK_WIDGETS_EXPORT bool paste();
+
 protected:
     /** \brief Returns borrowed field content for layout and painting. */
     FieldOption styleOption() const

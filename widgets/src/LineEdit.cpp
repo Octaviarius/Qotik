@@ -2,6 +2,7 @@
 #include <qotik/gui/Painter.h>
 #include <qotik/gui/TextLayout.h>
 #include <qotik/widgets/LineEdit.h>
+#include <qotik/widgets/WidgetWindow.h>
 
 namespace qotik
 {
@@ -98,6 +99,16 @@ void LineEdit::keyPressEvent(const KeyEvent& e)
         auto model = source;
         switch (e.key)
         {
+            case 'X':
+                cut();
+                return;
+            case 'C':
+                copy();
+                return;
+            case 'V':
+                paste();
+                return;
+
             case 'A':
                 selectAll();
                 return;
@@ -194,5 +205,57 @@ void LineEdit::paintEvent(Painter& p)
 
     option.scroll = scroll;
     style().drawControl(p, Control::LineEdit, option);
+}
+
+bool LineEdit::copy() const
+{
+    if (!window() || !cursor.hasSelection())
+    {
+        return false;
+    }
+
+    auto value = selectedText();
+    return value.find('\0') == std::string::npos && window()->setClipboardText(value);
+}
+
+bool LineEdit::cut()
+{
+    if (!copy())
+    {
+        return false;
+    }
+
+    replace("");
+    return true;
+}
+
+bool LineEdit::paste()
+{
+    std::string value;
+    if (!window() || !window()->clipboardText(value) || value.empty())
+    {
+        return false;
+    }
+
+    std::string normalized;
+    normalized.reserve(value.size());
+    for (std::size_t i = 0; i < value.size(); ++i)
+    {
+        char ch = value[i];
+        if (ch == '\r' || ch == '\n')
+        {
+            if (ch == '\r' && i + 1 < value.size() && value[i + 1] == '\n')
+            {
+                ++i;
+            }
+
+            ch = source->isMultiline() ? '\n' : ' ';
+        }
+
+        normalized += ch;
+    }
+
+    textInputEvent(normalized);
+    return true;
 }
 } // namespace qotik
