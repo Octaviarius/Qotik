@@ -1,3 +1,4 @@
+#include <limits>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/TabBar.h>
 namespace qotik
@@ -32,6 +33,12 @@ void TabBar::removeTab(int index)
         return;
     }
 
+    if (std::size_t(index) < m_widths.size())
+    {
+        m_total -= m_widths[index];
+        m_widths.erase(m_widths.begin() + index);
+    }
+
     m_labels.erase(m_labels.begin() + index);
     const int old = m_current;
     m_current     = old > index ? old - 1 : (std::min)(old, count() - 1);
@@ -56,27 +63,38 @@ void TabBar::setCurrentIndex(int index)
     currentChanged(index);
 }
 
+void TabBar::measure() const
+{
+    if (m_widths.size() == m_labels.size())
+    {
+        return;
+    }
+
+    const auto&        current = style();
+    const std::int64_t padding = 2LL * int(current.metric(Metric::Padding));
+    while (m_widths.size() < m_labels.size())
+    {
+        const auto width = current.textSize(m_labels[m_widths.size()]).width() + padding;
+        m_widths.push_back(
+            int((std::max<std::int64_t>)(1, (std::min<std::int64_t>)(width, (std::numeric_limits<int>::max)()))));
+        m_total += m_widths.back();
+    }
+}
+
 void TabBar::arrange()
 {
-    m_bounds.assign(m_labels.size(), Rect());
+    m_bounds.clear();
     m_button = 0;
     if (!count() || rect().isEmpty())
     {
         return;
     }
 
-    std::vector<int> widths;
-    int              total = 0;
-    const int        pad   = int(style().metric(Metric::Padding));
-    for (const auto& text : m_labels)
-    {
-        const int width = (std::max)(1, style().textSize(text).width() + 2 * pad);
-        widths.push_back(width);
-        total += width;
-    }
-
-    const int w   = size().width();
-    int       end = count();
+    measure();
+    const auto&  widths = m_widths;
+    std::int64_t total  = m_total;
+    const int    w      = size().width();
+    int          end    = count();
     if (total > w)
     {
         m_button            = (std::min)(size().height(), w / 4);
@@ -108,20 +126,20 @@ void TabBar::arrange()
     }
 
     int x     = m_button;
-    int extra = w - 2 * m_button - total;
+    int extra = w - 2 * m_button - int(total);
     for (int i = m_first; i < end; ++i)
     {
-        const int share  = extra / (end - i);
-        const int width  = widths[i] + share;
-        m_bounds[i]      = {x, 0, width, size().height()};
-        x               += width;
-        extra           -= share;
+        const int share = extra / (end - i);
+        const int width = widths[i] + share;
+        m_bounds.push_back({x, 0, width, size().height()});
+        x     += width;
+        extra -= share;
     }
 }
 
 Rect TabBar::tabRect(int index) const
 {
-    return index >= 0 && index < count() ? m_bounds[index] : Rect();
+    return index >= m_first && index - m_first < int(m_bounds.size()) ? m_bounds[index - m_first] : Rect();
 }
 
 PartId TabBar::hitTest(Point point) const
@@ -141,9 +159,9 @@ PartId TabBar::hitTest(Point point) const
         return Next;
     }
 
-    for (int i = m_first; i < count() && !m_bounds[i].isEmpty(); ++i)
+    for (int i = m_first; i < m_first + int(m_bounds.size()); ++i)
     {
-        if (m_bounds[i].contains(point))
+        if (tabRect(i).contains(point))
         {
             return PartId(i + 1);
         }
@@ -154,12 +172,8 @@ PartId TabBar::hitTest(Point point) const
 
 Size TabBar::sizeHint() const
 {
-    int width = 0;
-    for (const auto& label : m_labels)
-    {
-        width += style().textSize(label).width() + 2 * int(style().metric(Metric::Padding));
-    }
-
+    measure();
+    const int width = int((std::min<std::int64_t>)(m_total, (std::numeric_limits<int>::max)()));
     return {width, int(style().metric(Metric::MinimumHeight))};
 }
 
@@ -179,7 +193,7 @@ void TabBar::paintEvent(Painter& painter)
         }
     }
 
-    for (int i = m_first; i < count() && !m_bounds[i].isEmpty(); ++i)
+    for (int i = m_first; i < m_first + int(m_bounds.size()); ++i)
     {
         o.rect = tabRect(i);
         o.text = &m_labels[i];

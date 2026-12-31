@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <qotik/core/Signal.h>
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/Widgets.h>
@@ -83,6 +84,8 @@ protected:
     /** \brief Remeasures captions when the inherited font changes. */
     void styleChangeEvent() override
     {
+        m_widths.clear();
+        m_total = 0;
         arrange();
     }
 
@@ -99,6 +102,9 @@ protected:
     }
 
 private:
+    void                      measure() const;
+    mutable std::vector<int>  m_widths;
+    mutable std::int64_t      m_total = 0;
     QOTIK_WIDGETS_EXPORT void arrange();
     int                       m_first = 0, m_wheel = 0, m_button = 0;
     std::vector<Rect>         m_bounds;

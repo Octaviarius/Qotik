@@ -1,4 +1,5 @@
 #include <qotik/core/Application.h>
+#include <qotik/widgets/CommonStyle.h>
 #include <qotik/widgets/TabBar.h>
 
 using namespace qotik;
@@ -11,7 +12,38 @@ struct Tabs : TabBar
 int main()
 {
     Application app;
-    Tabs        tabs;
+    CommonStyle wider;
+    Tabs        strip;
+    strip.setStyle(&wider);
+    strip.resize({128, 24});
+    for (int i = 0; i < 256; ++i)
+    {
+        strip.addTab("Caption");
+    }
+
+    strip.setCurrentIndex(255);
+    const int natural      = strip.sizeHint().width();
+    wider.metrics.padding += 4;
+    strip.setStyle(&wider);
+    if (strip.sizeHint().width() != natural + 8 * strip.count() || !strip.tabRect(0).isEmpty())
+    {
+        return 6;
+    }
+
+    strip.removeTab(0);
+    if (strip.tabRect(254).isEmpty() || strip.hitTest(strip.tabRect(254).center()) != 255
+        || strip.sizeHint().width() != (natural / 256 + 8) * 255)
+    {
+        return 7;
+    }
+
+    strip.resize({0, 0});
+    if (!strip.tabRect(254).isEmpty())
+    {
+        return 8;
+    }
+
+    Tabs tabs;
     tabs.resize({301, 32});
     for (const auto* name : {"One", "Two", "Three"})
     {
