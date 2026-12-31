@@ -1,0 +1,55 @@
+/**
+ * \file
+ * \brief Shared UTF-8 documents.
+ */
+#pragma once
+
+#include <qotik/core/Signal.h>
+#include <qotik/widgets/TextCursor.h>
+#include <qotik/widgets/Widgets.h>
+
+namespace qotik
+{
+/** \addtogroup widgets */
+/** \{ */
+
+/** \brief Stores text for one or more editors on the GUI thread.
+ * Each view maintains its own TextCursor. Apply edits outside change callbacks. */
+class TextModel
+{
+public:
+    /** \brief Starts an empty document. \param multiline Allow explicit line breaks. */
+    explicit TextModel(bool multiline = false)
+        : m_multiline(multiline)
+    {
+    }
+
+    /** \brief Returns whether this document accepts line breaks. */
+    bool isMultiline() const noexcept
+    {
+        return m_multiline;
+    }
+
+    /** \brief Returns the contents until the next edit. */
+    const std::string& text() const noexcept
+    {
+        return m_text;
+    }
+
+    /** \brief Resets the document. \param text Valid UTF-8 compatible with the line mode.
+     * \throws std::invalid_argument For invalid input. */
+    QOTIK_WIDGETS_EXPORT void setText(const std::string& text);
+    /** \brief Replaces a selection or inserts at the caret.
+     * \param cursor Byte range in the current text. \param text Replacement in UTF-8.
+     * \throws std::invalid_argument For invalid input. \throws std::out_of_range For invalid boundaries. */
+    QOTIK_WIDGETS_EXPORT void                     replace(TextCursor cursor, const std::string& text);
+    Signal<std::size_t, std::size_t, std::size_t> changed; /**< Start, removed and inserted byte counts after each edit.
+                                                            */
+private:
+    void        validate(const std::string& value) const;
+    const bool  m_multiline;
+    std::string m_text;
+};
+
+/** \} */
+} // namespace qotik

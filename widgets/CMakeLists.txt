@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/TextModel.cpp
     src/StatusBar.cpp
     src/Menu.cpp
     src/TabBar.cpp
@@ -62,6 +63,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            TextModel
             TextCursor
             InputDialog
             MessageBox
