@@ -50,10 +50,11 @@ namespace detail
         {
             std::shared_ptr<ImageRevision> revision;
             ComPtr<ID2D1Bitmap>            bitmap;
+            int                            pixels;
         };
 
         std::vector<Entry> entries;
-        std::size_t        next = 0;
+        int                pixels = 0;
     };
 } // namespace detail
 
@@ -84,7 +85,7 @@ struct Image::Private final : detail::Surface
     {
         // Bound the total retained pixel data to 4 MiB per render target.
         constexpr std::size_t capacity  = 8;
-        constexpr int         maxPixels = 4 * 1024 * 1024 / (capacity * 4);
+        constexpr int         maxPixels = 4 * 1024 * 1024 / 4;
         const bool            cacheable = extent.height() > 0 && extent.width() <= maxPixels / extent.height();
         if (cacheable && revision && destination.uploads)
         {
@@ -115,17 +116,30 @@ struct Image::Private final : detail::Surface
             destination.uploads = std::make_shared<detail::UploadCache>();
         }
 
-        auto& cache = *destination.uploads;
-        if (cache.entries.size() < capacity)
+        auto&     cache  = *destination.uploads;
+        const int pixels = extent.width() * extent.height();
+        // Expired source revisions cannot be used by any subsequent draw.
+        for (auto it = cache.entries.begin(); it != cache.entries.end();)
         {
-            cache.entries.push_back({revision, result});
-        }
-        else
-        {
-            cache.entries[cache.next] = {revision, result};
-            cache.next                = (cache.next + 1) % capacity;
+            if (it->revision.use_count() == 1)
+            {
+                cache.pixels -= it->pixels;
+                it            = cache.entries.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
         }
 
+        while (cache.entries.size() >= capacity || cache.pixels > maxPixels - pixels)
+        {
+            cache.pixels -= cache.entries.front().pixels;
+            cache.entries.erase(cache.entries.begin());
+        }
+
+        cache.entries.push_back({revision, result, pixels});
+        cache.pixels += pixels;
         return result;
     }
 
