@@ -110,6 +110,16 @@ public:
      */
     QOTIK_GUI_EXPORT bool clipboardText(std::string& text) const;
 
+    /** \brief Shows a transient window and suspends input to its owner until hidden.
+     * No nested event loop is started. Only one direct modal child may be active.
+     * \param parent Visible window on this GUI thread.
+     * \return False for a visible child, hidden parent, self or already blocked owner.
+     */
+    QOTIK_GUI_EXPORT bool showModal(Window& parent);
+
+    /** \brief Returns whether input is suspended by a modal child. */
+    QOTIK_GUI_EXPORT bool isBlocked() const noexcept;
+
 protected:
     /** \brief Receives committed text separately from physical keys. \param text UTF-8 input. */
     virtual void textInputEvent(const std::string& text)

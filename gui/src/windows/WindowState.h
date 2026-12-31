@@ -32,6 +32,10 @@ struct Window::Private final : detail::Surface
     Cursor  shape   = Cursor::Arrow;
     HCURSOR pointer = nullptr;
 
+    Private* modalOwner = nullptr;
+    Private* modalChild = nullptr;
+    void     detachModal() noexcept;
+
     HWND handle = nullptr;
 };
 } // namespace qotik

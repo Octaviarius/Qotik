@@ -46,8 +46,51 @@ Window::Window()
     SetWindowLongPtrW(d->handle, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(d.get()));
 }
 
+void Window::Private::detachModal() noexcept
+{
+    if (modalOwner)
+    {
+        auto* parent       = modalOwner;
+        modalOwner         = nullptr;
+        parent->modalChild = nullptr;
+        SetWindowLongPtrW(handle, GWLP_HWNDPARENT, 0);
+        EnableWindow(parent->handle, TRUE);
+        if (GetActiveWindow() == handle)
+        {
+            SetActiveWindow(parent->handle);
+        }
+    }
+}
+
+bool Window::isBlocked() const noexcept
+{
+    return d->modalChild != nullptr;
+}
+
+bool Window::showModal(Window& parent)
+{
+    if (&parent == this || isVisible() || !parent.isVisible() || parent.isBlocked() || d->modalOwner)
+    {
+        return false;
+    }
+
+    d->modalOwner        = parent.d.get();
+    parent.d->modalChild = d.get();
+    SetWindowLongPtrW(d->handle, GWLP_HWNDPARENT, reinterpret_cast<LONG_PTR>(parent.d->handle));
+    EnableWindow(parent.d->handle, FALSE);
+    ++visible;
+    ShowWindow(d->handle, SW_SHOW);
+    return true;
+}
+
 Window::~Window()
 {
+    if (d->modalChild)
+    {
+        d->modalChild->owner.hide();
+    }
+
+    d->detachModal();
     if (isVisible())
     {
         --visible;
@@ -390,6 +433,12 @@ void Window::show()
 
 void Window::hide()
 {
+    if (d->modalChild)
+    {
+        d->modalChild->owner.hide();
+    }
+
+    d->detachModal();
     if (isVisible())
     {
         --visible;
@@ -423,7 +472,7 @@ void Window::update(Rect area)
 
 void Window::close()
 {
-    if (isVisible())
+    if (!isBlocked() && isVisible())
     {
         CloseEvent event;
         closeEvent(event);

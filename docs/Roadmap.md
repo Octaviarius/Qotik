@@ -296,7 +296,7 @@ styles as each control lands. Use one branch per feature.
 
 | Feature | Deliverable |
 |---|---|
-| MODAL-121 | Manage window modality without nested event loops. |
+| MODAL-121 ✓ | Manage window modality without nested event loops. |
 | DIALOG-122 | Deliver accept, reject and close results through signals. |
 | DIALOGBOX-123 | Arrange standard dialog actions by role. |
 | MESSAGEBOX-124 | Show information, questions and errors. |
