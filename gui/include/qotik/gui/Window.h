@@ -98,6 +98,18 @@ public:
      */
     QOTIK_GUI_EXPORT void update(Rect area);
 
+    /** \brief Publishes Unicode text on the GUI thread without retrying a busy clipboard.
+     * \param text UTF-8 content without embedded nulls. \return True on success.
+     * \throws std::invalid_argument For invalid UTF-8 or embedded nulls.
+     */
+    QOTIK_GUI_EXPORT bool setClipboardText(const std::string& text);
+
+    /** \brief Reads Unicode text on the GUI thread without retrying.
+     * \param text Receives UTF-8 on success, otherwise unchanged.
+     * \return False for busy, missing or malformed clipboard data.
+     */
+    QOTIK_GUI_EXPORT bool clipboardText(std::string& text) const;
+
 protected:
     /** \brief Receives committed text separately from physical keys. \param text UTF-8 input. */
     virtual void textInputEvent(const std::string& text)
