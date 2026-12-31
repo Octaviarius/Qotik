@@ -1,0 +1,59 @@
+#include <qotik/core/Application.h>
+#include <qotik/gui/Box.h>
+#include <qotik/gui/Image.h>
+#include <qotik/gui/Painter.h>
+#include <qotik/gui/Window.h>
+
+using namespace qotik;
+
+struct Host : Window
+{
+    bool drawn = false;
+    void paintEvent(const PaintEvent&) override
+    {
+        Painter p(*this);
+        p.clear(Color::Red);
+        BoxEffects fx;
+        fx.backdropBlur = 6;
+        Box b;
+        b.effects = &fx;
+        p.drawBox({0, 0, 90, 90}, b);
+        drawn = true;
+    }
+};
+
+int main()
+{
+    Application app;
+    Host        host;
+    host.show();
+    app.eventLoop().processEvents();
+    if (!host.drawn)
+    {
+        return 2;
+    }
+
+    Image      target(Size(96, 64));
+    BoxEffects fx;
+    fx.backdropBlur = 8;
+    Box glass;
+    glass.shape   = Shape::rectangle(12);
+    glass.effects = &fx;
+    {
+        Painter p(target);
+        p.clear(Color::Black);
+        for (int i = 0; i < 96; i += 4)
+        {
+            p.fillRect(Rect(i, 0, 2, 64), Color::White);
+        }
+
+        p.translate(16, 12);
+        p.drawBox({0, 0, 64, 40}, glass);
+    }
+
+    const int center = target.pixel({48, 32}).red();
+    if (center < 90 || center > 170 || target.pixel({16, 12}) != Color::White || target.pixel({2, 20}) != Color::Black)
+    {
+        return 1;
+    }
+}

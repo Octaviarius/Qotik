@@ -123,8 +123,16 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
             {
                 if (!region.isEmpty())
                 {
+
                     damage = region;
-                    owner.paintEvent({region});
+                    // Repaint the complete sampling area before filtering a previously composited surface.
+                    if (!backdrop.intersected(region).isEmpty())
+                    {
+                        damage   = damage.united(backdrop).intersected(owner.rect());
+                        backdrop = {};
+                    }
+
+                    owner.paintEvent({damage});
                     checkFrame();
                 }
             }

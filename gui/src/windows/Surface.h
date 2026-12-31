@@ -52,6 +52,9 @@ namespace detail
         virtual Size               size() const = 0;
         virtual ID2D1RenderTarget* prepare()    = 0;
 
+        Rect                     backdrop;
+        ComPtr<ID2D1BitmapBrush> background(RectF area, float blur);
+
         void        applyTransform();
         void        apply();
         void        popMasks(std::size_t count) noexcept;

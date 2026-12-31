@@ -97,6 +97,9 @@ struct BoxEffects
     const Borders* borders = nullptr; /**< Optional borrowed side pens replacing the uniform border. */
     Outline        outline;           /**< Additional focus or decorative ring. */
 
+    float backdropBlur = 0; /**< Positive local blur scale for the underlying target. Skipped inside path-mask layers.
+                             */
+
     std::vector<Shadow> shadows; /**< Outer shadows below the fill, then inset shadows above it. */
 
     std::vector<BackgroundLayer> backgrounds; /**< Bottom to top. */

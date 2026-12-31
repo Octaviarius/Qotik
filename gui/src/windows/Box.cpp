@@ -189,6 +189,8 @@ void Painter::drawBox(RectF r, const Box& box)
             return;
         }
 
+        const auto backdrop = box.effects->backdropBlur > 0 ? d->background(path.bounds(), box.effects->backdropBlur) :
+                                                              detail::ComPtr<ID2D1BitmapBrush>();
         OpacityGroup group(d->target, opacity);
         for (const auto& shadow : box.effects->shadows)
         {
@@ -196,6 +198,11 @@ void Painter::drawBox(RectF r, const Box& box)
             {
                 detail::drawShadow(*d, path, shadow);
             }
+        }
+
+        if (backdrop)
+        {
+            d->target->FillGeometry(detail::PathGeometry::get(path), backdrop.Get());
         }
 
         if (fill)

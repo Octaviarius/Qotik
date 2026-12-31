@@ -227,7 +227,7 @@ hit geometry, allocations on simple paths and library sizes as the API evolves.
 | SHADOW-087 ✓ | Render and cache inner and outer shadows with spread, offset and blur. |
 | IMAGEFILL-088 ✓ | Support original, stretch, contain, cover, tile and nine-slice image fills. |
 | WIDGETICON-089 ✓ | Use ICON-025 for state and DPI aware widget icons. |
-| BACKDROP-090 | Add optional backdrop blur (P2). |
+| BACKDROP-090 ✓ | Add optional backdrop blur (P2). |
 
 ### 6. Style gallery (P1 and P2)
 
