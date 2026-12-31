@@ -209,27 +209,28 @@ void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
 {
     if (m_capture && handler != &Widget::wheelEvent)
     {
-        auto*       target = m_capture;
-        const Point local  = target->mapFromWindow(event.position);
-        PartId      part   = Widget::None;
-        if (target->rect().contains(local))
+        auto*                 target  = m_capture;
+        const bool            overlay = target->isOverlay();
+        BasicPoint<long long> origin(target->geometry().topLeft());
+        BasicRect<long long>  clip(target->rect());
+
+        // Accumulate the target origin in each ancestor's coordinates.
+        // Intersect in target space while walking upward. An overlay inherits
+        // its owner's position but draws outside its owner's clip.
+        for (auto* parent = target->parent(); parent; parent = parent->parent())
         {
-            bool inside = true;
-            for (auto* p = target->isOverlay() ? nullptr : target->parent(); p; p = p->parent())
+            if (!overlay)
             {
-                if (!p->rect().contains(p->mapFromWindow(event.position)))
-                {
-                    inside = false;
-                    break;
-                }
+                const auto size = parent->size();
+                clip            = clip.intersected({-origin.x(), -origin.y(), size.width(), size.height()});
             }
 
-            if (inside)
-            {
-                part = target->hitTest(local);
-            }
+            origin = origin + parent->geometry().topLeft();
         }
 
+        const auto   mapped = event.position - origin;
+        const Point  local(mapped);
+        const PartId part = clip.contains(mapped) ? target->hitTest(local) : PartId(Widget::None);
         hover({part ? target : nullptr, part});
         if (m_capture != target)
         {
