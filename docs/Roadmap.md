@@ -86,7 +86,7 @@ covers later capabilities. IDs follow the [project-wide sequence](../AGENTS.md#f
 |---|---|
 | CLIPBOARD-024 ✓ | Read and write the system clipboard. |
 | ICON-025 ✓ | Select icons by size and state. |
-| TEXT-026 | Lay out multiline text with wrapping and selection. |
+| TEXT-026 ✓ | Lay out multiline text with wrapping and selection. |
 | IME-027 | Support input methods and text composition. |
 | WAYLAND-028 | Add native Wayland window and event support. |
 | DRAG-029 | Support drag and drop. |

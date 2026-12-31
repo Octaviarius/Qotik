@@ -41,7 +41,7 @@ endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set(portableTests Paint Color Geometry Module)
-    set(windowsTests FileDialog Modal Clipboard Backdrop Icon ImageFill Shadow Bevel Edges Layers Box PathClip Shape Offscreen Cursor Dpi Gradient Transform Image InnerStroke PaintTarget Font Path Painter Repaint Events Window Dispatcher)
+    set(windowsTests TextLayout FileDialog Modal Clipboard Backdrop Icon ImageFill Shadow Bevel Edges Layers Box PathClip Shape Offscreen Cursor Dpi Gradient Transform Image InnerStroke PaintTarget Font Path Painter Repaint Events Window Dispatcher)
     if(WIN32)
         list(APPEND portableTests ${windowsTests})
     endif()

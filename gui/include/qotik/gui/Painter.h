@@ -20,6 +20,7 @@ namespace qotik
 /** \{ */
 
 class PainterPath;
+class TextLayout;
 struct Box;
 struct ImageBrush;
 struct Gradient;
@@ -319,6 +320,10 @@ public:
     {
         drawText(RectF(rect), text);
     }
+
+    /** \brief Draws shaped text with the current pen and clip.
+     * \param origin Top left corner. \param layout Borrowed paragraph with its own font. */
+    QOTIK_GUI_EXPORT void drawTextLayout(PointF origin, const TextLayout& layout);
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Painter)

@@ -1,7 +1,10 @@
 #include "Surface.h"
 
+#include <algorithm>
+#include <cmath>
 #include <dwrite.h>
 #include <qotik/gui/FontMetrics.h>
+#include <qotik/gui/TextLayout.h>
 
 namespace qotik
 {
@@ -148,5 +151,110 @@ void Painter::drawText(RectF rect, Alignment alignment, const std::string& text)
                               layout.Get(),
                               d->ink(pen().color()),
                               D2D1_DRAW_TEXT_OPTIONS_CLIP);
+}
+
+struct TextLayout::Data
+{
+    ComPtr<IDWriteTextLayout> layout;
+    std::vector<std::size_t>  offsets;
+
+    UINT32 position(std::size_t byte) const
+    {
+        auto it = std::lower_bound(offsets.begin(), offsets.end(), byte);
+        if (it == offsets.end() || *it != byte)
+        {
+            throw std::out_of_range("Invalid UTF-8 boundary");
+        }
+
+        return static_cast<UINT32>(it - offsets.begin());
+    }
+};
+
+TextLayout::TextLayout(const std::string& text, const Font& font, float width)
+{
+    if (!std::isfinite(width) || width < 0)
+    {
+        throw std::invalid_argument("Invalid wrap width");
+    }
+
+    auto data    = std::make_shared<Data>();
+    data->layout = engine.layout(font, text, width, 0);
+    if (width > 0)
+    {
+        checkResult(data->layout->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP), "SetWordWrapping");
+    }
+
+    // Both UTF-16 code units of a supplementary character map to its leading byte.
+    for (std::size_t i = 0; i < text.size(); ++i)
+    {
+        const auto byte = static_cast<unsigned char>(text[i]);
+        if ((byte & 0xc0) != 0x80)
+        {
+            data->offsets.push_back(i);
+        }
+
+        if (byte >= 0xf0)
+        {
+            data->offsets.push_back(i);
+        }
+    }
+
+    data->offsets.push_back(text.size());
+    d = std::move(data);
+}
+
+SizeF TextLayout::size() const
+{
+    DWRITE_TEXT_METRICS metrics;
+    checkResult(d->layout->GetMetrics(&metrics), "GetMetrics");
+    return {metrics.widthIncludingTrailingWhitespace, metrics.height};
+}
+
+RectF TextLayout::caret(std::size_t offset) const
+{
+    float                   x, y;
+    DWRITE_HIT_TEST_METRICS hit;
+    checkResult(d->layout->HitTestTextPosition(d->position(offset), FALSE, &x, &y, &hit), "HitTestTextPosition");
+    return {x, y, 1, hit.height};
+}
+
+std::size_t TextLayout::hitTest(PointF point) const
+{
+    BOOL                    trailing, inside;
+    DWRITE_HIT_TEST_METRICS hit;
+    checkResult(d->layout->HitTestPoint(point.x(), point.y(), &trailing, &inside, &hit), "HitTestPoint");
+    return d->offsets.at(hit.textPosition + (trailing ? hit.length : 0));
+}
+
+std::vector<RectF> TextLayout::selection(std::size_t anchor, std::size_t cursor) const
+{
+    auto start  = d->position((std::min)(anchor, cursor));
+    auto length = d->position((std::max)(anchor, cursor)) - start;
+    if (!length)
+    {
+        return {};
+    }
+
+    UINT32 count  = 0;
+    auto   result = d->layout->HitTestTextRange(start, length, 0, 0, nullptr, 0, &count);
+    if (result != E_NOT_SUFFICIENT_BUFFER)
+    {
+        checkResult(result, "HitTestTextRange");
+    }
+
+    std::vector<DWRITE_HIT_TEST_METRICS> hits(count);
+    checkResult(d->layout->HitTestTextRange(start, length, 0, 0, hits.data(), count, &count), "HitTestTextRange");
+    std::vector<RectF> rectangles;
+    for (const auto& hit : hits)
+    {
+        rectangles.emplace_back(hit.left, hit.top, (std::max)(hit.width, 1.0f), hit.height);
+    }
+
+    return rectangles;
+}
+
+void Painter::drawTextLayout(PointF origin, const TextLayout& layout)
+{
+    d->target->DrawTextLayout(detail::point(origin), layout.d->layout.Get(), d->ink(pen().color()));
 }
 } // namespace qotik
