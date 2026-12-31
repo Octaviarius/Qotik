@@ -48,6 +48,7 @@ namespace detail
     struct ShadowCache;
     struct StrokeCache;
     struct UploadCache;
+    struct GradientCache;
 
     struct Surface
     {
@@ -72,6 +73,7 @@ namespace detail
         std::shared_ptr<ShadowCache>    shadows;
         std::shared_ptr<StrokeCache>    strokes;
         std::shared_ptr<UploadCache>    uploads;
+        std::shared_ptr<GradientCache>  gradients;
 
         Rect    damage;
         HRESULT result = S_OK;

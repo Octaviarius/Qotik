@@ -357,6 +357,51 @@ void Painter::strokePathInside(const PainterPath& path, Pen pen)
     d->target->FillGeometry(border.Get(), d->ink(pen.color()));
 }
 
+struct detail::GradientCache
+{
+    struct Entry
+    {
+        Gradient           fill;
+        ComPtr<ID2D1Brush> brush;
+    };
+
+    std::vector<Entry> entries;
+    std::size_t        next = 0;
+
+    ID2D1Brush* find(const Gradient& fill) const
+    {
+        for (const auto& entry : entries)
+        {
+            const auto& g = entry.fill;
+            if (g.start == fill.start && g.end == fill.end && g.radius == fill.radius
+                && g.stops.size() == fill.stops.size()
+                && std::equal(g.stops.begin(),
+                              g.stops.end(),
+                              fill.stops.begin(),
+                              [](const GradientStop& a, const GradientStop& b) {
+                                  return a.position == b.position && a.color == b.color;
+                              }))
+            {
+                return entry.brush.Get();
+            }
+        }
+
+        return nullptr;
+    }
+
+    void insert(Entry entry)
+    {
+        if (entries.size() < 16)
+        {
+            entries.push_back(std::move(entry));
+            return;
+        }
+
+        entries[next] = std::move(entry);
+        next          = (next + 1) % entries.size();
+    }
+};
+
 void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
 {
     if (path.isEmpty())
@@ -368,6 +413,16 @@ void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
         || (gradient.radius == 0 && gradient.start == gradient.end))
     {
         throw std::invalid_argument("Invalid gradient");
+    }
+
+    const bool cacheable = gradient.stops.size() <= 16;
+    if (cacheable && d->gradients)
+    {
+        if (auto* cached = d->gradients->find(gradient))
+        {
+            d->target->FillGeometry(path.d->native(), cached);
+            return;
+        }
     }
 
     std::vector<D2D1_GRADIENT_STOP> native;
@@ -389,6 +444,8 @@ void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
                                                                 static_cast<UINT32>(native.size()),
                                                                 stops.GetAddressOf()),
                         "Gradient stops");
+    detail::ComPtr<ID2D1Brush> brush;
+
     const auto start = detail::point(gradient.start);
     if (gradient.radius > 0)
     {
@@ -399,7 +456,7 @@ void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
                                                                                              gradient.radius);
         detail::checkResult(d->target->CreateRadialGradientBrush(props, stops.Get(), radial.GetAddressOf()),
                             "Radial gradient");
-        d->target->FillGeometry(path.d->native(), radial.Get());
+        brush = std::move(radial);
     }
     else
     {
@@ -407,8 +464,20 @@ void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
         const auto props = D2D1::LinearGradientBrushProperties(start, detail::point(gradient.end));
         detail::checkResult(d->target->CreateLinearGradientBrush(props, stops.Get(), linear.GetAddressOf()),
                             "Linear gradient");
-        d->target->FillGeometry(path.d->native(), linear.Get());
+        brush = std::move(linear);
     }
+
+    if (cacheable)
+    {
+        if (!d->gradients)
+        {
+            d->gradients = std::make_shared<detail::GradientCache>();
+        }
+
+        d->gradients->insert({gradient, brush});
+    }
+
+    d->target->FillGeometry(path.d->native(), brush.Get());
 }
 
 ID2D1Geometry* detail::PathGeometry::get(const PainterPath& path)

@@ -465,6 +465,7 @@ Check each change against the same Release benchmarks and reference pixels.
 | 2 | SIZEHINT-220 ✓ | Reuse preferred sizes until content or layout constraints change. |
 | 3 | TEXTCACHE-221 ✓ | Reuse measurements and shaped single lines in the text engine. |
 | 4 | UPLOAD-222 ✓ | Avoid repeated bitmap uploads during painting. |
+| 5 | BRUSH-223 ✓ | Reuse Direct2D gradient resources on the same target. |
 
 ### Stage 14 - Continuous verification
 
