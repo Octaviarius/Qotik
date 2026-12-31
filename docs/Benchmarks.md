@@ -1,5 +1,8 @@
 # Benchmarks
 
+See [optimization results for stages 1–8](OptimizationResults.md) for the
+per-change comparisons with Qt 6.9.3 and the final cross-check.
+
 These measurements describe one Windows x64 machine. Use the same build,
 number of producers and workload when comparing runs. The signal argument
 is an unsigned integer. Each slot adds the value to a counter. Real callback

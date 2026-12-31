@@ -474,6 +474,10 @@ Check each change against the same Release benchmarks and reference pixels.
 
 ### Performance audit follow-up
 
+All eight stages are complete. The [measured results](OptimizationResults.md)
+cover each change, the Fusion cache follow-up and an interleaved comparison
+of the original and final libraries with Qt.
+
 Use the [profiled workloads](PerformanceAudit.md) for each stage. Compare
 each feature with its predecessor and the corresponding Qt workload where
 available. Keep reference pixel checks independent of timing. Do not trade

@@ -1,7 +1,8 @@
 # Performance audit of Qotik
 
 Revision `9c35edb`, Windows x64. This is an investigation with isolated experiments.
-No benchmark prototype is enabled in the library.
+The [subsequent implementation report](OptimizationResults.md) tracks
+which changes were adopted and how the measured costs changed.
 
 [File and class catalog](audit/Catalog.md) · [Core](audit/Core.md) · [Gui](audit/Gui.md) · [Widgets](audit/Widgets.md) · [Models, text and layout](audit/Views.md) · [Build, tests and examples](audit/Ancillary.md)
 
