@@ -13,7 +13,10 @@ namespace qotik
 /** \addtogroup widgets */
 /** \{ */
 
-/** \brief Editable in-memory tree with a common column count and stable row keys. */
+/** \brief Editable in-memory tree with a common column count.
+ * Appending rows preserves existing indices. Inserting before a sibling,
+ * removing rows, clearing or changing the column count emits reset.
+ * Reacquire all indices, including parent indices, after a reset. */
 class StringModel : public ItemModel
 {
 public:
@@ -26,7 +29,7 @@ public:
     /** \brief Adds a row and signals insertion. \param values Initial cells, padded with empty strings.
      * \param parent Parent in column zero. \return First cell. \throws std::invalid_argument For invalid rows.
      * \throws std::length_error If the row count or stable key space would overflow. */
-    QOTIK_WIDGETS_EXPORT ModelIndex appendRow(std::vector<std::string> values, ModelIndex parent = {});
+    QOTIK_WIDGETS_EXPORT ModelIndex appendRow(std::vector<std::string> values = {}, ModelIndex parent = {}) override;
 
     /** \brief Appends sibling rows on the GUI thread in one operation.
      * Empty input produces no signal. A successful nonempty batch emits rowsInserted once,
@@ -39,10 +42,29 @@ public:
      * \throws std::invalid_argument For an invalid parent or a row with too many columns.
      * \throws std::length_error If the row count or stable key space would overflow.
      */
-    QOTIK_WIDGETS_EXPORT ModelIndex appendRows(std::vector<std::vector<std::string>> rows, ModelIndex parent = {});
+    QOTIK_WIDGETS_EXPORT ModelIndex appendRows(std::vector<std::vector<std::string>> rows,
+                                               ModelIndex                            parent = {}) override;
 
-    /** \brief Removes all rows and invalidates their indices. */
-    QOTIK_WIDGETS_EXPORT void clear();
+    /** \brief Changes every row's width. New cells are empty. Shrinking discards trailing cells.
+     * \param columns Requested field count. \return False for a nonpositive count. */
+    QOTIK_WIDGETS_EXPORT bool setColumnCount(int columns) override;
+
+    /** \brief Inserts one row, padding omitted cells with empty text.
+     * \param row Sibling position, including rowCount(parent) to append.
+     * \param values Initial cells. \param parent Parent in column zero, or root.
+     * \return New first cell, or an invalid index for an invalid position or parent.
+     * \throws std::invalid_argument For too many cells. \throws std::length_error If keys or rows overflow. */
+    QOTIK_WIDGETS_EXPORT ModelIndex insertRow(int                      row,
+                                              std::vector<std::string> values = {},
+                                              ModelIndex               parent = {}) override;
+
+    /** \brief Removes a row and its entire subtree.
+     * \param row Sibling position. \param parent Parent in column zero, or root.
+     * \return False for an invalid position or parent. */
+    QOTIK_WIDGETS_EXPORT bool removeRow(int row, ModelIndex parent = {}) override;
+
+    /** \brief Removes all rows and invalidates their indices. \return True on success. */
+    QOTIK_WIDGETS_EXPORT bool clear() override;
     /** \brief Returns child count. \param parent Parent or root. */
     QOTIK_WIDGETS_EXPORT int rowCount(ModelIndex parent = {}) const override;
     /** \brief Returns field count. \param parent Parent or root. */
@@ -60,13 +82,14 @@ public:
 private:
     struct Node
     {
-        ModelIndex               parent;
+        std::size_t              parent;
         std::vector<std::string> cells;
         std::vector<std::size_t> children;
         int                      row;
     };
 
-    ModelIndex        append(std::vector<std::string>* rows, std::size_t count, ModelIndex parent);
+    ModelIndex        insert(std::vector<std::string>* rows, std::size_t count, ModelIndex parent, int before = -1);
+    std::size_t       nextBase() const;
     bool              valid(ModelIndex cell) const;
     int               columns;
     std::size_t       base = 1;

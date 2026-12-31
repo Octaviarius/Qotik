@@ -28,7 +28,6 @@
 #include <qotik/widgets/Spacer.h>
 #include <qotik/widgets/SpinBox.h>
 #include <qotik/widgets/Splitter.h>
-#include <qotik/widgets/StringModel.h>
 #include <qotik/widgets/StyleRegistry.h>
 #include <qotik/widgets/Switch.h>
 #include <qotik/widgets/TabWidget.h>
@@ -167,7 +166,8 @@ public:
             }
         });
 
-        model = std::make_shared<StringModel>(2);
+        const auto model = table.sharedModel();
+        model->setColumnCount(2);
         for (const auto* name : {"Atlas", "Orion", "Vega", "Polaris", "Luna", "Gemini", "Aurora", "Artemis", "Apollo"})
         {
             auto project = model->appendRow({name, model->rowCount() < 4 ? "Active" : "Planned"});
@@ -178,7 +178,6 @@ public:
 
         list.setModel(model);
         projectList.setModel(model);
-        table.setModel(model);
         tree.setModel(model);
         tree.setExpanded(model->index(0), true);
         list.setCurrentIndex(model->index(0));
@@ -437,7 +436,7 @@ public:
             return false;
         }
 
-        auto cell = model->index(0);
+        auto cell = table.model()->index(0);
         if (!table.edit(cell))
         {
             return false;
@@ -549,6 +548,7 @@ private:
         }
 
         canvas.setAutoFit(true);
+        const auto model = table.sharedModel();
         namesView.setModel(model);
         dataView.setModel(model);
         hierarchy.setModel(model);
@@ -604,7 +604,7 @@ private:
             return;
         }
 
-        auto row = model->appendRow({input.text(), active.isChecked() ? "Active" : "Planned"});
+        auto row = table.model()->appendRow({input.text(), active.isChecked() ? "Active" : "Planned"});
         list.setCurrentIndex(row);
         table.setCurrentIndex(row);
         tree.setCurrentIndex(row);
@@ -614,73 +614,72 @@ private:
 
     Menu contextMenu {&root()};
 
-    RadioGroup                   status;
-    CommonStyle                  heading;
-    std::unique_ptr<Style>       theme;
-    std::shared_ptr<StringModel> model;
-    InputDialog                  rename;
-    MessageBox                   question {MessageBox::Kind::Question};
-    FileDialog                   picker;
-    Widget                       header {&centralWidget()};
-    Label                        title {&header};
-    Spacer                       space {Orientation::Horizontal, 1, &header};
-    CheckBox                     enabled {&header};
-    ComboBox                     styles {&header};
-    std::shared_ptr<Action>      nextStyle = std::make_shared<Action>("Next style");
-    TabWidget                    tabs {&centralWidget()};
-    ScrollArea                   area;
-    Splitter                     panes;
-    GroupBox                     profile {&panes.first()}, preview {&panes.second()};
-    Label                        projectName {&profile.content()};
-    LineEdit                     projectField {&profile.content()};
-    Label                        modeLabel {&profile.content()};
-    ComboBox                     mode {&profile.content()};
-    StackedWidget                cards {&preview.content()};
-    Label                        summary;
-    ListView                     projectList;
-    Frame                        controls {&area.content()};
-    LineEdit                     input {&controls};
-    Widget                       group {&controls};
-    RadioButton                  active {status, &group}, planned {status, &group};
-    Button                       submit {&controls};
-    Slider                       slider {&controls};
-    ProgressBar                  progress {&controls};
-    Label                        percent {&controls};
-    ScrollBar                    position {&area.content(), Orientation::Horizontal};
-    Widget                       views {&area.content()};
-    Label                        listLabel {&views}, tableLabel {&views}, treeLabel {&views};
-    ListView                     list {&views};
-    TableView                    table {&views};
-    TreeView                     tree {&views};
-    GroupBox                     buttons, fields, ranges;
-    CheckBox                     allowCount {&buttons.content()};
-    Button                       increment {&buttons.content()};
-    CheckBox                     allowReset {&buttons.content()};
-    Button                       reset {&buttons.content()};
-    Switch                       allowPresets {&buttons.content()};
-    Button                       presets {&buttons.content()};
-    Menu                         counts {&presets};
-    Label                        counter {&buttons.content()};
-    int                          clicks = 0;
-    Label                        subjectLabel {&fields.content()};
-    LineEdit                     subject {&fields.content()};
-    Label                        ownerLabel {&fields.content()};
-    LineEdit                     ownerField {&fields.content()};
-    Label                        priorityLabel {&fields.content()};
-    ComboBox                     priority {&fields.content()};
-    Label                        taskPreview {&fields.content()};
-    Label                        rangeLabel {&ranges.content()};
-    SpinBox<int>                 percentage {&ranges.content()};
-    Slider                       rangeSlider {&ranges.content()};
-    Separator                    line {&ranges.content()};
-    ProgressBar                  rangeProgress {&ranges.content()};
-    ScrollBar                    rangeBar {&ranges.content(), Orientation::Horizontal};
-    Spacer                       rangeSpace {Orientation::Vertical, 1, &ranges.content()};
-    ScrollArea                   canvas;
-    ListView                     namesView;
-    TableView                    dataView;
-    TreeView                     hierarchy;
-    GroupBox                     states;
+    RadioGroup              status;
+    CommonStyle             heading;
+    std::unique_ptr<Style>  theme;
+    InputDialog             rename;
+    MessageBox              question {MessageBox::Kind::Question};
+    FileDialog              picker;
+    Widget                  header {&centralWidget()};
+    Label                   title {&header};
+    Spacer                  space {Orientation::Horizontal, 1, &header};
+    CheckBox                enabled {&header};
+    ComboBox                styles {&header};
+    std::shared_ptr<Action> nextStyle = std::make_shared<Action>("Next style");
+    TabWidget               tabs {&centralWidget()};
+    ScrollArea              area;
+    Splitter                panes;
+    GroupBox                profile {&panes.first()}, preview {&panes.second()};
+    Label                   projectName {&profile.content()};
+    LineEdit                projectField {&profile.content()};
+    Label                   modeLabel {&profile.content()};
+    ComboBox                mode {&profile.content()};
+    StackedWidget           cards {&preview.content()};
+    Label                   summary;
+    ListView                projectList;
+    Frame                   controls {&area.content()};
+    LineEdit                input {&controls};
+    Widget                  group {&controls};
+    RadioButton             active {status, &group}, planned {status, &group};
+    Button                  submit {&controls};
+    Slider                  slider {&controls};
+    ProgressBar             progress {&controls};
+    Label                   percent {&controls};
+    ScrollBar               position {&area.content(), Orientation::Horizontal};
+    Widget                  views {&area.content()};
+    Label                   listLabel {&views}, tableLabel {&views}, treeLabel {&views};
+    ListView                list {&views};
+    TableView               table {&views};
+    TreeView                tree {&views};
+    GroupBox                buttons, fields, ranges;
+    CheckBox                allowCount {&buttons.content()};
+    Button                  increment {&buttons.content()};
+    CheckBox                allowReset {&buttons.content()};
+    Button                  reset {&buttons.content()};
+    Switch                  allowPresets {&buttons.content()};
+    Button                  presets {&buttons.content()};
+    Menu                    counts {&presets};
+    Label                   counter {&buttons.content()};
+    int                     clicks = 0;
+    Label                   subjectLabel {&fields.content()};
+    LineEdit                subject {&fields.content()};
+    Label                   ownerLabel {&fields.content()};
+    LineEdit                ownerField {&fields.content()};
+    Label                   priorityLabel {&fields.content()};
+    ComboBox                priority {&fields.content()};
+    Label                   taskPreview {&fields.content()};
+    Label                   rangeLabel {&ranges.content()};
+    SpinBox<int>            percentage {&ranges.content()};
+    Slider                  rangeSlider {&ranges.content()};
+    Separator               line {&ranges.content()};
+    ProgressBar             rangeProgress {&ranges.content()};
+    ScrollBar               rangeBar {&ranges.content(), Orientation::Horizontal};
+    Spacer                  rangeSpace {Orientation::Vertical, 1, &ranges.content()};
+    ScrollArea              canvas;
+    ListView                namesView;
+    TableView               dataView;
+    TreeView                hierarchy;
+    GroupBox                states;
 
     Widget   notes;
     LineEdit noteTitle {&notes};

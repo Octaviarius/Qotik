@@ -117,6 +117,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
             Delegate
             Selection
             ItemView
+            ViewModel
             ItemModel
             ComboBox
             LineEdit

@@ -342,7 +342,8 @@ styles as each control lands. Use one branch per feature.
 | TRISTATE-146 ✓ | Support partially checked boxes. |
 | SWITCH-147 ✓ | Present a sliding toggle. |
 | SPINBOX-148 ✓ | Step and edit numeric values with `SpinBox<T>`. |
-| COMBOMODEL-149 | Bind a combo box to an external model. |
+| MODELAPI-264 ✓ | Give each list, table and tree an editable default model. Expose structural edits through ItemModel. |
+| COMBOMODEL-149 | Use the same model contract for combo boxes, including external models and the existing setItems API. |
 | COMBOEDIT-150 | Edit combo box text. |
 | COMPLETER-151 | Suggest matching entries during input. |
 | BUSY-152 | Show indeterminate progress. |

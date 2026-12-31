@@ -7,6 +7,7 @@
 #include <qotik/core/Signal.h>
 #include <qotik/widgets/Widgets.h>
 #include <string>
+#include <vector>
 
 namespace qotik
 {
@@ -52,8 +53,13 @@ struct ModelIndex
     }
 };
 
-/** \brief GUI-thread source for list, table and tree views. Use column zero to access descendants.
- * Notify observers after each mutation. Keep the model alive during synchronous notification. */
+/** \brief GUI-thread source for item views. Use column zero to access descendants.
+ *
+ * Read-only sources need only implement the queries. Optional editing operations
+ * reject changes by default. Notify observers after committing a mutation.
+ * Emit rowsInserted for appends that preserve all indices and reset when existing
+ * keys or sibling positions become invalid. Keep the model alive during notification.
+ */
 class ItemModel
 {
 public:
@@ -75,6 +81,61 @@ public:
     {
         (void)cell;
         (void)text;
+        return false;
+    }
+
+    /** \brief Requests a common column count. \param columns Positive number of fields.
+     * \return True if accepted. An actual change invalidates all indices. */
+    virtual bool setColumnCount(int columns)
+    {
+        (void)columns;
+        return false;
+    }
+
+    /** \brief Appends one row, empty by default. Existing indices stay valid.
+     * \param values Initial cells. \param parent Parent in column zero, or root.
+     * \return First cell of the new row, or an invalid index if unsupported. */
+    virtual ModelIndex appendRow(std::vector<std::string> values = {}, ModelIndex parent = {})
+    {
+        (void)values;
+        (void)parent;
+        return {};
+    }
+
+    /** \brief Appends sibling rows in one operation. Existing indices stay valid.
+     * \param rows Initial rows. \param parent Parent in column zero, or root.
+     * \return First new cell, or an invalid index for an empty batch or unsupported operation. */
+    virtual ModelIndex appendRows(std::vector<std::vector<std::string>> rows, ModelIndex parent = {})
+    {
+        (void)rows;
+        (void)parent;
+        return {};
+    }
+
+    /** \brief Inserts before a sibling. Insertion at the end is an append.
+     * \param row Zero-based position. \param values Initial cells. \param parent Parent in column zero, or root.
+     * \return New first cell, or an invalid index if rejected. Reacquire old indices after reset. */
+    virtual ModelIndex insertRow(int row, std::vector<std::string> values = {}, ModelIndex parent = {})
+    {
+        (void)row;
+        (void)values;
+        (void)parent;
+        return {};
+    }
+
+    /** \brief Removes a row and its descendants, invalidating all indices.
+     * \param row Zero-based sibling position. \param parent Parent in column zero, or root.
+     * \return True if the row was removed. */
+    virtual bool removeRow(int row, ModelIndex parent = {})
+    {
+        (void)row;
+        (void)parent;
+        return false;
+    }
+
+    /** \brief Removes all rows, retaining the column count. \return True if accepted. */
+    virtual bool clear()
+    {
         return false;
     }
 

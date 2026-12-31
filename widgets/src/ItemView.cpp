@@ -2,6 +2,8 @@
 #include <cmath>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/ItemView.h>
+#include <qotik/widgets/StringModel.h>
+
 namespace qotik
 {
 namespace
@@ -31,6 +33,7 @@ namespace
         }
     };
 } // namespace
+
 ItemView::ItemView(Widget* parent)
     : Widget(parent)
 {
@@ -47,26 +50,33 @@ ItemView::ItemView(Widget* parent)
 
         update();
     });
+
+    setModel(nullptr);
 }
 
 ItemView::~ItemView() = default;
+
 void ItemView::setModel(std::shared_ptr<ItemModel> next)
 {
+    if (!next)
+    {
+        next = std::make_shared<StringModel>();
+    }
+
     if (source == next)
     {
         return;
     }
 
-    dataConnection.disconnect();
-    insertConnection.disconnect();
-    resetConnection.disconnect();
-    source = std::move(next);
-    if (source)
-    {
-        dataConnection   = source->dataChanged.connect([this](ModelIndex index) { update(visualRect(index)); });
-        insertConnection = source->rowsInserted.connect([this]() { refresh(false); });
-        resetConnection  = source->reset.connect([this]() { refresh(true); });
-    }
+    // Subscribe before detaching so an allocation failure preserves the current model.
+    ScopedConnection data(next->dataChanged.connect([this](ModelIndex index) { update(visualRect(index)); }));
+    ScopedConnection inserted(next->rowsInserted.connect([this]() { refresh(false); }));
+    ScopedConnection reset(next->reset.connect([this]() { refresh(true); }));
+
+    dataConnection   = std::move(data);
+    insertConnection = std::move(inserted);
+    resetConnection  = std::move(reset);
+    source           = std::move(next);
 
     refresh(true);
 }

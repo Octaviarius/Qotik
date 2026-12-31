@@ -21,16 +21,25 @@ namespace qotik
 class ItemView : public Widget
 {
 public:
-    /** \brief Creates an empty view. \param parent Optional owner. */
+    /** \brief Creates a view with its own empty, one-column StringModel. \param parent Optional owner. */
     QOTIK_WIDGETS_EXPORT explicit ItemView(Widget* parent = nullptr);
     /** \brief Detaches model observers. */
     QOTIK_WIDGETS_EXPORT ~ItemView() override;
-    /** \brief Replaces the data source. \param source Shared model, or null to detach. */
+    /** \brief Replaces the data source and clears selection, editing and scroll position.
+     * \param source Shared model, or null for a fresh empty StringModel.
+     * Assigning the current model again preserves view state. */
     QOTIK_WIDGETS_EXPORT void setModel(std::shared_ptr<ItemModel> source);
-    /** \brief Returns the borrowed data source. */
+    /** \brief Returns the non-null borrowed model for direct access on the GUI thread.
+     * Use sharedModel() to keep it alive across a source change or view destruction. */
     ItemModel* model() const noexcept
     {
         return source.get();
+    }
+
+    /** \brief Returns a shared reference to the model. Each view retains its own selection and scroll position. */
+    std::shared_ptr<ItemModel> sharedModel() const noexcept
+    {
+        return source;
     }
 
     /** \brief Returns the preferred viewport extent. */
