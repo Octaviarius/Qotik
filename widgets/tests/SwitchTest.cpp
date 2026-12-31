@@ -48,11 +48,13 @@ bool checkActivation()
         MouseButton::Left,
         0
     };
+
     const MouseEvent outside = {
         {-1, 7},
         MouseButton::Left,
         0
     };
+
     host.mousePressEvent(caption);
     host.mouseMoveEvent(outside);
     host.mouseReleaseEvent(outside);

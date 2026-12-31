@@ -236,11 +236,13 @@ bool checkInput()
         MouseButton::Left,
         0
     };
+
     const MouseEvent bottom = {
         {x, box.size().height() * 3 / 4},
         MouseButton::Left,
         0
     };
+
     host.mousePressEvent(top);
     host.mouseReleaseEvent(bottom);
     if (box.value() != 15)
