@@ -3,7 +3,7 @@
  * \brief Shared UTF-8 documents.
  */
 #pragma once
-
+#include <deque>
 #include <qotik/core/Signal.h>
 #include <qotik/widgets/TextCursor.h>
 #include <qotik/widgets/Widgets.h>
@@ -36,7 +36,8 @@ public:
         return m_text;
     }
 
-    /** \brief Resets the document. \param text Valid UTF-8 compatible with the line mode.
+    /** \brief Resets the document and clears the history of up to 128 edits. \param text Valid UTF-8 compatible with
+     * the line mode.
      * \throws std::invalid_argument For invalid input. */
     QOTIK_WIDGETS_EXPORT void setText(const std::string& text);
     /** \brief Replaces a selection or inserts at the caret.
@@ -45,7 +46,39 @@ public:
     QOTIK_WIDGETS_EXPORT void                     replace(TextCursor cursor, const std::string& text);
     Signal<std::size_t, std::size_t, std::size_t> changed; /**< Start, removed and inserted byte counts after each edit.
                                                             */
+    /** \brief Returns whether an edit can be reversed. */
+    bool canUndo() const noexcept
+    {
+        return applied != 0;
+    }
+
+    /** \brief Returns whether an edit can be replayed. */
+    bool canRedo() const noexcept
+    {
+        return applied < history.size();
+    }
+
+    /** \brief Reverses the last replacement and notifies all views. \return Whether text changed. */
+    QOTIK_WIDGETS_EXPORT bool undo();
+    /** \brief Replays the next replacement and notifies all views. \return Whether text changed. */
+    QOTIK_WIDGETS_EXPORT bool redo();
+    /** \brief Discards previous and pending edits without changing the text. */
+    void clearHistory() noexcept
+    {
+        history.clear();
+        applied = 0;
+    }
+
 private:
+    struct Edit
+    {
+        std::size_t start;
+        std::string removed, inserted;
+    };
+
+    std::deque<Edit> history;
+    std::size_t      applied = 0;
+
     void        validate(const std::string& value) const;
     const bool  m_multiline;
     std::string m_text;

@@ -44,6 +44,7 @@ void TextModel::validate(const std::string& value) const
 void TextModel::setText(const std::string& value)
 {
     validate(value);
+    clearHistory();
     if (m_text == value)
     {
         return;
@@ -64,7 +65,44 @@ void TextModel::replace(TextCursor cursor, const std::string& value)
         return;
     }
 
-    m_text.replace(start, removed, value);
+    Edit change {start, m_text.substr(start, removed), value};
+    history.resize(applied);
+    history.push_back(std::move(change));
+    m_text.replace(start, removed, history.back().inserted);
+    if (history.size() > 128)
+    {
+        history.pop_front();
+    }
+
+    applied = history.size();
     changed(start, removed, inserted);
+}
+
+bool TextModel::undo()
+{
+    if (!canUndo())
+    {
+        return false;
+    }
+
+    const auto& edit = history[applied - 1];
+    m_text.replace(edit.start, edit.inserted.size(), edit.removed);
+    --applied;
+    changed(edit.start, edit.inserted.size(), edit.removed.size());
+    return true;
+}
+
+bool TextModel::redo()
+{
+    if (!canRedo())
+    {
+        return false;
+    }
+
+    const auto& edit = history[applied];
+    m_text.replace(edit.start, edit.removed.size(), edit.inserted);
+    ++applied;
+    changed(edit.start, edit.removed.size(), edit.inserted.size());
+    return true;
 }
 } // namespace qotik
