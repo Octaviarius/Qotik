@@ -86,6 +86,9 @@ int main()
             }
         };
 
+        // Exercise both admission and reuse before comparing against the
+        // vector renderer. Clear on each pass to reset overlap history.
+        for (int pass = 0; pass < 12; ++pass)
         {
             Painter p(cached);
             p.clear(background);

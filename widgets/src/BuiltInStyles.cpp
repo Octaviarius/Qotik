@@ -27,6 +27,7 @@ namespace detail
             Color                  base;
             Color                  edge;
             float                  width;
+            unsigned               uses;
             std::unique_ptr<Image> image;
         };
 
@@ -53,24 +54,38 @@ namespace detail
             }
 
             auto& cache = **storage;
-            for (const auto& tile : cache.entries)
+            for (auto& tile : cache.entries)
             {
                 if (tile.extent == r.size() && tile.background == background && tile.base == base && tile.edge == edge
                     && tile.width == width)
                 {
+                    if (!tile.image)
+                    {
+                        // A WIC surface and its first upload cost many vector draws.
+                        // Keep cold entries as keys only until they see sustained use.
+                        if (tile.uses < 16)
+                        {
+                            ++tile.uses;
+                            render(painter);
+                            return;
+                        }
+
+                        std::unique_ptr<Image> image(new Image(r.size()));
+                        {
+                            Painter offscreen(*image);
+                            offscreen.clear(background);
+                            render(offscreen);
+                        }
+
+                        tile.image = std::move(image);
+                    }
+
                     painter.drawImage(RectF(r), *tile.image);
                     return;
                 }
             }
 
-            Tile tile {r.size(), background, base, edge, width, std::unique_ptr<Image>(new Image(r.size()))};
-            {
-                Painter offscreen(*tile.image);
-                offscreen.clear(background);
-                render(offscreen);
-            }
-
-            painter.drawImage(RectF(r), *tile.image);
+            Tile tile {r.size(), background, base, edge, width, 1, nullptr};
             if (cache.entries.size() < 4)
             {
                 cache.entries.push_back(std::move(tile));
@@ -80,6 +95,8 @@ namespace detail
                 cache.entries[cache.next] = std::move(tile);
                 cache.next                = (cache.next + 1) % cache.entries.size();
             }
+
+            render(painter);
         }
     };
 } // namespace detail
