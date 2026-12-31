@@ -29,6 +29,7 @@
 #include <qotik/widgets/Splitter.h>
 #include <qotik/widgets/StringModel.h>
 #include <qotik/widgets/StyleRegistry.h>
+#include <qotik/widgets/Switch.h>
 #include <qotik/widgets/TabWidget.h>
 #include <qotik/widgets/TableView.h>
 #include <qotik/widgets/TextEdit.h>
@@ -325,7 +326,7 @@ public:
 
                     if (page == 2)
                     {
-                        samples = {&increment, &reset, &allowCount, &allowReset};
+                        samples = {&increment, &reset, &allowCount, &allowReset, &allowPresets, &presets};
                     }
 
                     if (page == 3)
@@ -472,6 +473,9 @@ private:
         allowReset.setChecked(true);
         allowReset.toggled.connect([this](bool on) { reset.setEnabled(on); });
         reset.setText("Reset");
+        allowPresets.setText("Allow presets");
+        allowPresets.setChecked(true);
+        allowPresets.toggled.connect([this](bool on) { presets.setEnabled(on); });
         presets.setText("Set count");
         presets.setMenu(&counts);
         for (int value : {0, 10, 100})
@@ -637,6 +641,7 @@ private:
     Button                       increment {&buttons.content()};
     CheckBox                     allowReset {&buttons.content()};
     Button                       reset {&buttons.content()};
+    Switch                       allowPresets {&buttons.content()};
     Button                       presets {&buttons.content()};
     Menu                         counts {&presets};
     Label                        counter {&buttons.content()};

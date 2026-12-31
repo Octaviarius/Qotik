@@ -29,6 +29,7 @@ add_library(QotikWidgets
     src/BuiltInStyles.cpp
     src/Button.cpp
     src/CheckBox.cpp
+    src/Switch.cpp
     src/Label.cpp
     src/Pressable.cpp
     src/Style.cpp
@@ -85,6 +86,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
             ToolBar
             ToolButton
             ButtonMenu
+            Switch
             MenuBar
             Menu
             Separator

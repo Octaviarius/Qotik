@@ -495,6 +495,39 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
             return;
         }
 
+        case Control::Switch:
+        {
+            if (!text)
+            {
+                return;
+            }
+
+            const auto& palette = colors(o);
+            const auto  track   = part(StylePart::Track);
+            const auto  handle  = part(StylePart::Handle);
+            const bool  enabled = o.states.testFlag(State::Enabled);
+            const bool  checked = o.states.testFlag(State::Checked);
+            const bool  active  = enabled && (o.states.testFlag(State::Hovered) || o.states.testFlag(State::Pressed));
+            const auto  accent  = palette.accent.color(o.states);
+
+            Box channel;
+            channel.shape      = shape(Primitive::Track, track);
+            channel.background = checked ? accent : palette.track;
+            channel.border     = Pen(checked || active ? accent : palette.border, metric(Metric::BorderWidth));
+            p.drawBox(track, channel);
+
+            Box thumb;
+            thumb.shape      = shape(Primitive::Handle, handle);
+            thumb.background = checked ? palette.onAccent : !enabled ? palette.muted : active ? accent : palette.text;
+            p.drawBox(handle, thumb);
+
+            TextOption label = *text;
+            label.rect       = part(StylePart::Contents);
+            drawPrimitive(p, Primitive::Text, label);
+            focus(Primitive::Track, track);
+            return;
+        }
+
         case Control::ComboBox:
         case Control::LineEdit:
         {

@@ -143,6 +143,33 @@ Rect Style::partRect(Control control, PartId part, const StyleOption& option) co
             }
 
             break;
+        case Control::Switch:
+        {
+            // Keep both end positions visible when the switch is narrower than its hint.
+            const int height = (std::min)(indicator, (std::max)(1, r.width() / 2));
+            const int width  = (std::min)(r.width(), 2 * height);
+            const int top    = r.y() + (r.height() - height) / 2;
+            if (part == StylePart::Track)
+            {
+                return {r.x(), top, width, height};
+            }
+
+            if (part == StylePart::Handle && height > 0)
+            {
+                const int inset    = (std::min)(2, (height - 1) / 2);
+                const int x        = option.states.testFlag(State::Checked) ? width - height : 0;
+                const int diameter = height - 2 * inset;
+                return {r.x() + x + inset, top + inset, diameter, diameter};
+            }
+
+            if (part == StylePart::Contents)
+            {
+                return r.adjusted(width + int(metric(Metric::Spacing)), 0, 0, 0);
+            }
+
+            break;
+        }
+
         case Control::ComboBox:
             if (part == StylePart::Contents)
             {
@@ -270,6 +297,17 @@ PartId Style::hitTest(Control control, Point point, const StyleOption& option) c
         return inside ? StylePart::Track : StylePart::None;
     }
 
+    if (control == Control::Switch)
+    {
+        if (contains(Primitive::Handle, partRect(control, StylePart::Handle, option), point))
+        {
+            return StylePart::Handle;
+        }
+
+        return contains(Primitive::Track, partRect(control, StylePart::Track, option), point) ? StylePart::Track :
+                                                                                                StylePart::Body;
+    }
+
     if (control == Control::ComboBox && partRect(control, StylePart::Arrow, option).contains(point))
     {
         return StylePart::Arrow;
@@ -308,6 +346,9 @@ Size Style::sizeFromContents(Control control, Size size, const StyleOption& opti
             return slider && slider->orientation == Orientation::Vertical ? Size(side, 120) : Size(120, side);
         }
 
+        case Control::Switch:
+            return {2 * side + (size.width() ? int(metric(Metric::Spacing)) : 0) + size.width(),
+                    (std::max)(side, size.height())};
         case Control::ComboBox:
         case Control::LineEdit:
         {

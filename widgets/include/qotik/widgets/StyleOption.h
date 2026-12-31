@@ -82,6 +82,7 @@ enum class Control : unsigned
     ToolButton,          /**< A toolbar command with a TextOption and optional icon. */
     MenuItem,            /**< Menu heading or command with a TextOption. */
     ToolTip,             /**< Entire help bubble with a TextOption and outer bounds. */
+    Switch,              /**< Two-position track and caption with a TextOption. */
     CustomBase = 0x10000 /**< CustomBase control identifier. */
 };
 
