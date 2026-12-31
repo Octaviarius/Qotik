@@ -182,3 +182,63 @@ worker threads, locks or platform APIs. P0 covers M1 through M5.
 | LISTVIEW-072 ✓ | Display lists. |
 | TABLEVIEW-073 ✓ | Display tables. |
 | TREEVIEW-074 ✓ | Display trees. |
+
+
+## Drawing and style redesign
+
+Work through stages 1 to 4 in order. Preserve existing registry names, the
+single event loop and C++11 static and shared builds. Check pixel output,
+hit geometry, allocations on simple paths and library sizes as the API evolves.
+
+### 1. Gui drawing primitives (P0)
+
+| Feature | Deliverable |
+|---|---|
+| SHAPE-077 | Share normalized rectangle, capsule, ellipse, slanted and custom path contours between drawing and picking. |
+| PATHCLIP-078 | Intersect arbitrary paths with the painter clip across transforms and saved states. |
+| BOX-079 | Draw a shape with fill, inside border and opacity, fast paths and visual bounds. Keep layout and widget data out of Box. |
+
+### 2. Style interface (P0)
+
+| Feature | Deliverable |
+|---|---|
+| STYLEAPI-080 | Introduce primitive and control dispatch with custom IDs, states, typed options, checked casts without RTTI, metrics, part geometry, hit tests, content sizing and CommonStyle. Use the same control API for sliders and buttons. |
+
+### 3. Inherited appearance (P0)
+
+| Feature | Deliverable |
+|---|---|
+| PALETTES-081 | Resolve expanded palettes independently of styles at application, subtree and widget level. Propagate style and palette changes, invalidate layout and paint, and support registered styles. |
+
+### 4. Widget migration (P0)
+
+| Feature | Deliverable |
+|---|---|
+| CONTROLS-082 | Initialize options centrally and migrate labels, buttons, toggles, frames, progress, sliders, scrolling, editors, combo boxes, views and delegates. Migrate built-in styles and demos and remove old drawing hooks. |
+| INKBOUNDS-083 | Propagate visual damage outside layout bounds while preserving parent clips and hit areas. |
+
+### 5. Extended graphics (P1 unless noted)
+
+| Feature | Deliverable |
+|---|---|
+| LAYERS-084 | Add optional BoxEffects and layered backgrounds including gradients. |
+| EDGES-085 | Support per-side borders and offset outlines. |
+| BEVEL-086 | Draw raised, sunken, ridge and groove relief. |
+| SHADOW-087 | Render and cache inner and outer shadows with spread, offset and blur. |
+| IMAGEFILL-088 | Support original, stretch, contain, cover, tile and nine-slice image fills. |
+| WIDGETICON-089 | Use ICON-025 for state and DPI aware widget icons. |
+| BACKDROP-090 | Add optional backdrop blur (P2). |
+
+### 6. Style gallery (P1 and P2)
+
+Keep the existing flat, Windows Classic, Fusion, Windows Modern and GTK
+styles usable during migration. Extend them progressively as effects land.
+Include live palette and style switching in the examples.
+
+| Feature | Deliverable |
+|---|---|
+| THEMES-091 | Refine flat, Classic and Fusion and add Brutalism (P1). |
+| DESKTOP-092 | Refine Fluent and Adwaita and add Breeze (P1). |
+| ANDROID-093 | Add Holo and Material 3 (P1). |
+| GLOSS-094 | Add XP Luna and Aqua (P2). |
+| DEPTH-095 | Add Neumorphism and Glassmorphism (P2). |
