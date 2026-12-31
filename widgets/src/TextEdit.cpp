@@ -1,8 +1,205 @@
+#include <algorithm>
 #include <cmath>
+#include <limits>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/TextEdit.h>
 namespace qotik
 {
+struct TextEdit::Document
+{
+    struct Block
+    {
+        std::size_t begin, end;
+        float       top, advance;
+        TextLayout  layout;
+    };
+
+    // Keep hard line breaks inside the native layout. This preserves the
+    // separate caret and selection positions on either side of a newline.
+    static std::size_t boundary(const std::string& value, std::size_t begin, std::size_t limit)
+    {
+        for (int i = 0; i < 16; ++i)
+        {
+            const auto next = value.find('\n', begin);
+            if (next == std::string::npos || next + 1 >= limit)
+            {
+                return limit;
+            }
+
+            begin = next + 1;
+        }
+
+        return begin;
+    }
+
+    Document(const std::string& value, const Font& font, int width, float limit, const Document* previous)
+        : font(font)
+        , width(width)
+    {
+        // Keep contextual shaping, CRLF and bidirectional runs in a single
+        // native layout. Small documents need no retained copy or index.
+        if (value.size() < 256 || boundary(value, 0, value.size()) == value.size()
+            || std::any_of(value.begin(), value.end(), [](unsigned char c) {
+                   return c != '\n' && (c < 32 || c > 126);
+               }))
+        {
+            blocks.push_back({0, value.size(), 0, 0, TextLayout(value, font, float(width))});
+            height                 = blocks.front().layout.size().height();
+            blocks.front().advance = height;
+            return;
+        }
+
+        if (previous && (!(previous->font == font) || previous->width != width || previous->source.empty()))
+        {
+            previous = nullptr;
+        }
+
+        // Match entire unchanged suffix blocks even when an edit inserted or
+        // removed hard line breaks. A match must start on a new paragraph.
+        std::size_t suffix = value.size();
+        std::size_t tail   = previous ? previous->blocks.size() : 0;
+        while (tail)
+        {
+            const auto& block  = previous->blocks[tail - 1];
+            const auto  length = block.end - block.begin;
+            if (length > suffix || (length < suffix && value[suffix - length - 1] != '\n')
+                || value.compare(suffix - length, length, previous->source, block.begin, length) != 0)
+            {
+                break;
+            }
+
+            suffix -= length;
+            --tail;
+        }
+
+        // Avoid accumulating tiny blocks after repeated prepends.
+        if (suffix && suffix < value.size() && boundary(value, 0, value.size()) > suffix)
+        {
+            const auto& first  = previous->blocks[tail++];
+            suffix            += first.end - first.begin;
+        }
+
+        std::size_t begin = 0;
+        while (begin < value.size())
+        {
+            if (begin >= suffix)
+            {
+                const auto& old = previous->blocks[tail++];
+                const auto  end = begin + (old.end - old.begin);
+                blocks.push_back({begin, end, height, old.advance, old.layout});
+                height += old.advance;
+                begin   = end;
+            }
+            else
+            {
+                const auto  end      = boundary(value, begin, suffix);
+                const auto  index    = blocks.size();
+                const auto* old      = index < tail ? &previous->blocks[index] : nullptr;
+                const bool  matches  = old && old->end - old->begin == end - begin
+                                    && value.compare(begin, end - begin, previous->source, old->begin, end - begin) == 0;
+                const auto* prior    = blocks.empty() ? nullptr : &blocks.back();
+                const auto  length   = end - begin;
+                const bool  repeated = prior && prior->end - prior->begin == length
+                                    && value.compare(begin, length, value, prior->begin, length) == 0;
+                const auto  native   = matches  ? old->layout :
+                                       repeated ? prior->layout :
+                                                  TextLayout(value.substr(begin, length), font, float(width));
+                // A nonfinal block ends in LF. Its trailing empty line belongs
+                // to the next block. Sum unrounded logical heights.
+                const float advance  = end == value.size() ? native.size().height() : native.caret(length).y();
+                blocks.push_back({begin, end, height, advance, native});
+                height += advance;
+                begin   = end;
+            }
+
+            // The full-width pass can stop once a scrollbar is inevitable.
+            if (height > limit)
+            {
+                return;
+            }
+        }
+
+        source = value;
+    }
+
+    RectF caret(std::size_t offset) const
+    {
+        auto it = std::upper_bound(blocks.begin(), blocks.end(), offset, [](std::size_t at, const Block& b) {
+            return at < b.begin;
+        });
+        --it;
+        auto rect = it->layout.caret(offset - it->begin);
+        rect.translate(0, it->top);
+        return rect;
+    }
+
+    std::vector<Block>::const_iterator blockAt(float position) const
+    {
+        auto it = std::upper_bound(blocks.begin(), blocks.end(), position, [](float y, const Block& b) {
+            return y < b.top;
+        });
+
+        if (it != blocks.begin())
+        {
+            --it;
+        }
+
+        return it;
+    }
+
+    std::size_t hitTest(PointF point) const
+    {
+        const auto it = blockAt(point.y());
+        return it->begin + it->layout.hitTest({point.x(), point.y() - it->top});
+    }
+
+    void highlight(Painter& painter, PointF origin, TextCursor cursor, Color color) const
+    {
+        const auto clip = painter.clipRect();
+        for (auto it = blockAt(clip.top() - origin.y()); it != blocks.end() && it->top + origin.y() < clip.bottom();
+             ++it)
+        {
+            const auto& block = *it;
+            auto        first = (std::max)(cursor.start(), block.begin);
+            auto        last  = (std::min)(cursor.end(), block.end);
+            if (first < last)
+            {
+                const auto start = PointF(origin.x(), origin.y() + block.top);
+                for (auto r : block.layout.selection(first - block.begin, last - block.begin))
+                {
+                    painter.fillRect(RectF(start + r.topLeft(), r.size()), color);
+                }
+            }
+        }
+    }
+
+    void draw(Painter& painter, PointF origin) const
+    {
+        // Include neighbors at both edges so glyph overhang survives clipping.
+        const auto clip = painter.clipRect();
+        auto       it   = blockAt(clip.top() - origin.y());
+        if (it != blocks.begin())
+        {
+            --it;
+        }
+
+        for (; it != blocks.end(); ++it)
+        {
+            painter.drawTextLayout({origin.x(), origin.y() + it->top}, it->layout);
+            if (it->top + origin.y() >= clip.bottom())
+            {
+                break;
+            }
+        }
+    }
+
+    Font               font;
+    int                width;
+    std::string        source;
+    std::vector<Block> blocks;
+    float              height = 0;
+};
+
 TextEdit::TextEdit(Widget* parent)
     : LineEdit(parent, true)
 {
@@ -32,22 +229,25 @@ void TextEdit::reflow()
         return;
     }
 
-    auto shape = [this]() {
-        paragraph.reset(new TextLayout(text(), style().font, static_cast<float>(viewport.width())));
-    };
-
-    shape();
-    const int  width    = bar.sizeHint().width();
-    const bool overflow = paragraph->size().height() > viewport.height() && width > 0 && width < viewport.width();
+    const int                 width     = bar.sizeHint().width();
+    const bool                canScroll = width > 0 && width < viewport.width();
+    const float               unlimited = (std::numeric_limits<float>::max)();
+    std::unique_ptr<Document> next(new Document(text(),
+                                                style().font,
+                                                viewport.width(),
+                                                canScroll ? static_cast<float>(viewport.height()) : unlimited,
+                                                paragraph.get()));
+    const bool                overflow = canScroll && next->height > viewport.height();
     if (overflow)
     {
         bar.setGeometry({viewport.right() - width, viewport.y(), width, viewport.height()});
         viewport = viewport.adjusted(0, 0, -width, 0);
-        shape();
+        next.reset(new Document(text(), style().font, viewport.width(), unlimited, paragraph.get()));
     }
 
+    paragraph = std::move(next);
     bar.setPageSize(viewport.height());
-    bar.setRange(0, (std::max)(0, static_cast<int>(std::ceil(paragraph->size().height())) - viewport.height()));
+    bar.setRange(0, (std::max)(0, static_cast<int>(std::ceil(paragraph->height)) - viewport.height()));
     bar.setVisible(overflow);
     cursorChangeEvent();
     update();
@@ -144,10 +344,7 @@ void TextEdit::paintEvent(Painter& painter)
     auto   current = textCursor();
     if (hasFocus() && current.hasSelection())
     {
-        for (auto r : paragraph->selection(current.anchor(), current.position()))
-        {
-            painter.fillRect(RectF(origin + r.topLeft(), r.size()), palette().textSelection);
-        }
+        paragraph->highlight(painter, origin, current, palette().textSelection);
     }
 
     painter.setPen(text().empty() || !isEnabled() ? palette().muted : palette().text);
@@ -158,7 +355,7 @@ void TextEdit::paintEvent(Painter& painter)
     }
     else
     {
-        painter.drawTextLayout(origin, *paragraph);
+        paragraph->draw(painter, origin);
     }
 
     if (hasFocus() && !isReadOnly())

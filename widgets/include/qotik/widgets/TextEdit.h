@@ -37,12 +37,6 @@ protected:
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
     /** \brief Handles vertical movement and line breaks. \param event Key input. */
     QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
-    /** \brief Rebuilds text geometry even when external notifications are blocked. */
-    void textChangeEvent() override
-    {
-        reflow();
-    }
-
     /** \brief Rewraps the document. \param event New extent. */
     void resizeEvent(const ResizeEvent& event) override
     {
@@ -52,6 +46,12 @@ protected:
 
     /** \brief Recomputes line and scroll metrics. */
     void styleChangeEvent() override
+    {
+        reflow();
+    }
+
+    /** \brief Reflows the changed document before notifying external observers. */
+    void textChangeEvent() override
     {
         reflow();
     }
@@ -70,11 +70,13 @@ protected:
     QOTIK_WIDGETS_EXPORT void cursorChangeEvent() override;
 
 private:
-    QOTIK_WIDGETS_EXPORT void   reflow();
-    ScrollBar                   bar {this};
-    Rect                        viewport;
-    std::unique_ptr<TextLayout> paragraph;
-    float                       preferredX = -1;
+    struct Document;
+
+    QOTIK_WIDGETS_EXPORT void reflow();
+    ScrollBar                 bar {this};
+    Rect                      viewport;
+    std::unique_ptr<Document> paragraph;
+    float                     preferredX = -1;
 };
 
 /** \} */
