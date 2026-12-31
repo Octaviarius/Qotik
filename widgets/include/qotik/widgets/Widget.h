@@ -238,7 +238,9 @@ public:
      */
     QOTIK_WIDGETS_EXPORT static void setDefaultPalette(const Palette* palette);
 
-    /** \brief Returns the preferred extent from the installed layout or an empty size. */
+    /** \brief Returns the preferred extent from the installed layout or an empty size.
+     * Overrides should derive this from content and style, independently of assigned geometry.
+     * Call updateGeometry() whenever the preferred extent may change. */
     QOTIK_WIDGETS_EXPORT virtual Size sizeHint() const;
     /** \brief Installs an owned layout for all direct children. \param layout New layout or null for manual placement.
      */
@@ -254,7 +256,8 @@ public:
     /** \brief Immediately arranges this subtree. Attached windows also do this before painting. */
     QOTIK_WIDGETS_EXPORT void activateLayout();
 
-    /** \brief Requests a layout pass and repaint when the size hint may have changed. */
+    /** \brief Invalidates the preferred extent here and on all ancestors.
+     * Requests a layout pass and repaint when attached to a window. */
     QOTIK_WIDGETS_EXPORT void updateGeometry() const;
 
     /** \brief Returns the layout constraints. */
@@ -266,10 +269,18 @@ public:
     /** \brief Updates layout constraints. \param value New policy.
      * \throws std::invalid_argument For negative or reversed limits. */
     QOTIK_WIDGETS_EXPORT void setSizePolicy(const SizePolicy& value);
-    /** \brief Returns the size hint constrained by the policy. */
+    /** \brief Returns the size hint constrained by the policy, cached until updateGeometry().
+     * Changes to the effective style or the size policy invalidate this value automatically. */
     Size preferredSize() const
     {
-        return m_policy.bounded(sizeHint());
+
+        if (!m_preferredValid)
+        {
+            m_preferred      = m_policy.bounded(sizeHint());
+            m_preferredValid = true;
+        }
+
+        return m_preferred;
     }
 
     /** \brief Assigns a window-local Alt shortcut. First visible enabled match wins.
@@ -472,14 +483,16 @@ private:
     PartId m_pressed = None;
     bool   includes(const Widget* node) const noexcept;
 
-    bool m_focusable = false;
+    bool         m_focusable      = false;
+    mutable bool m_preferredValid = false;
 
     const Style*   m_style   = nullptr;
     const Palette* m_palette = nullptr;
     const Palette* paletteOverride() const noexcept;
     void           appearanceChanged(bool styleChanged, bool paletteChanged);
 
-    SizePolicy m_policy;
+    SizePolicy   m_policy;
+    mutable Size m_preferred;
 
     std::unique_ptr<Layout> m_layout;
 

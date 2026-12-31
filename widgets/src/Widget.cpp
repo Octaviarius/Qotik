@@ -145,7 +145,8 @@ void Widget::setParent(Widget* parent)
     }
 
     detach();
-    m_parent = parent;
+    m_parent         = parent;
+    m_preferredValid = false;
     if (parent && parent->m_layout)
     {
         parent->updateGeometry();
@@ -489,6 +490,7 @@ void Widget::appearanceChanged(bool styleChanged, bool paletteChanged)
         return;
     }
 
+    m_preferredValid = false;
     if (styleChanged)
     {
         styleChangeEvent();
@@ -549,9 +551,13 @@ void Widget::setDefaultPalette(const Palette* palette)
 
 void Widget::updateGeometry() const
 {
-    if (auto* host = window())
+    for (auto* node = this; node; node = node->m_parent)
     {
-        host->requestLayout();
+        node->m_preferredValid = false;
+        if (node->m_host)
+        {
+            node->m_host->requestLayout();
+        }
     }
 }
 
