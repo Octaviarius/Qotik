@@ -79,6 +79,16 @@ namespace detail
     {
     };
 
+    // Reuse the exact native pixels, including alpha and glyph antialiasing.
+    struct Patch
+    {
+        Rect                       region;
+        Color                      background = Color::Transparent;
+        bool                       ready      = false;
+        bool                       rejected   = false;
+        std::vector<std::uint32_t> pixels;
+    };
+
     struct UploadCache
     {
         struct Entry
@@ -88,8 +98,30 @@ namespace detail
             int                            pixels;
         };
 
+        // Store native results only for repeated, fully visible software
+        // blits. Direct2D still defines filtering and alpha rounding.
+        struct Scale : Patch
+        {
+            std::weak_ptr<ImageRevision> source;
+            bool                         hasBackground = false;
+        };
+
         std::vector<Entry> entries;
         int                pixels = 0;
+        std::vector<Scale> scales;
+        int                scaledPixels = 0;
+
+        // Repeated sizes may borrow unused upload space. Native uploads
+        // keep priority, with at most 5 MiB of combined pixel data.
+        void trim(int extra = 0)
+        {
+            constexpr int budget = 5 * 1024 * 1024 / 4;
+            while (!scales.empty() && (pixels + scaledPixels + extra > budget || scales.size() > 32))
+            {
+                scaledPixels -= int(scales.front().pixels.size());
+                scales.erase(scales.begin());
+            }
+        }
     };
 } // namespace detail
 
@@ -116,19 +148,47 @@ struct Image::Private final : detail::Surface
         detail::checkResult(result, "Image EndDraw");
     }
 
-    detail::ComPtr<ID2D1Bitmap> uploaded(detail::Surface& destination)
+    detail::ComPtr<ID2D1Bitmap> uploaded(detail::Surface& destination, bool fresh = false)
     {
-        // Bound the total retained pixel data to 4 MiB per render target.
+        // Bound native uploads to 4 MiB per render target.
         constexpr std::size_t capacity  = 8;
         constexpr int         maxPixels = 4 * 1024 * 1024 / 4;
         const bool            cacheable = extent.height() > 0 && extent.width() <= maxPixels / extent.height();
-        if (cacheable && revision && destination.uploads)
+        if (cacheable && destination.uploads)
         {
-            for (const auto& entry : destination.uploads->entries)
+            detail::UploadCache::Entry* spare = nullptr;
+            for (auto& entry : destination.uploads->entries)
             {
                 if (entry.revision == revision)
                 {
                     return entry.bitmap;
+                }
+
+                if (fresh && entry.revision.use_count() == 1)
+                {
+                    const auto size = entry.bitmap->GetPixelSize();
+                    if (size.width == UINT(extent.width()) && size.height == UINT(extent.height()))
+                    {
+                        spare = &entry;
+                    }
+                }
+            }
+
+            // A new software paint session has no queued reads of an
+            // expired upload. Keep the native allocation and refresh all rows.
+            if (spare)
+            {
+                BitmapPixels pixels;
+                if (pixels.map(bitmap.Get(), Rect({}, extent), WICBitmapLockRead)
+                    && SUCCEEDED(spare->bitmap->CopyFromMemory(nullptr, pixels.data, pixels.stride)))
+                {
+                    if (!revision)
+                    {
+                        revision = std::make_shared<detail::ImageRevision>();
+                    }
+
+                    spare->revision = revision;
+                    return spare->bitmap;
                 }
             }
         }
@@ -175,26 +235,13 @@ struct Image::Private final : detail::Surface
 
         cache.entries.push_back({revision, result, pixels});
         cache.pixels += pixels;
+        cache.trim();
         return result;
     }
 
-    // Reuse the exact native pixels, including alpha and glyph antialiasing.
-    struct Patch
-    {
-        Rect                       region;
-        Color                      background = Color::Transparent;
-        bool                       ready      = false;
-        bool                       rejected   = false;
-        std::vector<std::uint32_t> pixels;
-    };
+    using Scale = detail::UploadCache::Scale;
 
-    struct Scale : Patch
-    {
-        std::weak_ptr<detail::ImageRevision> source;
-        bool                                 hasBackground = false;
-    };
-
-    struct Caption : Patch
+    struct Caption : detail::Patch
     {
         detail::ComPtr<IDWriteTextLayout> layout;
         PointF                            origin;
@@ -202,10 +249,9 @@ struct Image::Private final : detail::Surface
         Color                             ink;
     };
 
-    std::unique_ptr<Scale>   scale;
     std::unique_ptr<Caption> caption;
-    Patch*                   captureSource = nullptr;
-    Color                    patchColor    = Color::Transparent;
+    bool                     captureCaption = false;
+    Color                    patchColor     = Color::Transparent;
 
     bool opaque() const
     {
@@ -232,46 +278,51 @@ struct Image::Private final : detail::Surface
 
     void captureImage() noexcept override
     {
-        const auto&   r = captureSource->region;
-        const WICRect area {r.x(), r.y(), r.width(), r.height()};
-        captureSource->ready    = SUCCEEDED(bitmap->CopyPixels(&area,
-                                                               UINT(r.width() * 4),
-                                                               UINT(captureSource->pixels.size() * 4),
-                                                               reinterpret_cast<BYTE*>(captureSource->pixels.data())));
-        captureSource->rejected = !captureSource->ready;
+        // A native command after the selected draw cancels capture.
+        // Trimming uploads may move the last scale before EndDraw.
+        detail::Patch& patch = captureCaption ? static_cast<detail::Patch&>(*caption) :
+                                                static_cast<detail::Patch&>(uploads->scales.back());
+        const auto&    r     = patch.region;
+        const WICRect  area {r.x(), r.y(), r.width(), r.height()};
+        patch.ready    = SUCCEEDED(bitmap->CopyPixels(&area,
+                                                      UINT(r.width() * 4),
+                                                      UINT(patch.pixels.size() * 4),
+                                                      reinterpret_cast<BYTE*>(patch.pixels.data())));
+        patch.rejected = !patch.ready;
     }
 
     bool reuse(const Private& source, RectF dest, bool& remember)
     {
         const auto& t = state.transform;
-        if (drawing || state.clip != RectF(damage) || !source.revision || t.a != 1 || t.d != 1 || t.b != 0 || t.c != 0
-            || t.x != 0 || t.y != 0 || dest.intersected(RectF(damage)) != dest || dest.size() == SizeF(source.extent)
-            || dest.width() * dest.height() > 262144 || std::floor(dest.x()) != dest.x()
-            || std::floor(dest.y()) != dest.y() || std::floor(dest.width()) != dest.width()
-            || std::floor(dest.height()) != dest.height())
+        if (drawing || state.clip != RectF(damage) || !uploads || !source.revision || t.a != 1 || t.d != 1 || t.b != 0
+            || t.c != 0 || t.x != 0 || t.y != 0 || dest.intersected(RectF(damage)) != dest
+            || dest.size() == SizeF(source.extent) || dest.width() * dest.height() > 262144
+            || std::floor(dest.x()) != dest.x() || std::floor(dest.y()) != dest.y()
+            || std::floor(dest.width()) != dest.width() || std::floor(dest.height()) != dest.height())
         {
             return false;
         }
 
         const Rect area(int(dest.x()), int(dest.y()), int(dest.width()), int(dest.height()));
-        if (!scale)
-        {
-            scale.reset(new Scale);
-        }
+        auto&      sizes = uploads->scales;
+        const auto match = std::find_if(sizes.begin(), sizes.end(), [&](const Scale& item) {
+            return item.region == area && item.hasBackground == pending
+                && (!pending || item.background == backgroundColor) && item.source.lock() == source.revision;
+        });
 
-        auto& s = *scale;
-        if (s.source.lock() != source.revision || s.region != area || s.hasBackground != pending
-            || (pending && s.background != backgroundColor))
+        if (match == sizes.end())
         {
-            s.source        = source.revision;
-            s.region        = area;
-            s.hasBackground = pending;
-            s.background    = backgroundColor;
-            s.ready = s.rejected = false;
-            s.pixels.clear();
+            Scale item;
+            item.source        = source.revision;
+            item.region        = area;
+            item.hasBackground = pending;
+            item.background    = backgroundColor;
+            sizes.push_back(std::move(item));
+            uploads->trim();
             return false;
         }
 
+        auto& s = *match;
         if (s.rejected)
         {
             return false;
@@ -297,9 +348,23 @@ struct Image::Private final : detail::Surface
             return false;
         }
 
-        s.pixels.resize(std::size_t(area.width()) * area.height());
-        captureSource = &s;
-        remember      = true;
+        // Only the last draw can be captured at EndDraw. A later native
+        // command cancels capture, including any replacement upload.
+        if (match != sizes.end() - 1)
+        {
+            std::swap(*match, sizes.back());
+        }
+
+        if (sizes.back().pixels.empty())
+        {
+            const int count = area.width() * area.height();
+            uploads->trim(count);
+            sizes.back().pixels.resize(count);
+            uploads->scaledPixels += count;
+        }
+
+        captureCaption = false;
+        remember       = true;
         return false;
     }
 
@@ -398,12 +463,12 @@ struct Image::Private final : detail::Surface
         }
 
         item.pixels.resize(std::size_t(region.width()) * region.height());
-        captureSource = &item;
-        remember      = true;
+        captureCaption = true;
+        remember       = true;
         return false;
     }
 
-    bool writePixels(const Color* color, const Patch* image) noexcept
+    bool writePixels(const Color* color, const detail::Patch* image) noexcept
     {
         // This surface owns a 32-bit premultiplied BGRA bitmap. Only opaque
         // colors and transparent black can be stored without conversion.
@@ -571,8 +636,9 @@ void Painter::drawImage(RectF dest, const Image& image)
         return;
     }
 
+    const bool fresh = d->softwareImage && !d->drawing;
     d->recordWrite();
-    const auto bitmap = image.d->uploaded(*d);
+    const auto bitmap = image.d->uploaded(*d, fresh);
     d->target->DrawBitmap(bitmap.Get(), detail::bounds(dest));
     d->capture = remember;
 }

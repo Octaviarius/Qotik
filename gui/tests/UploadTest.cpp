@@ -3,13 +3,105 @@
 #include <qotik/gui/ImageBrush.h>
 #include <qotik/gui/Painter.h>
 #include <qotik/gui/PainterPath.h>
+#include <stdexcept>
 
 using namespace qotik;
-#include <stdexcept>
+
+namespace
+{
+// A prior draw at the same size must never hide a change of source,
+// background or position. Compare every pixel against native filtering.
+bool checkResampling()
+{
+    Image source(Size(53, 27)), control(Size(53, 27));
+    Image actual(Size(47, 22)), expected(Size(47, 22));
+    for (int revision = 0; revision < 3; ++revision)
+    {
+        // Separate sources let each destination retire its own previous upload.
+        for (auto* input : {&source, &control})
+        {
+            Painter p(*input);
+            p.clear(revision == 0 ? Color::Blue : Color::Transparent);
+            p.fillRect({3, 1, 43, 22}, Color(170, 31, 53, 127));
+            p.fillRect({13, 2, 15, 20}, revision == 2 ? Color::Green : Color::Red);
+        }
+
+        for (int frame = 0; frame < 96; ++frame)
+        {
+            const RectF area(frame % 2 ? 2.f : 3.f, 1, float(21 + frame % 5), 19);
+            for (auto* output : {&actual, &expected})
+            {
+                Painter p(*output);
+                p.clear(frame % 3 == 0 ? Color::Black : Color::White);
+                if (output == &expected)
+                {
+                    p.intersectClipRect({1, 0, 46, 22});
+                }
+
+                p.drawImage(area, output == &actual ? source : control);
+                if (frame == 41)
+                {
+                    p.fillRect({5, 2, 9, 7}, Color::Green);
+                }
+            }
+
+            for (int y = 0; y < 22; ++y)
+            {
+                for (int x = 0; x < 47; ++x)
+                {
+                    if (actual.pixel({x, y}) != expected.pixel({x, y}))
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+bool checkLargeResampling()
+{
+    // A large source leaves room for just one of these native results.
+    Image source(Size(1024, 1024)), output(Size(514, 512));
+    {
+        Painter p(source);
+        p.clear(Color::Green);
+    }
+
+    for (int width : {512, 512, 512, 512, 511, 511, 511, 512, 512, 512})
+    {
+        {
+            Painter p(output);
+            p.clear(Color::Blue);
+            p.drawImage({1, 0, float(width), 512}, source);
+        }
+
+        if (output.pixel({width, 511}) != Color::Green || output.pixel({width + 1, 511}) != Color::Blue)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+} // namespace
+
 int main()
 {
     Application app;
-    Image       pattern(Size(53, 29)), scaled(Size(28, 19)), reference(Size(28, 19));
+    if (!checkResampling())
+    {
+        return 12;
+    }
+
+    if (!checkLargeResampling())
+    {
+        return 13;
+    }
+
+    Image pattern(Size(53, 29)), scaled(Size(28, 19)), reference(Size(28, 19));
     for (int mode : {0, 1, 2, 3})
     {
         {
