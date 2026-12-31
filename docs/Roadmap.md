@@ -301,7 +301,7 @@ styles as each control lands. Use one branch per feature.
 | DIALOGBOX-123 ✓ | Arrange standard dialog actions by role. |
 | MESSAGEBOX-124 ✓ | Show information, questions and errors. |
 | FILEDIALOG-125 ✓ | Request native open and save dialogs asynchronously. |
-| INPUTDIALOG-126 | Collect a value and signal the result. |
+| INPUTDIALOG-126 ✓ | Collect a value and signal the result. |
 
 ### Stage 4 - Containers and layouts (P0)
 

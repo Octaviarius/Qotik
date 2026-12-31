@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <qotik/core/Application.h>
+#include <qotik/gui/FileDialog.h>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/Action.h>
 #include <qotik/widgets/BoxLayout.h>
@@ -12,11 +13,13 @@
 #include <qotik/widgets/Frame.h>
 #include <qotik/widgets/GridLayout.h>
 #include <qotik/widgets/GroupBox.h>
+#include <qotik/widgets/InputDialog.h>
 #include <qotik/widgets/Label.h>
 #include <qotik/widgets/LineEdit.h>
 #include <qotik/widgets/ListView.h>
 #include <qotik/widgets/MainWindow.h>
 #include <qotik/widgets/Menu.h>
+#include <qotik/widgets/MessageBox.h>
 #include <qotik/widgets/ProgressBar.h>
 #include <qotik/widgets/RadioButton.h>
 #include <qotik/widgets/ScrollArea.h>
@@ -190,6 +193,49 @@ public:
             input.setFocus();
             input.selectAll();
         });
+
+        auto& dialogs = menuBar().addMenu("Dialogs", 'D');
+        dialogs.addAction("Rename project")->triggered.connect([this] {
+            rename.setTitle("Project");
+            rename.open(*this, "New project name", projectField.text());
+        });
+
+        rename.finished.connect([this](bool ok) {
+            if (ok)
+            {
+                projectField.setText(rename.text());
+                tabs.setCurrentIndex(1);
+            }
+        });
+
+        dialogs.addAction("Reset counter")->triggered.connect([this] {
+            question.setText("Reset the button counter?");
+            question.open(*this);
+        });
+
+        question.finished.connect([this](bool ok) {
+            if (ok)
+            {
+                reset.click();
+            }
+        });
+
+        dialogs.addAction("Open file")->triggered.connect([this] {
+            if (!picker.open(*this, FileDialog::Mode::Open))
+            {
+                statusBar().showMessage("File picker unavailable");
+            }
+        });
+
+        dialogs.addAction("Save as")->triggered.connect([this] {
+            if (!picker.open(*this, FileDialog::Mode::Save))
+            {
+                statusBar().showMessage("File picker unavailable");
+            }
+        });
+
+        picker.finished.connect(
+            [this](const std::string& path) { statusBar().showMessage(path.empty() ? "Cancelled" : path); });
 
         toolBar().addAction(previous);
         toolBar().addAction(next);
@@ -485,6 +531,8 @@ private:
         auto next = StyleRegistry::create(styles.currentText());
         next.swap(theme);
         root().setStyle(theme.get());
+        rename.root().setStyle(theme.get());
+        question.root().setStyle(theme.get());
         title.setPalette(&theme->defaultPalette());
     }
 
@@ -509,6 +557,9 @@ private:
     CommonStyle                  heading;
     std::unique_ptr<Style>       theme;
     std::shared_ptr<StringModel> model;
+    InputDialog                  rename;
+    MessageBox                   question {MessageBox::Kind::Question};
+    FileDialog                   picker;
     Widget                       header {&centralWidget()};
     Label                        title {&header};
     Spacer                       space {Orientation::Horizontal, 1, &header};
