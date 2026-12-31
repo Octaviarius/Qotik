@@ -115,6 +115,8 @@ private:
     void    changeFocus(Widget* target);
     Widget* m_focus = nullptr;
 
+    static Widget* mnemonicTarget(Widget& node, unsigned key);
+
     struct Traversal;
     void visit(Widget& node, Traversal& order);
 

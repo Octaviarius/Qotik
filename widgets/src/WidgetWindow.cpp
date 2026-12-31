@@ -332,6 +332,29 @@ void WidgetWindow::addShortcut(const std::shared_ptr<Shortcut>& shortcut)
     }
 }
 
+Widget* WidgetWindow::mnemonicTarget(Widget& node, unsigned key)
+{
+    if (!node.isEnabled() || !node.isVisible())
+    {
+        return nullptr;
+    }
+
+    if (node.mnemonic() == key)
+    {
+        return &node;
+    }
+
+    for (auto* child : node.children())
+    {
+        if (auto* match = mnemonicTarget(*child, key))
+        {
+            return match;
+        }
+    }
+
+    return nullptr;
+}
+
 void WidgetWindow::keyPressEvent(const KeyEvent& event)
 {
 
@@ -343,6 +366,19 @@ void WidgetWindow::keyPressEvent(const KeyEvent& event)
             if (!event.repeat || shortcut->autoRepeat)
             {
                 shortcut->activated();
+            }
+
+            return;
+        }
+    }
+
+    if (event.alt && !event.control && event.key)
+    {
+        if (auto* target = mnemonicTarget(m_root, event.key))
+        {
+            if (!event.repeat)
+            {
+                target->mnemonicEvent();
             }
 
             return;

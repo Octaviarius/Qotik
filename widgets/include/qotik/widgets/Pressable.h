@@ -86,6 +86,12 @@ protected:
     /** \brief Cancels without activation. Repeated calls have no effect. */
     QOTIK_WIDGETS_EXPORT void cancelPress();
 
+    /** \brief Activates this control from its mnemonic. */
+    void mnemonicEvent() override
+    {
+        click();
+    }
+
 private:
     enum class Source
     {

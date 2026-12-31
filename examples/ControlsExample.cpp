@@ -72,6 +72,8 @@ public:
         controls.setSizePolicy(naturalHeight);
         input.setText("New project");
         submit.setText("Add project");
+        submit.setMnemonic('A');
+        input.setMnemonic('N');
         group.setLayout<BoxLayout>(Orientation::Horizontal, 12);
         active.setText("Active");
         planned.setText("Planned");

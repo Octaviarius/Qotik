@@ -272,6 +272,20 @@ public:
         return m_policy.bounded(sizeHint());
     }
 
+    /** \brief Assigns a window-local Alt shortcut. First visible enabled match wins.
+     * \param key ASCII letter or digit. Zero clears the mnemonic.
+     */
+    void setMnemonic(unsigned key) noexcept
+    {
+        m_mnemonic = key >= 'a' && key <= 'z' ? key - 'a' + 'A' : key;
+    }
+
+    /** \brief Returns the normalized mnemonic key or zero. */
+    unsigned mnemonic() const noexcept
+    {
+        return m_mnemonic;
+    }
+
 protected:
     /** \brief Receives committed text separately from physical keys. \param text UTF-8 input. */
     virtual void textInputEvent(const std::string& text)
@@ -380,6 +394,12 @@ protected:
         (void)painter;
     }
 
+    /** \brief Transfers focus on an Alt mnemonic. Override to activate instead. */
+    virtual void mnemonicEvent()
+    {
+        setFocus();
+    }
+
 private:
     void detach() noexcept;
 
@@ -392,6 +412,8 @@ private:
     Rect m_bounds;
 
     States m_states = States(State::Enabled) | State::Visible;
+
+    unsigned m_mnemonic = 0;
 
     friend class WidgetWindow;
     WidgetWindow* m_host = nullptr;
