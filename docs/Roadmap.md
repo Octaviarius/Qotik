@@ -249,3 +249,4 @@ Include live palette and style switching in the examples.
 | NAMES-100 ✓ | Use the same thirteen style names in the registry, examples and documentation. |
 | LUNA-101 ✓ | Restore Luna blue scroll controls, cream panels, green progress and compact field metrics. |
 | DESKTOP-102 ✓ | Match desktop button, indicator, slider and scroll styling to the selected system references. |
+| MOBILE-103 ✓ | Refine Holo Dark and Material 3 typography, touch states and indicators. |

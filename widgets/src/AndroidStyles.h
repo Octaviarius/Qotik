@@ -10,15 +10,18 @@ namespace detail
     public:
         HoloStyle()
         {
+            font                  = Font("Roboto", 16);
+            progressThickness     = 4;
+            scrollThickness       = 5;
             neutral               = true;
             metrics.radius        = 1;
             metrics.indicatorSize = 22;
             metrics.minimumHeight = 42;
-            palette.window        = Color::fromRgb(0x141414);
-            palette.panel         = Color::fromRgb(0x272727);
-            palette.field         = Color::fromRgb(0x1e1e1e);
+            palette.window        = Color::fromRgb(0x080808);
+            palette.panel         = Color::fromRgb(0x181818);
+            palette.field         = Color::fromRgb(0x111111);
             palette.track         = Color::fromRgb(0x484848);
-            palette.border        = Color::fromRgb(0x868686);
+            palette.border        = Color::fromRgb(0x797979);
             palette.muted         = Color::fromRgb(0xaaaaaa);
             palette.text = palette.caret = Color::White;
             palette.onSelection          = Color::Black;
@@ -80,27 +83,31 @@ namespace detail
                 case Primitive::Button:
                 {
                     const auto base = pressed(st) ? mix(c.panel, ink, 79) :
-                                                    mix(c.panel, c.text, st.testFlag(State::Hovered) ? 35 : 18);
+                                                    mix(c.panel, c.text, st.testFlag(State::Hovered) ? 27 : 12);
                     surface.shade(o.rect,
                                   {
-                                      {0, mix(base, c.text, 7)},
+                                      {0, mix(base, c.text, 4)},
                                       {1, base}
                     });
 
-                    b.border = Pen(pressed(st) ? ink : mix(c.panel, c.text, 31), 1);
+                    b.border = Pen(pressed(st) ? ink : mix(c.panel, c.text, 18), 1);
                     return true;
                 }
 
                 case Primitive::Indicator:
-                    b.background = c.field;
+                    b.background = Color::Transparent;
                     b.border     = Pen(st.testFlag(State::Checked) ? ink : c.border, 2);
                     return true;
                 case Primitive::Handle:
+                {
                     b.background              = alpha(ink, 90);
                     b.border                  = Pen(ink, 1);
-                    surface.fx.outline.pen    = Pen(ink, 5);
-                    surface.fx.outline.offset = -11;
+                    const int side            = (std::min)(o.rect.width(), o.rect.height());
+                    surface.fx.outline.pen    = Pen(ink, side * .23f);
+                    surface.fx.outline.offset = -side * .5f;
                     return true;
+                }
+
                 default:
                     return false;
             }
@@ -112,17 +119,30 @@ namespace detail
     public:
         MaterialStyle()
         {
+            font                  = Font("Roboto", 14);
+            progressThickness     = 4;
+            scrollThickness       = 5;
             metrics.radius        = 4;
             metrics.spacing       = 12;
-            metrics.indicatorSize = 20;
+            metrics.indicatorSize = 18;
             metrics.minimumHeight = 40;
             metrics.padding       = 12;
-            palette.window        = Color::fromRgb(0xfff7ff);
-            palette.text = palette.caret = Color::fromRgb(0x1d1b20);
-            palette.field                = Color::fromRgb(0xece6f0);
-            palette.track                = Color::fromRgb(0xe6e0e9);
+            palette.window        = Color::fromRgb(0xfffbfe);
+            palette.text = palette.caret = Color::fromRgb(0x1c1b1f);
+            palette.field                = Color::fromRgb(0xe7e0ec);
+            palette.track                = Color::fromRgb(0xe7e0ec);
             palette.border               = Color::fromRgb(0x79747e);
             accent(Color::fromRgb(0x6750a4));
+        }
+
+        Color buttonInk(const Palette& c, States st) const override
+        {
+            return st.testFlag(State::Enabled) ? c.onAccent : mix(c.window, c.text, 38);
+        }
+
+        Color radioInk(const Palette& c, States st) const override
+        {
+            return c.accent.color(st);
         }
 
         Shape shape(Primitive key, Rect r) const override
@@ -147,7 +167,7 @@ namespace detail
 
         float metric(Metric key) const override
         {
-            return key == Metric::TrackWidth ? 5 : Style::metric(key);
+            return key == Metric::TrackWidth ? 4 : Style::metric(key);
         }
 
         void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
@@ -180,24 +200,25 @@ namespace detail
             switch (id)
             {
                 case Primitive::Button:
-                    b.background = pressed(st) ? mix(c.accent.normal, c.onAccent, 19) : ink;
-                    if (st.testFlag(State::Enabled) && !pressed(st))
+                {
+                    const bool     enabled = st.testFlag(State::Enabled);
+                    const bool     hover   = st.testFlag(State::Hovered);
+                    const unsigned layer   = pressed(st) ? 12 : hover ? 8 : 0;
+                    b.background = enabled ? mix(c.accent.normal, c.onAccent, layer) : mix(c.window, c.text, 12);
+                    if (enabled && hover && !pressed(st))
                     {
-                        const bool hover = st.testFlag(State::Hovered);
-                        surface.shadow(alpha(c.text, hover ? 64 : 38), {0, hover ? 3.f : 1.f}, hover ? 6.f : 3.f);
+                        surface.shadow(alpha(c.text, 55), {0, 1}, 3);
                     }
 
                     return true;
+                }
+
                 case Primitive::Indicator:
                 {
                     const auto* mark = styleOptionCast<MarkOption>(o);
                     if (mark && mark->indicator == IndicatorType::Radio)
                     {
                         b.border = Pen(st.testFlag(State::Checked) ? ink : c.border, 2);
-                        if (st.testFlag(State::Checked))
-                        {
-                            b.background = ink;
-                        }
 
                         return true;
                     }

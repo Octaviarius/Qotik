@@ -200,7 +200,8 @@ namespace detail
             p.drawBox(r, surface.box);
             if (id == Primitive::Indicator && option.states.testFlag(State::Checked))
             {
-                const auto ink = checkInk(colors(option), option.states);
+                const auto ink = radio ? radioInk(colors(option), option.states) :
+                                         checkInk(colors(option), option.states);
                 if (radio)
                 {
                     const auto bounds = RectF(r);
@@ -226,6 +227,11 @@ namespace detail
         Color        buttonInk(const Palette& c, States states) const override
         {
             return neutral ? (states.testFlag(State::Enabled) ? c.text : c.muted) : c.onAccent;
+        }
+
+        virtual Color radioInk(const Palette& c, States states) const
+        {
+            return checkInk(c, states);
         }
 
         virtual Color checkInk(const Palette& colors, States) const
