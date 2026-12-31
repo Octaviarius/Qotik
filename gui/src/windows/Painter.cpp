@@ -88,10 +88,14 @@ void detail::Surface::popMasks(std::size_t count) noexcept
 
 Painter::~Painter() noexcept
 {
+    while (!d->stack.empty())
+    {
+        restore();
+    }
+
     d->popMasks(0);
     d->target->PopAxisAlignedClip();
     d->result = d->target->EndDraw();
-    d->stack.clear();
     d->target = nullptr;
 }
 
@@ -103,6 +107,7 @@ void Painter::clear(Color color)
 void Painter::save()
 {
     d->stack.push_back(d->state);
+    d->state.extraClip = false;
 }
 
 void Painter::restore()
@@ -112,11 +117,22 @@ void Painter::restore()
         throw std::logic_error("No saved painter state");
     }
 
+    const auto& old     = d->state.transform;
+    const auto& saved   = d->stack.back().transform;
+    const bool  changed = old.x != saved.x || old.y != saved.y || old.a != saved.a || old.b != saved.b
+                       || old.c != saved.c || old.d != saved.d;
     d->popMasks(d->stack.back().masks);
-    d->target->PopAxisAlignedClip();
+    if (d->state.extraClip)
+    {
+        d->target->PopAxisAlignedClip();
+    }
+
     d->state = std::move(d->stack.back());
     d->stack.pop_back();
-    d->apply();
+    if (changed)
+    {
+        d->applyTransform();
+    }
 }
 
 void Painter::setPen(Pen pen)
@@ -164,9 +180,24 @@ PointF Painter::origin() const
 
 void Painter::intersectClipRect(RectF area)
 {
-    area          = transform().mapRect(area);
-    d->state.clip = d->state.clip.intersected(area);
-    d->target->PopAxisAlignedClip();
+    const auto clip = d->state.clip.intersected(transform().mapRect(area));
+    if (clip == d->state.clip)
+    {
+        return;
+    }
+
+    // Keep the parent's clip in place for restore(). A path mask already owns
+    // a replaceable top clip, as does a previous intersection in this scope.
+    if (!d->stack.empty() && !d->state.extraClip && d->state.masks == d->stack.back().masks)
+    {
+        d->state.extraClip = true;
+    }
+    else
+    {
+        d->target->PopAxisAlignedClip();
+    }
+
+    d->state.clip = clip;
     d->apply();
 }
 

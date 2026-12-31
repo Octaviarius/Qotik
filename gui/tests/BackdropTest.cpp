@@ -74,4 +74,30 @@ int main()
             return 3;
         }
     }
+
+    {
+        Painter p(target);
+        p.clear(Color::Black);
+        p.save();
+        p.intersectClipRect({0, 0, 72, 64});
+        p.save();
+        p.save();
+        p.intersectClipRect({0, 0, 32, 64});
+        p.translate(1, 0);
+        p.drawBox({0, 0, 64, 40}, glass);
+        p.fillRect({0, 0, 95, 64}, Color::Blue);
+        p.restore();
+        p.drawBox({0, 0, 64, 40}, glass);
+        p.restore();
+        p.fillRect({40, 0, 56, 64}, Color::Red);
+        p.restore();
+        p.fillRect({80, 0, 16, 64}, Color::Green);
+    }
+
+    if (target.pixel({10, 50}) != Color::Blue || target.pixel({36, 50}) != Color::Black
+        || target.pixel({60, 50}) != Color::Red || target.pixel({75, 50}) != Color::Black
+        || target.pixel({90, 50}) != Color::Green)
+    {
+        return 4;
+    }
 }

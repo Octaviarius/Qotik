@@ -43,6 +43,8 @@ namespace detail
         Transform   transform;
         RectF       clip;
         std::size_t masks = 0;
+        // A saved scope can add one rectangular clip below its first path mask.
+        bool extraClip    = false;
     };
 
     struct ShadowCache;

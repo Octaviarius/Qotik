@@ -38,4 +38,33 @@ int main()
     {
         return 2;
     }
+
+    {
+        Painter p(im);
+        p.clear(Color::White);
+        p.save();
+        p.intersectClipRect({0, 0, 20, 40});
+        p.intersectClipRect({0, 0, 20, 30});
+        p.clipPath(Shape::rectangle().outline({0, 0, 20, 30}));
+        p.save();
+        p.translate(5, 0);
+        p.intersectClipRect({0, 0, 10, 40});
+        p.fillRect({0, 0, 50, 40}, Color::Blue);
+        p.restore();
+        p.fillRect({0, 0, 4, 40}, Color::Red);
+        p.restore();
+        p.fillRect({25, 0, 25, 40}, Color::Green);
+
+        // Destruction must also unwind unbalanced saved scopes.
+        p.save();
+        p.clipPath(Shape::ellipse().outline({0, 0, 30, 30}));
+        p.save();
+        p.intersectClipRect({0, 0, 5, 5});
+    }
+
+    if (im.pixel({2, 4}) != Color::Red || im.pixel({8, 4}) != Color::Blue || im.pixel({17, 4}) != Color::White
+        || im.pixel({2, 35}) != Color::White || im.pixel({35, 35}) != Color::Green)
+    {
+        return 3;
+    }
 }

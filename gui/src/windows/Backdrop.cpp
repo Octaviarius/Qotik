@@ -97,10 +97,41 @@ namespace detail
         const auto          props = D2D1::BitmapProperties(target->GetPixelFormat(), 96, 96);
         checkResult(target->CreateBitmap(D2D1::SizeU(w, h), nullptr, 0, props, sample.GetAddressOf()),
                     "Backdrop buffer");
+        // CopyFromRenderTarget requires a bare target. With no masks, the
+        // native stack holds the root clip and each scope that narrowed it.
+        for (const auto& saved : stack)
+        {
+            if (saved.extraClip)
+            {
+                target->PopAxisAlignedClip();
+            }
+        }
+
+        if (state.extraClip)
+        {
+            target->PopAxisAlignedClip();
+        }
+
         target->PopAxisAlignedClip();
         const auto at     = D2D1::Point2U();
         const auto status = sample->CopyFromRenderTarget(&at, target, &src);
-        apply();
+
+        target->SetTransform(D2D1::Matrix3x2F::Identity());
+        for (std::size_t i = 0; i < stack.size(); ++i)
+        {
+            if (!i || stack[i].extraClip)
+            {
+                target->PushAxisAlignedClip(bounds(stack[i].clip), D2D1_ANTIALIAS_MODE_ALIASED);
+            }
+        }
+
+        if (stack.empty() || state.extraClip)
+        {
+            target->PushAxisAlignedClip(bounds(state.clip), D2D1_ANTIALIAS_MODE_ALIASED);
+        }
+
+        applyTransform();
+
         checkResult(status, "Read backdrop");
 
         // A pyramid of bilinear half-size reductions integrates neighboring pixels
