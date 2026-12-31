@@ -14,11 +14,47 @@ struct TextEdit::Document
         TextLayout  layout;
     };
 
+    static constexpr std::size_t shortLimit = 4096;
+
+    // A full-width native measurement can prove that a contiguous range of
+    // hard lines already overflows. A nonfinal range excludes the empty line
+    // after its last LF. A final range must still end at the end of the text.
+    struct Overflow
+    {
+        std::size_t begin = 0;
+        std::size_t end   = 0;
+
+        bool reuse(const std::string& old, const std::string& value)
+        {
+            const auto length = end - begin;
+            const auto tail   = old.size() - begin;
+            if (!length || value.size() < length)
+            {
+                return false;
+            }
+
+            const auto matches = [&](std::size_t at) {
+                return (!at || value[at - 1] == '\n') && value.compare(at, length, old, begin, length) == 0;
+            };
+
+            // Match from the end for edits before the measured range and
+            // from the start for edits after it.
+            if (value.size() >= tail && matches(value.size() - tail))
+            {
+                begin = value.size() - tail;
+                end   = begin + length;
+                return true;
+            }
+
+            return end < old.size() && end < value.size() && matches(begin);
+        }
+    };
+
     // Keep hard line breaks inside the native layout. This preserves the
     // separate caret and selection positions on either side of a newline.
-    static std::size_t boundary(const std::string& value, std::size_t begin, std::size_t limit)
+    static std::size_t boundary(const std::string& value, std::size_t begin, std::size_t limit, int lines = 16)
     {
-        for (int i = 0; i < 16; ++i)
+        for (int i = 0; i < lines; ++i)
         {
             const auto next = value.find('\n', begin);
             if (next == std::string::npos || next + 1 >= limit)
@@ -32,20 +68,61 @@ struct TextEdit::Document
         return begin;
     }
 
-    Document(const std::string& value, const Font& font, int width, float limit, const Document* previous)
+    static bool simpleText(const std::string& value)
+    {
+        // Keep contextual shaping, CRLF and bidirectional runs in one native layout.
+        return (value.size() <= shortLimit || boundary(value, 0, value.size()) < value.size())
+            && std::none_of(value.begin(), value.end(), [](unsigned char c) {
+                   return c != '\n' && (c < 32 || c > 126);
+               });
+    }
+
+    bool sameView(const Font& currentFont, Size size, int barWidth) const
+    {
+        return font == currentFont && available == size && scrollWidth == barWidth;
+    }
+
+    bool shortDocument() const
+    {
+        return !source.empty() && source.size() <= shortLimit && blocks.size() <= 32;
+    }
+
+    Overflow measureOverflow(const std::string& sourceText, float limit) const
+    {
+        Overflow result;
+        result.end = blocks.back().end;
+
+        // Exclude the first paragraph only if the remaining hard lines
+        // alone strictly exceed the full viewport height.
+        const auto first = sourceText.find('\n');
+        if (first != std::string::npos && first + 1 < result.end
+            && double(height) > double(limit) + blocks.front().layout.caret(first + 1).y())
+        {
+            result.begin = first + 1;
+        }
+
+        return result;
+    }
+
+    Document(const std::string& value, const Font& font, int width, float limit, const Document* previous, bool simple)
         : font(font)
         , width(width)
     {
-        // Keep contextual shaping, CRLF and bidirectional runs in a single
-        // native layout. Small documents need no retained copy or index.
-        if (value.size() < 256 || boundary(value, 0, value.size()) == value.size()
-            || std::any_of(value.begin(), value.end(), [](unsigned char c) {
-                   return c != '\n' && (c < 32 || c > 126);
-               }))
+        // Keep probes and large documents compact. Use smaller blocks for
+        // the final layout of short scrolling documents to isolate local edits.
+        const bool compact = simple && value.size() <= shortLimit && limit == (std::numeric_limits<float>::max)()
+                          && std::count(value.begin(), value.end(), '\n') <= 128;
+        const int  lines   = compact ? 4 : 16;
+        if (!simple || boundary(value, 0, value.size(), lines) == value.size())
         {
             blocks.push_back({0, value.size(), 0, 0, TextLayout(value, font, float(width))});
             height                 = blocks.front().layout.size().height();
             blocks.front().advance = height;
+            if (simple && value.size() <= shortLimit)
+            {
+                source = value;
+            }
+
             return;
         }
 
@@ -73,10 +150,15 @@ struct TextEdit::Document
         }
 
         // Avoid accumulating tiny blocks after repeated prepends.
-        if (suffix && suffix < value.size() && boundary(value, 0, value.size()) > suffix)
+        if (suffix && suffix < value.size() && boundary(value, 0, value.size(), lines) > suffix)
         {
             const auto& first  = previous->blocks[tail++];
             suffix            += first.end - first.begin;
+        }
+
+        if (previous && previous->blocks.size() <= 32)
+        {
+            blocks.reserve(previous->blocks.size());
         }
 
         std::size_t begin = 0;
@@ -92,7 +174,7 @@ struct TextEdit::Document
             }
             else
             {
-                const auto  end      = boundary(value, begin, suffix);
+                const auto  end      = boundary(value, begin, suffix, lines);
                 const auto  index    = blocks.size();
                 const auto* old      = index < tail ? &previous->blocks[index] : nullptr;
                 const bool  matches  = old && old->end - old->begin == end - begin
@@ -195,6 +277,9 @@ struct TextEdit::Document
 
     Font               font;
     int                width;
+    Size               available;
+    int                scrollWidth = 0;
+    Overflow           overflow;
     std::string        source;
     std::vector<Block> blocks;
     float              height = 0;
@@ -225,27 +310,72 @@ void TextEdit::reflow()
     if (viewport.isEmpty())
     {
         paragraph.reset();
+        previous.reset();
         bar.setVisible(false);
         return;
     }
 
-    const int                 width     = bar.sizeHint().width();
-    const bool                canScroll = width > 0 && width < viewport.width();
-    const float               unlimited = (std::numeric_limits<float>::max)();
-    std::unique_ptr<Document> next(new Document(text(),
-                                                style().font,
-                                                viewport.width(),
-                                                canScroll ? static_cast<float>(viewport.height()) : unlimited,
-                                                paragraph.get()));
-    const bool                overflow = canScroll && next->height > viewport.height();
-    if (overflow)
+    const auto& font        = style().font;
+    const auto& value       = text();
+    const int   width       = bar.sizeHint().width();
+    const int   scrollWidth = width > 0 && width < viewport.width() ? width : 0;
+    const bool  compatible  = paragraph && paragraph->sameView(font, viewport.size(), scrollWidth);
+
+    // Both revisions use the same font, viewport and scrollbar width.
+    // Retain at most one short revision for undo, redo and repeated assignments.
+    if (compatible && previous && previous->source == value)
     {
-        bar.setGeometry({viewport.right() - width, viewport.y(), width, viewport.height()});
-        viewport = viewport.adjusted(0, 0, -width, 0);
-        next.reset(new Document(text(), style().font, viewport.width(), unlimited, paragraph.get()));
+        paragraph.swap(previous);
+    }
+    else if (!compatible || paragraph->source.empty() || paragraph->source != value)
+    {
+        const bool                simple    = Document::simpleText(value);
+        const float               unlimited = (std::numeric_limits<float>::max)();
+        const float               limit     = scrollWidth ? float(viewport.height()) : unlimited;
+        std::unique_ptr<Document> next;
+        Document::Overflow        overflow;
+        if (compatible && simple && !paragraph->source.empty())
+        {
+            overflow = paragraph->overflow;
+        }
+
+        if (!overflow.end || !overflow.reuse(paragraph->source, value))
+        {
+            next.reset(new Document(value, font, viewport.width(), limit, paragraph.get(), simple));
+            if (next->height > limit)
+            {
+                overflow = simple ? next->measureOverflow(value, limit) : Document::Overflow();
+                next.reset();
+            }
+        }
+
+        if (!next)
+        {
+            next.reset(new Document(value, font, viewport.width() - scrollWidth, unlimited, paragraph.get(), simple));
+            next->overflow = overflow;
+        }
+
+        next->available   = viewport.size();
+        next->scrollWidth = scrollWidth;
+        if (compatible && paragraph->shortDocument() && next->shortDocument())
+        {
+            previous = std::move(paragraph);
+        }
+        else
+        {
+            previous.reset();
+        }
+
+        paragraph = std::move(next);
     }
 
-    paragraph = std::move(next);
+    const bool overflow = paragraph->width < viewport.width();
+    if (overflow)
+    {
+        bar.setGeometry({viewport.right() - scrollWidth, viewport.y(), scrollWidth, viewport.height()});
+        viewport = viewport.adjusted(0, 0, -scrollWidth, 0);
+    }
+
     bar.setPageSize(viewport.height());
     bar.setRange(0, (std::max)(0, static_cast<int>(std::ceil(paragraph->height)) - viewport.height()));
     bar.setVisible(overflow);

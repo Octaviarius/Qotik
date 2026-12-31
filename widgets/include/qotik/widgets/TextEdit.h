@@ -76,6 +76,7 @@ private:
     ScrollBar                 bar {this};
     Rect                      viewport;
     std::unique_ptr<Document> paragraph;
+    std::unique_ptr<Document> previous;
     float                     preferredX = -1;
 };
 

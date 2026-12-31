@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <qotik/core/Application.h>
 #include <qotik/core/SignalBlocker.h>
@@ -137,12 +138,131 @@ bool checkBlocks()
     return matchesNative(document, document.text().size());
 }
 
+bool checkShortDocuments()
+{
+    CommonStyle theme;
+    theme.font = Font("Segoe UI", 13.5f);
+    WidgetWindow window;
+    Editor       document(&window.root());
+    document.setStyle(&theme);
+    document.resize({215, 100});
+    document.setFocus();
+
+    // An edit can introduce or remove wrapping even with the same number
+    // of hard lines. Switching back must restore both layout and viewport.
+    const std::string small = "short\n";
+    std::string       wide;
+    for (int i = 0; i < 30; ++i)
+    {
+        wide += "wrapped ";
+    }
+
+    wide += "\n";
+    for (int i = 0; i < 2; ++i)
+    {
+        document.setText(small);
+        if (document.verticalBar().isVisible() || document.verticalBar().maximum() != 0
+            || document.inputMethodRect().isEmpty())
+        {
+            return false;
+        }
+
+        document.setText(wide);
+        if (!matchesNative(document, wide.size()))
+        {
+            return false;
+        }
+    }
+
+    // Vary the leading paragraph without repeating a revision, then edit
+    // below the measured region and exercise both directions of history.
+    std::string lines;
+    for (int i = 1; i < 32; ++i)
+    {
+        lines += "row " + std::to_string(i) + "\n";
+    }
+
+    for (int i = 1; i <= 4; ++i)
+    {
+        const std::string first = wide.substr(0, i * 17) + "\n";
+        document.setText(first + lines);
+        if (!matchesNative(document, first.size()) || !matchesNative(document, document.text().size()))
+        {
+            return false;
+        }
+    }
+
+    document.setSelection(document.text().size() - 1, document.text().size() - 1);
+    document.textInputEvent("last paragraph wraps after this insertion");
+    if (!matchesNative(document, document.text().size()) || !document.model()->undo()
+        || !matchesNative(document, document.text().size()) || !document.model()->redo()
+        || !matchesNative(document, document.text().size()))
+    {
+        return false;
+    }
+
+    // At exactly the measured height the full-width document fits. Losing
+    // one pixel or adding a terminal LF must invalidate a prior decision.
+    const std::string exact = "one\ntwo\nthree\n";
+    document.setText(exact);
+    const auto       field = theme.partRect(Control::LineEdit, StylePart::Contents, document.styleOption());
+    const int        pad   = (std::max)(0, field.x() - field.y());
+    const TextLayout layout(exact, theme.font, float(field.width()));
+    const int        fit = document.size().height() - field.height() + 2 * pad + int(std::ceil(layout.size().height()));
+    document.resize({215, fit});
+    if (document.verticalBar().isVisible() || document.verticalBar().maximum() != 0)
+    {
+        return false;
+    }
+
+    document.setText(wide + "two\nthree\n");
+    if (!matchesNative(document, document.text().size()))
+    {
+        return false;
+    }
+
+    document.setText("one\ntwo\nthree");
+    if (document.verticalBar().isVisible())
+    {
+        return false;
+    }
+
+    document.setText(exact);
+    document.resize({215, fit - 1});
+    if (document.verticalBar().maximum() != 1 || !matchesNative(document, exact.size()))
+    {
+        return false;
+    }
+
+    document.setText(exact.substr(0, exact.size() - 1));
+    if (document.verticalBar().isVisible())
+    {
+        return false;
+    }
+
+    document.setText(exact);
+    if (!matchesNative(document, exact.size()))
+    {
+        return false;
+    }
+
+    document.resize({215, fit});
+    document.setText(exact.substr(0, exact.size() - 1));
+    document.setText(exact);
+    return !document.verticalBar().isVisible() && document.verticalBar().maximum() == 0;
+}
+
 int main()
 {
     Application app;
     if (!checkBlocks())
     {
         return 20;
+    }
+
+    if (!checkShortDocuments())
+    {
+        return 21;
     }
 
     Editor blocked;
