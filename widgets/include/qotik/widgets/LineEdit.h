@@ -3,8 +3,9 @@
  * \brief Single-line input.
  */
 #pragma once
-
+#include <memory>
 #include <qotik/core/Signal.h>
+#include <qotik/widgets/TextModel.h>
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/Widgets.h>
 
@@ -27,7 +28,7 @@ public:
     /** \brief Returns current UTF-8 text until the next edit. */
     const std::string& text() const noexcept
     {
-        return m_text;
+        return source->text();
     }
 
     /** \brief Replaces all text and puts the caret at the end.
@@ -36,16 +37,45 @@ public:
     /** \brief Returns the caret byte offset in the UTF-8 string. */
     std::size_t cursorPosition() const noexcept
     {
+        return cursor.position();
+    }
+
+    /** \brief Selects the whole document. */
+    void selectAll()
+    {
+        setSelection(0, text().size());
+    }
+
+    /** \brief Returns both ends of this view's selection. */
+    TextCursor textCursor() const noexcept
+    {
         return cursor;
     }
 
-    /** \brief Selects all text. */
-    void selectAll()
+    /** \brief Selects a range, preserving direction. \param anchor Fixed byte. \param position Moving byte.
+     * \throws std::out_of_range For invalid boundaries. */
+    void setSelection(std::size_t anchor, std::size_t position)
     {
-        anchor = 0;
-        cursor = m_text.size();
+        cursor.select(text(), anchor, position);
         update();
     }
+
+    /** \brief Returns the selected UTF-8 bytes. */
+    std::string selectedText() const
+    {
+        return text().substr(cursor.start(), cursor.end() - cursor.start());
+    }
+
+    /** \brief Returns shared ownership of the current document. */
+    std::shared_ptr<TextModel> model() const
+    {
+        return source;
+    }
+
+    /** \brief Observes an existing document, resetting this view's cursor.
+     * \param model Shared document or null for a fresh local one.
+     * \throws std::invalid_argument For an incompatible line mode. */
+    QOTIK_WIDGETS_EXPORT void setModel(std::shared_ptr<TextModel> model);
 
     Signal<std::string> textChanged; /**< New text after editing or assignment. */
     Signal<>            accepted;    /**< Enter pressed. */
@@ -74,7 +104,7 @@ protected:
     {
         FieldOption option;
         initStyleOption(option);
-        option.text = &m_text;
+        option.text = &text();
         return option;
     }
 
@@ -87,13 +117,33 @@ protected:
     /** \brief Inserts committed text. \param text UTF-8 input. */
     QOTIK_WIDGETS_EXPORT void textInputEvent(const std::string& text) override;
 
+    /** \brief Extends a captured selection. \param event Pointer input. */
+    QOTIK_WIDGETS_EXPORT void mouseMoveEvent(const WidgetMouseEvent& event) override;
+    /** \brief Ends a drag. \param event Pointer input. */
+    void mouseReleaseEvent(const WidgetMouseEvent& event) override
+    {
+        if (event.button == MouseButton::Left)
+        {
+            dragging = false;
+        }
+    }
+
+    /** \brief Stops selection on capture loss. */
+    void mouseCancelEvent() override
+    {
+        dragging = false;
+    }
+
+    /** \brief Maps local input to a UTF-8 byte position. \param point Local pixel. */
+    QOTIK_WIDGETS_EXPORT virtual std::size_t positionAt(Point point) const;
+
 private:
-    void        replace(const std::string& text);
-    std::size_t step(std::size_t from, bool forward) const;
-    int         advance(std::size_t offset) const;
-    std::string m_text;
-    std::size_t cursor = 0, anchor = 0;
-    int         scroll = 0;
+    void                       replace(const std::string& value);
+    std::shared_ptr<TextModel> source;
+    Connection                 connection;
+    TextCursor                 cursor;
+    int                        scroll   = 0;
+    bool                       dragging = false;
 };
 
 /** \} */

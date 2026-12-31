@@ -325,7 +325,7 @@ styles as each control lands. Use one branch per feature.
 | TEXTCURSOR-135 ✓ | Track text positions and selection. |
 | TEXTMODEL-136 ✓ | Share an editable text model. |
 | UNDO-137 ✓ | Undo and redo edits. |
-| TEXTSELECT-138 | Select text with the mouse and keyboard. |
+| TEXTSELECT-138 ✓ | Select text with the mouse and keyboard. |
 | TEXTCLIP-139 | Cut, copy and paste text. |
 | LINEINPUT-140 | Support placeholders, read-only and password modes and length limits. |
 | VALIDATOR-141 | Validate input before committing. |

@@ -1,94 +1,123 @@
+#include <cmath>
 #include <qotik/gui/Painter.h>
+#include <qotik/gui/TextLayout.h>
 #include <qotik/widgets/LineEdit.h>
-#include <stdexcept>
+
 namespace qotik
 {
-namespace
-{
-    void validate(const Style& style, const std::string& value)
-    {
-        if (value.find_first_of("\r\n") != std::string::npos)
-        {
-            throw std::invalid_argument("Multiline input");
-        }
-
-        style.textSize(value);
-    }
-} // namespace
 LineEdit::LineEdit(Widget* parent)
     : Widget(parent)
 {
     setFocusable(true);
+    setModel(nullptr);
+}
+
+LineEdit::~LineEdit()
+{
+    connection.disconnect();
+}
+
+void LineEdit::setModel(std::shared_ptr<TextModel> model)
+{
+    if (!model)
+    {
+        model = std::make_shared<TextModel>();
+    }
+
+    if (model->isMultiline())
+    {
+        throw std::invalid_argument("Incompatible text model");
+    }
+
+    if (model == source)
+    {
+        return;
+    }
+
+    const bool changed = source && text() != model->text();
+    connection.disconnect();
+    source = std::move(model);
+    cursor.moveTo(text(), text().size());
+    scroll     = 0;
+    connection = source->changed.connect([this](std::size_t start, std::size_t removed, std::size_t inserted) {
+        auto map = [=](std::size_t pos) {
+            if (pos < start)
+            {
+                return pos;
+            }
+
+            return pos <= start + removed ? start + inserted : pos - removed + inserted;
+        };
+
+        setSelection(map(cursor.anchor()), map(cursor.position()));
+        textChanged(text());
+    });
+
+    update();
+    if (changed)
+    {
+        textChanged(text());
+    }
 }
 
 void LineEdit::setText(const std::string& value)
 {
-    validate(style(), value);
-    const bool changed = value != m_text;
-    m_text             = value;
-    cursor = anchor = m_text.size();
-    update();
-    if (changed)
+    auto model = source;
+    if (value == text())
     {
-        textChanged(m_text);
+        setSelection(value.size(), value.size());
     }
+
+    model->setText(value);
 }
 
-void LineEdit::replace(const std::string& text)
+void LineEdit::replace(const std::string& value)
 {
-    const auto start   = (std::min)(cursor, anchor);
-    const auto end     = (std::max)(cursor, anchor);
-    const bool changed = m_text.compare(start, end - start, text) != 0;
-    m_text.replace(start, end - start, text);
-    cursor = anchor = start + text.size();
-    update();
-    if (changed)
+    auto model = source;
+    if (text().compare(cursor.start(), cursor.end() - cursor.start(), value) == 0)
     {
-        textChanged(m_text);
-    }
-}
-
-void LineEdit::textInputEvent(const std::string& text)
-{
-    if (text.empty())
-    {
+        setSelection(cursor.end(), cursor.end());
         return;
     }
 
-    validate(style(), text);
-    replace(text);
+    model->replace(cursor, value);
 }
 
-std::size_t LineEdit::step(std::size_t from, bool forward) const
+void LineEdit::textInputEvent(const std::string& value)
 {
-    do
+    if (!value.empty())
     {
-        if (forward)
-        {
-            if (from == m_text.size())
-            {
-                return from;
-            }
-            ++from;
-        }
-        else
-        {
-            if (!from)
-            {
-                return 0;
-            }
-            --from;
-        }
-    } while (from < m_text.size() && (m_text[from] & 0xc0) == 0x80);
-    return from;
+        replace(value);
+    }
 }
 
 void LineEdit::keyPressEvent(const KeyEvent& e)
 {
-    if (e.control && e.key == 'A')
+    if (e.control)
     {
-        selectAll();
-        return;
+        auto model = source;
+        switch (e.key)
+        {
+            case 'A':
+                selectAll();
+                return;
+            case 'Z':
+                if (e.shift)
+                {
+                    model->redo();
+                }
+                else
+                {
+                    model->undo();
+                }
+
+                return;
+            case 'Y':
+                model->redo();
+                return;
+            default:
+                break;
+        }
     }
 
     switch (e.key)
@@ -101,87 +130,63 @@ void LineEdit::keyPressEvent(const KeyEvent& e)
             return;
         case KeyEvent::Delete:
         case KeyEvent::Backspace:
-            if (anchor == cursor)
+            if (!cursor.hasSelection())
             {
-                anchor = step(cursor, e.key == KeyEvent::Delete);
+                cursor.move(text(), e.key == KeyEvent::Delete, true);
             }
 
             replace("");
             return;
         case KeyEvent::Home:
-            cursor = 0;
+            cursor.moveTo(text(), 0, e.shift);
             break;
         case KeyEvent::End:
-            cursor = m_text.size();
+            cursor.moveTo(text(), text().size(), e.shift);
             break;
         case KeyEvent::Left:
         case KeyEvent::Right:
-            if (!e.shift && anchor != cursor)
-            {
-                cursor = e.key == KeyEvent::Left ? (std::min)(cursor, anchor) : (std::max)(cursor, anchor);
-            }
-            else
-            {
-                cursor = step(cursor, e.key == KeyEvent::Right);
-            }
-
+            cursor.move(text(), e.key == KeyEvent::Right, e.shift);
             break;
         default:
             return;
     }
 
-    if (!e.shift)
-    {
-        anchor = cursor;
-    }
-
     update();
 }
 
-int LineEdit::advance(std::size_t offset) const
+std::size_t LineEdit::positionAt(Point point) const
 {
-    return offset ? style().textSize(m_text.substr(0, offset)).width() : 0;
+    const auto area = style().partRect(Control::LineEdit, StylePart::Contents, styleOption());
+    return TextLayout(text(), style().font).hitTest({static_cast<float>(point.x() - area.x() + scroll), 0});
 }
 
 void LineEdit::mousePressEvent(const WidgetMouseEvent& e)
 {
-    if (e.button != MouseButton::Left)
+    if (e.button == MouseButton::Left)
     {
-        return;
+        dragging = true;
+        cursor.moveTo(text(), positionAt(e.position));
+        update();
     }
+}
 
-    const int x = e.position.x() + scroll - style().partRect(Control::LineEdit, StylePart::Contents, styleOption()).x();
-    std::size_t low = 0, high = m_text.size();
-    while (low < high)
+void LineEdit::mouseMoveEvent(const WidgetMouseEvent& e)
+{
+    if (dragging)
     {
-        auto mid = low + (high - low) / 2;
-        while (mid > low && (m_text[mid] & 0xc0) == 0x80)
-        {
-            --mid;
-        }
-
-        const auto next = step(mid, true);
-        if (x < (advance(mid) + advance(next)) / 2)
-        {
-            high = mid;
-        }
-        else
-        {
-            low = next;
-        }
+        cursor.moveTo(text(), positionAt(e.position), true);
+        update();
     }
-
-    cursor = anchor = low;
-    update();
 }
 
 void LineEdit::paintEvent(Painter& p)
 {
-
-    auto       option = styleOption();
-    const auto area   = style().partRect(Control::LineEdit, StylePart::Contents, option);
-    option.cursor     = advance(cursor);
-    option.anchor     = cursor == anchor ? option.cursor : advance(anchor);
+    auto             option = styleOption();
+    const auto       area   = style().partRect(Control::LineEdit, StylePart::Contents, option);
+    const TextLayout layout(text(), style().font);
+    auto             advance = [&](std::size_t pos) { return static_cast<int>(std::round(layout.caret(pos).x())); };
+    option.cursor            = advance(cursor.position());
+    option.anchor            = advance(cursor.anchor());
     if (!area.isEmpty())
     {
         scroll = (std::max)(option.cursor - area.width() + 1, (std::min)(scroll, option.cursor));
@@ -190,6 +195,4 @@ void LineEdit::paintEvent(Painter& p)
     option.scroll = scroll;
     style().drawControl(p, Control::LineEdit, option);
 }
-
-LineEdit::~LineEdit() = default;
 } // namespace qotik
