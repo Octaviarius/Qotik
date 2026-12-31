@@ -1,3 +1,5 @@
+#include "FlatStyle.h"
+
 #include <algorithm>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/CommonStyle.h>
@@ -456,7 +458,7 @@ const Style& Widget::style() const
         return *applicationStyle;
     }
 
-    static thread_local const CommonStyle fallback;
+    static thread_local const detail::FlatStyle fallback;
     return fallback;
 }
 

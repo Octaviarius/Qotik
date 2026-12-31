@@ -2,6 +2,7 @@
 #include "Brutalism.h"
 #include "DepthStyles.h"
 #include "DesktopStyles.h"
+#include "FlatStyle.h"
 #include "GlossStyles.h"
 #include "StyleDrawing.h"
 #include "StyleFactories.h"
@@ -268,14 +269,26 @@ namespace
     public:
         FusionStyle()
         {
+            font                  = Font("Segoe UI", 13);
+            metrics.minimumHeight = 25;
+            metrics.padding       = 5;
+            palette.track         = Color::fromRgb(0xe4e4e4);
             palette.window        = Color::fromRgb(0xefefef);
             palette.panel         = Color::fromRgb(0xf6f6f6);
             palette.text          = Color::fromRgb(0x242424);
             palette.border        = Color::fromRgb(0xbcbcbc);
-            palette.accent.normal = palette.selection = Color::fromRgb(0x2a82da);
+            palette.accent.normal = palette.selection = Color::fromRgb(0x308cc6);
+            palette.focus                             = palette.accent.normal;
+            palette.accent.hovered                    = mix(palette.focus, Color::White, 10);
+            palette.accent.pressed                    = mix(palette.focus, Color::Black, 15);
 
             metrics.radius        = 3;
             metrics.indicatorSize = 16;
+        }
+
+        Shape shape(Primitive key, Rect) const override
+        {
+            return Shape::rectangle(key == Primitive::Button ? 3.f : key == Primitive::Handle ? 2.f : 1.f);
         }
 
         void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
@@ -290,6 +303,59 @@ namespace
             const auto& palette = colors(option);
             switch (id)
             {
+                case Primitive::Indicator:
+                {
+                    const auto* mark = styleOptionCast<MarkOption>(option);
+                    if (!mark || mark->indicator != IndicatorType::Radio)
+                    {
+                        BeveledStyle::drawPrimitive(p, id, option);
+                        return;
+                    }
+
+                    Box radio;
+                    radio.shape      = Shape::ellipse();
+                    radio.background = palette.field;
+                    radio.border     = Pen(palette.border, 1);
+                    p.drawBox(r, radio);
+                    if (states.testFlag(State::Checked))
+                    {
+                        radio.background = states.testFlag(State::Enabled) ? palette.text : palette.muted;
+                        radio.border     = Pen(Color::Transparent, 0);
+                        const int gap    = (std::min)(r.width(), r.height()) / 4;
+                        p.drawBox(r.adjusted(gap, gap, -gap, -gap), radio);
+                    }
+
+                    return;
+                }
+
+                case Primitive::Track:
+                case Primitive::Progress:
+                {
+                    const bool filled = id == Primitive::Progress;
+                    const bool gauge  = detail::rangeOf(option, Control::ProgressBar);
+                    const auto base   = filled ? palette.accent.color(states) : gauge ? palette.field : palette.track;
+                    detail::Decoration bar(shape(id, r));
+                    const auto*        range    = styleOptionCast<SliderOption>(option);
+                    const bool         vertical = range && range->orientation == Orientation::Vertical;
+                    if (gauge && !filled)
+                    {
+                        bar.box.background = base;
+                    }
+                    else
+                    {
+                        bar.shade(r,
+                                  {
+                                      {0, mix(base, filled ? Color::White : Color::Black, filled ? 18 : 8)},
+                                      {1, base}
+                        },
+                                  vertical);
+                    }
+
+                    bar.box.border = Pen(filled ? mix(base, Color::Black, 18) : palette.border, 1);
+                    p.drawBox(r, bar.box);
+                    return;
+                }
+
                 case Primitive::Handle:
                 case Primitive::Button:
                 {
@@ -299,7 +365,7 @@ namespace
                                           face(states, palette);
                     const auto rim  = mix(base, pressed(states) ? Color::Black : Color::White, 30);
 
-                    const auto     top = mix(base, Color::White, 62), bottom = mix(base, Color::Black, 7);
+                    const auto     top = mix(base, Color::White, 82), bottom = mix(base, Color::Black, 2);
                     const Gradient shade = {
                         {                                  0,                      float(r.top())},
                         {                                  0,                   float(r.bottom())},
@@ -307,7 +373,15 @@ namespace
                         {{0, pressed(states) ? bottom : top}, {1, pressed(states) ? top : bottom}}
                     };
 
-                    p.fillPath(path, shade);
+                    if (pressed(states))
+                    {
+                        p.fillPath(path, mix(palette.window, palette.text, 10));
+                    }
+                    else
+                    {
+                        p.fillPath(path, shade);
+                    }
+
                     p.strokePathInside(path, Pen(rim, 2 * metric(Metric::BorderWidth)));
                     p.strokePathInside(path, Pen(edge(states, palette), metric(Metric::BorderWidth)));
                     return;
@@ -345,7 +419,7 @@ namespace
         {
             return states.testFlag(State::Hovered) || states.testFlag(State::Focused) ?
                        palette.accent.color(states) :
-                       mix(palette.border, palette.text, 35);
+                       mix(palette.border, palette.text, 8);
         }
     };
 
@@ -362,7 +436,7 @@ detail::StyleFactories detail::builtInStyles()
         {         "Aqua",       makeStyle<detail::AquaStyle>},
         {    "Brutalism",  makeStyle<detail::BrutalismStyle>},
         {      "Classic",            makeStyle<ClassicStyle>},
-        {         "Flat",             makeStyle<CommonStyle>},
+        {         "Flat",       makeStyle<detail::FlatStyle>},
         {       "Fluent",     makeStyle<detail::FluentStyle>},
         {       "Fusion",             makeStyle<FusionStyle>},
         {"GNOME Adwaita",    makeStyle<detail::AdwaitaStyle>},

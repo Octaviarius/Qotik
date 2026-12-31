@@ -250,3 +250,4 @@ Include live palette and style switching in the examples.
 | LUNA-101 ✓ | Restore Luna blue scroll controls, cream panels, green progress and compact field metrics. |
 | DESKTOP-102 ✓ | Match desktop button, indicator, slider and scroll styling to the selected system references. |
 | MOBILE-103 ✓ | Refine Holo Dark and Material 3 typography, touch states and indicators. |
+| GENERAL-104 ✓ | Use a flat turquoise palette and restore Fusion relief, range tracks and selection marks. |
