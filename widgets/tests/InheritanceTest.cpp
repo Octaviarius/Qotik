@@ -25,7 +25,7 @@ int main()
     Application app;
     Palette     global, local;
     CommonStyle fallback;
-    auto        custom = StyleRegistry::create("rounded");
+    auto        custom = StyleRegistry::create("material-3");
     Probe       root, other, group(&root), child(&group);
     Widget::setDefaultPalette(&global);
     if (&child.palette() != &global || child.palettes != 1 || other.palettes != 1)

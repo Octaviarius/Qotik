@@ -102,7 +102,7 @@ theme libraries.
 
 | Family | Keys |
 |---|---|
-| Basic shapes | `flat` (default), `rounded`, `slanted`, `square` |
+| Default | `flat` |
 | Desktop | `windows-classic`, `xp-luna`, `windows-modern` (Fluent), `aqua`, `gtk` (Adwaita), `breeze`, `fusion` |
 | Android | `holo-dark`, `material-3` |
 | Other | `brutalism`, `neumorphism`, `glassmorphism` |

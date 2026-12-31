@@ -124,8 +124,8 @@ public:
             const Point corner = m_next.mapToWindow({2, 2});
             const bool  hit    = widgetAt(corner).widget == &m_next;
             const auto& key    = m_names[m_index];
-            if (m_backdrop.isVisible() != (key == "glassmorphism") || (key == "square" && !hit)
-                || ((key == "rounded" || key == "slanted") && hit) || root().palette().window != background
+            if (m_backdrop.isVisible() != (key == "glassmorphism") || (key == "windows-classic" && !hit)
+                || ((key == "aqua" || key == "material-3") && hit) || root().palette().window != background
                 || &m_dark.style() != m_style.get())
             {
                 return false;

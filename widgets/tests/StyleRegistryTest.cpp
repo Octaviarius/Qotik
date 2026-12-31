@@ -31,9 +31,6 @@ int main()
                                            "holo-dark",
                                            "material-3",
                                            "neumorphism",
-                                           "rounded",
-                                           "slanted",
-                                           "square",
                                            "windows-classic",
                                            "windows-modern",
                                            "xp-luna"};
@@ -53,9 +50,9 @@ int main()
             return 2;
         }
 
-        auto custom = StyleRegistry::create("custom");
-        auto square = StyleRegistry::create("square");
-        if (!custom || !square)
+        auto custom  = StyleRegistry::create("custom");
+        auto classic = StyleRegistry::create("windows-classic");
+        if (!custom || !classic)
         {
             return 3;
         }
@@ -70,7 +67,7 @@ int main()
             return 4;
         }
 
-        parent.setStyle(square.get());
+        parent.setStyle(classic.get());
         if (!child.style().contains(Primitive::Button, r, {0, 0}))
         {
             return 5;

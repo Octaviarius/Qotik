@@ -17,44 +17,6 @@ namespace
 {
     using detail::mix;
     using detail::pressed;
-    class SquareStyle : public CommonStyle
-    {
-    public:
-        SquareStyle()
-        {
-            metrics.radius = 0;
-        }
-    };
-
-    class RoundedStyle : public CommonStyle
-    {
-    public:
-        Shape shape(Primitive element, Rect bounds) const override
-        {
-            if (element == Primitive::Button)
-            {
-                return Shape::capsule();
-            }
-
-            return Style::shape(element, bounds);
-        }
-    };
-
-    class SlantedStyle : public CommonStyle
-    {
-    public:
-        Shape shape(Primitive element, Rect bounds) const override
-        {
-            if (element != Primitive::Button || bounds.isEmpty())
-            {
-                return Style::shape(element, bounds);
-            }
-
-            const RectF r(bounds);
-            const float cut = (std::min)(r.height() * 0.48f, r.width() * 0.25f);
-            return Shape::slanted(cut);
-        }
-    };
 
     // Classic and Fusion use neutral button faces and unfilled check boxes.
     class BeveledStyle : public CommonStyle
@@ -380,9 +342,6 @@ detail::StyleFactories detail::builtInStyles()
         {      "holo-dark",       makeStyle<detail::HoloStyle>},
         {     "material-3",   makeStyle<detail::MaterialStyle>},
         {    "neumorphism", makeStyle<detail::NeumorphicStyle>},
-        {        "rounded",            makeStyle<RoundedStyle>},
-        {        "slanted",            makeStyle<SlantedStyle>},
-        {         "square",             makeStyle<SquareStyle>},
         {"windows-classic",            makeStyle<ClassicStyle>},
         { "windows-modern",     makeStyle<detail::FluentStyle>},
         {        "xp-luna",       makeStyle<detail::LunaStyle>}
