@@ -275,3 +275,36 @@ memory per additional button increased by about 8 bytes across 4,000
 buttons. These measurements exclude display presentation and GPU frame
 pacing. In the final Fusion scene, even the buttons without text took
 2.87 ms per frame, making button surfaces a useful next profiling target.
+
+## Rendering and event dispatch on Windows
+
+This series continues the same Release workload and platform described above.
+The columns correspond to `ea4d2af`, `399239d`, `8e5eb3f`, `a1dd25e`, `e410b54`, `04cd479`, `45e7e86`.
+Times are medians of nine runs after warm-up, in **microseconds**.
+Each change passed the 104-image comparison against the original reference.
+
+| Operation | UPLOAD | BRUSH | CONTOUR | BLUR | PAINTSTATE | TIMERS | PICK | Qt |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 40 Fusion buttons | 3188.09 | 1208.15 | 945.94 | 934.54 | 910.43 | 916.93 | 894.68 | 469.909 |
+| 40 Fusion buttons without text | 2866.96 | 1034.18 | 795.30 | 789.75 | 751.42 | 758.07 | 741.30 | 161.349 |
+| 40 Holo Dark buttons | 3088.76 | 1126.46 | 863.68 | 871.45 | 823.85 | 946.19 | 815.41 | - |
+| 40 Glassmorphism buttons | 17676.05 | 20528.90 | 15047.00 | 5750.02 | 5765.98 | 7660.32 | 5684.12 | - |
+| Change and repaint a Fusion field | 160.78 | 182.68 | 156.31 | 156.24 | 154.04 | 152.88 | 152.45 | 51.550 |
+| Save, translate, clip and restore | 0.719 | 0.729 | 0.719 | 0.721 | 0.388 | 0.387 | 0.384 | 0.233 |
+| Schedule and deliver a zero-delay timer | 0.535 | 0.553 | 0.529 | 0.528 | 0.544 | 0.527 | 0.514 | 0.188 |
+| Hit test among 40 buttons | 0.186 | 0.192 | 0.189 | 0.190 | 0.199 | 0.193 | 0.084 | 0.113 |
+
+A second run alternated all seven Qotik DLL builds for ten measured trials
+per build. From UPLOAD to PICK the median speedup was 3.60x
+for Fusion buttons, 3.09x for Glassmorphism buttons,
+1.85x for painter state changes and 2.24x for hit tests.
+The timer case registers and delivers 4,096 callbacks per batch. Ordered
+insertion can avoid a tree search, but the measured difference was small.
+
+The three stripped DLLs changed from 724 to 735.5 KiB.
+Private committed memory at the first Fusion frame changed from
+13.99 to 14.70 MiB, including Windows graphics resources. Alternating the
+two builds for 25 more launches each gave medians of 13.72 and 14.55 MiB
+with overlapping interquartile ranges. Repeating identical contours and
+gradients favors warm caches.
+The blur buffers reuse storage and sample the current background on every draw.
