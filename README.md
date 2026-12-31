@@ -142,7 +142,7 @@ keys are rejected. Unknown keys return a null pointer from `create()`.
 Registrations last until Widgets shuts down.
 
 Run [ControlsExample](examples/ControlsExample.cpp) with an optional style name.
-Select a style or press Ctrl+T to cycle. Resize the window to exercise both
+Select a style or press Ctrl+T to cycle. Open **Containers** to try a split form and stacked preview. Resize the window to exercise both
 scroll axes. Pass `--verify` to render every style at 100%, 125%, 150% and
 200% and check for blank controls and paint outside the window.
 The gallery demonstrates automatic layouts,

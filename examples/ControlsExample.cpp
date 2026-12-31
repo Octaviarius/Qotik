@@ -8,8 +8,10 @@
 #include <qotik/widgets/CheckBox.h>
 #include <qotik/widgets/ComboBox.h>
 #include <qotik/widgets/CommonStyle.h>
+#include <qotik/widgets/FormLayout.h>
 #include <qotik/widgets/Frame.h>
 #include <qotik/widgets/GridLayout.h>
+#include <qotik/widgets/GroupBox.h>
 #include <qotik/widgets/Label.h>
 #include <qotik/widgets/LineEdit.h>
 #include <qotik/widgets/ListView.h>
@@ -18,8 +20,10 @@
 #include <qotik/widgets/ScrollArea.h>
 #include <qotik/widgets/Slider.h>
 #include <qotik/widgets/Spacer.h>
+#include <qotik/widgets/Splitter.h>
 #include <qotik/widgets/StringModel.h>
 #include <qotik/widgets/StyleRegistry.h>
+#include <qotik/widgets/TabWidget.h>
 #include <qotik/widgets/TableView.h>
 #include <qotik/widgets/TreeView.h>
 #include <qotik/widgets/WidgetWindow.h>
@@ -55,7 +59,11 @@ public:
         title.setText("Widget gallery");
         enabled.setText("Enable controls");
         enabled.setChecked(true);
-        enabled.toggled.connect([this](bool on) { area.setEnabled(on); });
+        enabled.toggled.connect([this](bool on) {
+            area.setEnabled(on);
+            panes.setEnabled(on);
+        });
+
         title.setStyle(&heading);
         const auto names = StyleRegistry::names();
         styles.setItems(names);
@@ -107,7 +115,30 @@ public:
         SizePolicy growing;
         growing.vertical = Policy::Expanding;
         views.setSizePolicy(growing);
-        area.setSizePolicy(growing);
+        tabs.setSizePolicy(growing);
+        tabs.addTab(area, "Controls");
+        tabs.addTab(panes, "Containers");
+        panes.first().setLayout<BoxLayout>(Orientation::Vertical, 0, Margins(0, 4, 12, 4));
+        panes.second().setLayout<BoxLayout>(Orientation::Vertical, 0, Margins(12, 4, 0, 4));
+        profile.setTitle("Project settings");
+        profile.content().setLayout<FormLayout>(12);
+        projectName.setText("Name");
+        projectField.setText("Atlas");
+        modeLabel.setText("Show");
+        mode.setItems({"Summary", "Project list"});
+        preview.setTitle("Preview");
+        preview.content().setLayout<BoxLayout>(Orientation::Vertical, 0);
+        cards.addPage(summary);
+        cards.addPage(projectList);
+        summary.setAlignment(Alignment::Center);
+        summary.setText(projectField.text());
+        mode.currentIndexChanged.connect([this](int i) { cards.setCurrentIndex(i); });
+        projectField.textChanged.connect([this](const std::string& text) { summary.setText(text); });
+        tabs.currentChanged.connect([this](int index) {
+            hint.setText(index == 1 ? "Drag the divider.   Edit the name or change the preview." :
+                                      "F2 edits a cell.   Enter saves.   Esc cancels.   Ctrl+T cycles styles.");
+        });
+
         model = std::make_shared<StringModel>(2);
         for (const auto* name : {"Atlas", "Orion", "Vega", "Polaris", "Luna", "Gemini", "Aurora", "Artemis", "Apollo"})
         {
@@ -118,6 +149,7 @@ public:
         }
 
         list.setModel(model);
+        projectList.setModel(model);
         table.setModel(model);
         tree.setModel(model);
         tree.setExpanded(model->index(0), true);
@@ -143,92 +175,103 @@ public:
         resize(980, 660);
         for (int i = 0; i < int(names.size()); ++i)
         {
-            styles.setCurrentIndex(i);
-            layoutWidgets();
-            root().activateLayout();
-            if (styles.currentText() != names[i] || &list.style() != theme.get() || area.verticalBar().isVisible())
+            for (int page = 0; page < tabs.count(); ++page)
             {
-                return false;
-            }
-
-            for (int scale : {4, 5, 6, 8})
-            {
-                const int w = rect().width() * scale / 4, h = rect().height() * scale / 4;
-                Image     target(Size(w + 8, h + 8));
+                tabs.setCurrentIndex(page);
+                styles.setCurrentIndex(i);
+                layoutWidgets();
+                root().activateLayout();
+                if (styles.currentText() != names[i] || &list.style() != theme.get()
+                    || (!page && area.verticalBar().isVisible()))
                 {
-                    Painter painter(target);
-                    painter.clear(Color::Transparent);
-                    painter.translate(4, 4);
-                    painter.scale(scale / 4.f, scale / 4.f);
-                    render(painter);
+                    return false;
                 }
 
-                for (int y = 0; y < h + 8; ++y)
+                for (int scale : {4, 5, 6, 8})
                 {
-                    if (target.pixel({2, y}).alpha() || target.pixel({w + 5, y}).alpha())
+                    const int w = rect().width() * scale / 4, h = rect().height() * scale / 4;
+                    Image     target(Size(w + 8, h + 8));
                     {
-                        return false;
-                    }
-                }
-
-                for (int x = 0; x < w + 8; ++x)
-                {
-                    if (target.pixel({x, 2}).alpha() || target.pixel({x, h + 5}).alpha())
-                    {
-                        return false;
-                    }
-                }
-
-                Widget* samples[] = {&enabled,
-                                     &styles,
-                                     &input,
-                                     &active,
-                                     &planned,
-                                     &submit,
-                                     &slider,
-                                     &progress,
-                                     &position,
-                                     &list,
-                                     &table,
-                                     &tree};
-                for (auto* sample : samples)
-                {
-                    const auto origin = sample->mapToWindow({});
-                    const Rect bounds(origin, sample->size());
-                    if (bounds.isEmpty() || bounds.intersected(root().rect()) != bounds)
-                    {
-                        return false;
+                        Painter painter(target);
+                        painter.clear(Color::Transparent);
+                        painter.translate(4, 4);
+                        painter.scale(scale / 4.f, scale / 4.f);
+                        render(painter);
                     }
 
-                    const int  x0 = 4 + bounds.x() * scale / 4, y0 = 4 + bounds.y() * scale / 4;
-                    const auto background = target.pixel({x0, y0});
-                    bool       varied     = false;
-                    for (int y = y0; !varied && y < 4 + bounds.bottom() * scale / 4; y += 2)
+                    for (int y = 0; y < h + 8; ++y)
                     {
-                        for (int x = x0; x < 4 + bounds.right() * scale / 4; x += 2)
+                        if (target.pixel({2, y}).alpha() || target.pixel({w + 5, y}).alpha())
                         {
-                            if (target.pixel({x, y}) != background)
-                            {
-                                varied = true;
-                                break;
-                            }
+                            return false;
                         }
                     }
 
-                    if (!varied)
+                    for (int x = 0; x < w + 8; ++x)
                     {
-                        std::fprintf(stderr,
-                                     "%s: blank control at %d,%d, scale %d/4\n",
-                                     names[i].c_str(),
-                                     x0,
-                                     y0,
-                                     scale);
-                        return false;
+                        if (target.pixel({x, 2}).alpha() || target.pixel({x, h + 5}).alpha())
+                        {
+                            return false;
+                        }
+                    }
+
+                    std::vector<Widget*> samples = {&enabled,
+                                                    &styles,
+                                                    &input,
+                                                    &active,
+                                                    &planned,
+                                                    &submit,
+                                                    &slider,
+                                                    &progress,
+                                                    &position,
+                                                    &list,
+                                                    &table,
+                                                    &tree};
+                    if (page == 1)
+                    {
+                        samples = {&profile, &preview, &mode, &projectField, &summary};
+                    }
+
+                    for (auto* sample : samples)
+                    {
+                        const auto origin = sample->mapToWindow({});
+                        const Rect bounds(origin, sample->size());
+                        if (bounds.isEmpty() || bounds.intersected(root().rect()) != bounds)
+                        {
+                            return false;
+                        }
+
+                        const int  x0 = 4 + bounds.x() * scale / 4, y0 = 4 + bounds.y() * scale / 4;
+                        const auto background = target.pixel({x0, y0});
+                        bool       varied     = false;
+                        for (int y = y0; !varied && y < 4 + bounds.bottom() * scale / 4; y += 2)
+                        {
+                            for (int x = x0; x < 4 + bounds.right() * scale / 4; x += 2)
+                            {
+                                if (target.pixel({x, y}) != background)
+                                {
+                                    varied = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (!varied)
+                        {
+                            std::fprintf(stderr,
+                                         "%s: blank control at %d,%d, scale %d/4\n",
+                                         names[i].c_str(),
+                                         x0,
+                                         y0,
+                                         scale);
+                            return false;
+                        }
                     }
                 }
             }
         }
 
+        tabs.setCurrentIndex(0);
         resize(640, 420);
         layoutWidgets();
         root().activateLayout();
@@ -288,7 +331,17 @@ private:
     CheckBox                     enabled {&header};
     ComboBox                     styles {&header};
     Action                       nextStyle {"Next style"};
-    ScrollArea                   area {&root()};
+    TabWidget                    tabs {&root()};
+    ScrollArea                   area;
+    Splitter                     panes;
+    GroupBox                     profile {&panes.first()}, preview {&panes.second()};
+    Label                        projectName {&profile.content()};
+    LineEdit                     projectField {&profile.content()};
+    Label                        modeLabel {&profile.content()};
+    ComboBox                     mode {&profile.content()};
+    StackedWidget                cards {&preview.content()};
+    Label                        summary;
+    ListView                     projectList;
     Frame                        controls {&area.content()};
     LineEdit                     input {&controls};
     Widget                       group {&controls};
