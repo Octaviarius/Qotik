@@ -296,11 +296,19 @@ namespace detail
 {
     struct StrokeCache
     {
-        struct Entry
+        struct Band
         {
-            PainterPath               path;
             float                     width;
             ComPtr<ID2D1PathGeometry> geometry;
+        };
+
+        // Keep the two bands of a bevel together. The path and the native
+        // contours are independent of color, destination transform and clip.
+        struct Entry
+        {
+            PainterPath path;
+            Band        first;
+            Band        second;
         };
 
         std::vector<Entry> entries;
@@ -308,28 +316,46 @@ namespace detail
 
         ID2D1Geometry* get(const PainterPath& path, float width)
         {
-            // The band is in path coordinates. The render target applies the current transform,
-            // clip and ink separately. PainterPath preserves the original commands on edits.
-            for (const auto& item : entries)
+            for (auto& item : entries)
             {
-                if (item.width == width && PathGeometry::equal(item.path, path))
+                if (!PathGeometry::equal(item.path, path))
                 {
-                    return item.geometry.Get();
+                    continue;
+                }
+
+                if (item.first.width == width)
+                {
+                    return item.first.geometry.Get();
+                }
+
+                if (!item.second.geometry)
+                {
+                    item.second = {width, innerStroke(PathGeometry::get(path), width)};
+                }
+
+                if (item.second.width == width)
+                {
+                    return item.second.geometry.Get();
                 }
             }
 
-            Entry                 entry {path, width, innerStroke(PathGeometry::get(path), width)};
+            Entry entry {
+                path,
+                {width, innerStroke(PathGeometry::get(path), width)},
+                {}
+            };
+
             constexpr std::size_t capacity = 64;
             if (entries.size() < capacity)
             {
                 entries.push_back(std::move(entry));
-                return entries.back().geometry.Get();
+                return entries.back().first.geometry.Get();
             }
 
             auto& slot = entries[next];
             next       = (next + 1) % capacity;
             slot       = std::move(entry);
-            return slot.geometry.Get();
+            return slot.first.geometry.Get();
         }
     };
 } // namespace detail
@@ -369,22 +395,39 @@ struct detail::GradientCache
     std::vector<Entry> entries;
     std::size_t        next = 0;
 
-    ID2D1Brush* find(const Gradient& fill) const
+    ID2D1Brush* find(const Gradient& fill)
     {
-        for (const auto& entry : entries)
+        for (auto& entry : entries)
         {
-            const auto& g = entry.fill;
-            if (g.start == fill.start && g.end == fill.end && g.radius == fill.radius
-                && g.stops.size() == fill.stops.size()
-                && std::equal(g.stops.begin(),
-                              g.stops.end(),
-                              fill.stops.begin(),
-                              [](const GradientStop& a, const GradientStop& b) {
-                                  return a.position == b.position && a.color == b.color;
-                              }))
+            auto& g = entry.fill;
+            if (g.radius != fill.radius || g.stops.size() != fill.stops.size()
+                || !std::equal(g.stops.begin(),
+                               g.stops.end(),
+                               fill.stops.begin(),
+                               [](const GradientStop& a, const GradientStop& b) {
+                                   return a.position == b.position && a.color == b.color;
+                               }))
             {
-                return entry.brush.Get();
+                continue;
             }
+
+            // The stop collection is immutable. Direct2D allows changing
+            // endpoints without rebuilding the linear brush or the collection.
+            if (g.start != fill.start || g.end != fill.end)
+            {
+                if (g.radius > 0)
+                {
+                    continue;
+                }
+
+                auto* linear = static_cast<ID2D1LinearGradientBrush*>(entry.brush.Get());
+                linear->SetStartPoint(point(fill.start));
+                linear->SetEndPoint(point(fill.end));
+                g.start = fill.start;
+                g.end   = fill.end;
+            }
+
+            return entry.brush.Get();
         }
 
         return nullptr;
@@ -392,7 +435,7 @@ struct detail::GradientCache
 
     void insert(Entry entry)
     {
-        if (entries.size() < 16)
+        if (entries.size() < 64)
         {
             entries.push_back(std::move(entry));
             return;
@@ -427,9 +470,18 @@ void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
         }
     }
 
-    std::vector<D2D1_GRADIENT_STOP> native;
-    native.reserve(gradient.stops.size());
-    float previous = 0;
+    // The usual two-stop ramp needs no temporary heap allocation.
+    D2D1_GRADIENT_STOP              pair[2];
+    std::vector<D2D1_GRADIENT_STOP> storage;
+    auto*                           native = pair;
+    if (gradient.stops.size() > 2)
+    {
+        storage.resize(gradient.stops.size());
+        native = storage.data();
+    }
+
+    std::size_t index    = 0;
+    float       previous = 0;
     for (const auto& stop : gradient.stops)
     {
         if (!(stop.position >= previous && stop.position <= 1))
@@ -437,13 +489,13 @@ void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
             throw std::invalid_argument("Invalid gradient position");
         }
 
-        previous = stop.position;
-        native.push_back({stop.position, D2D1::ColorF(stop.color.rgb(), stop.color.alpha() / 255.f)});
+        previous        = stop.position;
+        native[index++] = {stop.position, D2D1::ColorF(stop.color.rgb(), stop.color.alpha() / 255.f)};
     }
 
     detail::ComPtr<ID2D1GradientStopCollection> stops;
-    detail::checkResult(d->target->CreateGradientStopCollection(native.data(),
-                                                                static_cast<UINT32>(native.size()),
+    detail::checkResult(d->target->CreateGradientStopCollection(native,
+                                                                static_cast<UINT32>(gradient.stops.size()),
                                                                 stops.GetAddressOf()),
                         "Gradient stops");
     detail::ComPtr<ID2D1Brush> brush;

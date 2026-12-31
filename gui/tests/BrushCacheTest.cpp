@@ -72,5 +72,42 @@ int main()
     {
     }
 
+    // The first draw must keep its endpoints when the second draw changes
+    // direction in the same BeginDraw/EndDraw batch.
+    fill.radius   = 0;
+    fill.stops[1] = {1, Color::Blue};
+    {
+        Painter p(image);
+        p.save();
+        p.intersectClipRect(Rect(0, 0, 20, 10));
+        p.fillPath(path, fill);
+        p.restore();
+        fill.start = {20, 0};
+        fill.end   = {0, 0};
+        p.intersectClipRect(Rect(0, 10, 20, 10));
+        p.fillPath(path, fill);
+    }
+
+    Image reference(image.size());
+    {
+        Painter p(reference);
+        p.fillPath(path, fill);
+    }
+
+    for (int x = 0; x < 20; ++x)
+    {
+        if (image.pixel({x, 15}) != reference.pixel({x, 15}))
+        {
+            return 6;
+        }
+    }
+
+    fill.start = {0, 0};
+    fill.end   = {20, 0};
+    if (image.pixel({10, 5}) != initial)
+    {
+        return 7;
+    }
+
     return 0;
 }

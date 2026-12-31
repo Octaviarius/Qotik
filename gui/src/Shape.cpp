@@ -151,7 +151,7 @@ PainterPath Shape::outline(RectF r) const
     if (reusable)
     {
         // PainterPath detaches on modification. Never retain a caller's borrowed path.
-        if (outlines.size() < 32)
+        if (outlines.size() < 64)
         {
             outlines.push_back({m_type, r, c, path});
         }
