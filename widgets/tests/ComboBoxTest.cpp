@@ -6,6 +6,8 @@ using namespace qotik;
 struct Host : WidgetWindow
 {
     using WidgetWindow::keyPressEvent;
+    using WidgetWindow::mouseCaptureLostEvent;
+    using WidgetWindow::mouseMoveEvent;
     using WidgetWindow::mousePressEvent;
     using WidgetWindow::mouseReleaseEvent;
     using WidgetWindow::wheelEvent;
@@ -64,6 +66,78 @@ int main()
 
     w.resize(300, 144);
     box.setItems({"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"});
+    key(KeyEvent::Space);
+    w.mousePressEvent({
+        {140, 46},
+        MouseButton::Left,
+        0
+    });
+
+    w.mouseMoveEvent({
+        {170, 156},
+        MouseButton::None,
+        0
+    });
+
+    w.mouseReleaseEvent({
+        {170, 156},
+        MouseButton::Left,
+        0
+    });
+
+    if (!box.isOpen() || box.currentIndex() != 0)
+    {
+        return 6;
+    }
+
+    w.mousePressEvent({
+        {10, 120},
+        MouseButton::Left,
+        0
+    });
+
+    w.mouseReleaseEvent({
+        {10, 120},
+        MouseButton::Left,
+        0
+    });
+
+    if (box.isOpen() || box.currentText() != "J")
+    {
+        return 7;
+    }
+
+    key(KeyEvent::Space);
+    w.mousePressEvent({
+        {140, 42},
+        MouseButton::Left,
+        0
+    });
+
+    w.mouseCaptureLostEvent();
+    w.mouseMoveEvent({
+        {140, 136},
+        MouseButton::None,
+        0
+    });
+
+    w.mousePressEvent({
+        {10, 48},
+        MouseButton::Left,
+        0
+    });
+
+    w.mouseReleaseEvent({
+        {10, 48},
+        MouseButton::Left,
+        0
+    });
+
+    if (box.isOpen() || box.currentText() != "A")
+    {
+        return 8;
+    }
+
     key(KeyEvent::Space);
     for (int i = 0; i < 12; ++i)
     {

@@ -84,6 +84,11 @@ protected:
     QOTIK_WIDGETS_EXPORT void mousePressEvent(const WidgetMouseEvent& event) override;
     /** \brief Highlights an item. \param event Pointer input. */
     QOTIK_WIDGETS_EXPORT void mouseMoveEvent(const WidgetMouseEvent& event) override;
+    /** \brief Ends popup scroll bar dragging. \param event Pointer release. */
+    QOTIK_WIDGETS_EXPORT void mouseReleaseEvent(const WidgetMouseEvent& event) override;
+    /** \brief Stops a drag when capture is lost. */
+    QOTIK_WIDGETS_EXPORT void mouseCancelEvent() override;
+
     /** \brief Scrolls choices while the list is open. \param event Wheel input. */
     QOTIK_WIDGETS_EXPORT void wheelEvent(const WidgetMouseEvent& event) override;
 
@@ -93,8 +98,10 @@ protected:
     QOTIK_WIDGETS_EXPORT void focusOutEvent() override;
 
 private:
-    void highlight(int index);
-    int  rowHeight() const
+    void         highlight(int index);
+    SliderOption popupBar(Rect area) const;
+    void         scrollTo(int row, const SliderOption& bar);
+    int          rowHeight() const
     {
         return (std::max)(1, int(style().metric(Metric::MinimumHeight)));
     }
@@ -106,6 +113,7 @@ private:
 
     std::vector<std::string> labels;
     int                      current = -1, highlighted = -1, first = 0;
+    int                      dragOffset = -1;
 };
 
 /** \} */

@@ -244,3 +244,4 @@ Include live palette and style switching in the examples.
 | DEPTH-095 ✓ | Add Neumorphism and Glassmorphism (P2). |
 | STYLES-096 ✓ | Remove the rounded, square and slanted presets while retaining their drawing primitives. |
 | VIEWSCROLL-097 ✓ | Show a proportional vertical scroll bar in overflowing lists, tables and trees. |
+| POPSCROLL-098 ✓ | Add a draggable scroll bar to overflowing combo box popups. |

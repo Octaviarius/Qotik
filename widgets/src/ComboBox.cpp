@@ -1,3 +1,5 @@
+#include "SliderPosition.h"
+
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/ComboBox.h>
 #include <qotik/widgets/WidgetWindow.h>
@@ -73,50 +75,106 @@ Rect ComboBox::popupRect() const
     return {left, up ? point.y() - height : bottom, width, height};
 }
 
+SliderOption ComboBox::popupBar(Rect area) const
+{
+    SliderOption bar;
+    bar.orientation = Orientation::Vertical;
+    bar.palette     = &palette();
+    bar.states.setFlag(State::Enabled, isEnabled());
+    bar.states.setFlag(State::Pressed, dragOffset >= 0);
+    bar.pressedPart = dragOffset >= 0 ? StylePart::Handle : StylePart::None;
+    bar.page        = (std::max)(1, area.height() / rowHeight());
+    bar.maximum     = (std::max)(0, count() - bar.page);
+    bar.value       = (std::min)(first, bar.maximum);
+    bar.value       = (std::max)(highlighted - bar.page + 1, (std::min)(bar.value, highlighted));
+    if (bar.maximum > 0 && !area.isEmpty())
+    {
+        const int preferred = style().sizeFromContents(Control::ScrollBar, {}, bar).width();
+        const int width     = (std::max)(0, (std::min)({preferred, area.width(), area.height()}));
+        bar.rect            = {area.right() - width, area.y(), width, area.height()};
+    }
+
+    return bar;
+}
+
 void ComboBox::highlight(int index)
 {
     highlighted = index;
-    if (!window())
+    if (!isOpen())
     {
-        return;
+        dragOffset = -1;
     }
 
-    if (isOpen())
+    if (window())
     {
-        const int rows = (std::max)(1, popupRect().height() / rowHeight());
-        first          = (std::max)(0, (std::min)(first, count() - rows));
-        first          = (std::max)(index - rows + 1, (std::min)(first, index));
-    }
+        if (isOpen())
+        {
+            first = popupBar(popupRect()).value;
+        }
 
-    window()->update();
+        window()->update();
+    }
+}
+
+void ComboBox::scrollTo(int row, const SliderOption& bar)
+{
+    first = (std::max)(0, (std::min)(bar.maximum, row));
+    highlight(first + (highlighted - bar.value));
 }
 
 void ComboBox::paintPopup(Painter& p)
 {
-
     const auto  area = popupRect();
+    const auto  bar  = popupBar(area);
     StyleOption popup;
     initStyleOption(popup);
     popup.rect = area;
     style().drawPrimitive(p, Primitive::Popup, popup);
-    for (int i = first; i < count() && i - first < area.height() / rowHeight(); ++i)
+
+    p.save();
+    p.intersectClipRect(area.adjusted(0, 0, -bar.rect.width(), 0));
+    for (int i = bar.value; i < count() && i - bar.value < bar.page; ++i)
     {
         TextOption row(popup);
-        row.rect = {area.x(), area.y() + (i - first) * rowHeight(), area.width(), rowHeight()};
+        row.rect = {area.x(), area.y() + (i - bar.value) * rowHeight(), area.width() - bar.rect.width(), rowHeight()};
         row.states.setFlag(State::Selected, i == highlighted);
         row.states.setFlag(State::Focused, false);
         row.text = &labels[i];
         style().drawControl(p, Control::Item, row);
     }
+
+    p.restore();
+    if (!bar.rect.isEmpty())
+    {
+        style().drawControl(p, Control::ScrollBar, bar);
+    }
 }
 
 void ComboBox::mouseMoveEvent(const WidgetMouseEvent& e)
 {
+    if (!isOpen())
+    {
+        return;
+    }
+
     const auto area  = popupRect();
     const auto point = mapToWindow(e.position);
-    if (area.contains(point))
+    const auto bar   = popupBar(area);
+    if (dragOffset >= 0)
     {
-        const int row = first + (point.y() - area.y()) / rowHeight();
+        const auto thumb  = style().partRect(Control::ScrollBar, StylePart::Handle, bar);
+        const int  travel = bar.rect.height() - thumb.height();
+        if (travel > 0)
+        {
+            scrollTo(detail::sliderValue(double(point.y()) - bar.rect.y() - dragOffset, travel, 0, bar.maximum), bar);
+        }
+
+        return;
+    }
+
+    if (area.contains(point) && !bar.rect.contains(point))
+    {
+        const int row = bar.value + (point.y() - area.y()) / rowHeight();
         if (row != highlighted && row < count())
         {
             highlight(row);
@@ -132,11 +190,9 @@ void ComboBox::wheelEvent(const WidgetMouseEvent& e)
         return;
     }
 
-    const int rows  = (std::max)(1, popupRect().height() / rowHeight());
-    const int delta = e.wheelDelta > 0 ? -1 : e.wheelDelta < 0 ? 1 : 0;
-    const int next  = (std::max)(0, (std::min)(count() - rows, first + delta));
-    highlight((std::min)(count() - 1, (std::max)(0, highlighted + next - first)));
-    first = next;
+    const auto bar   = popupBar(popupRect());
+    const int  delta = e.wheelDelta > 0 ? -1 : e.wheelDelta < 0 ? 1 : 0;
+    scrollTo(bar.value + delta, bar);
 }
 
 void ComboBox::mousePressEvent(const WidgetMouseEvent& e)
@@ -146,16 +202,55 @@ void ComboBox::mousePressEvent(const WidgetMouseEvent& e)
         return;
     }
 
-    if (popupRect().contains(mapToWindow(e.position)))
-    {
-        mouseMoveEvent(e);
-        int index = highlighted;
-        highlight(-1);
-        setCurrentIndex(index);
-    }
-    else
+    const auto area  = popupRect();
+    const auto point = mapToWindow(e.position);
+    if (!area.contains(point))
     {
         highlight(isOpen() ? -1 : (std::max)(0, current));
+        return;
+    }
+
+    const auto bar = popupBar(area);
+    if (bar.rect.contains(point))
+    {
+        const auto part  = style().hitTest(Control::ScrollBar, point, bar);
+        const auto thumb = style().partRect(Control::ScrollBar, StylePart::Handle, bar);
+        if (part == StylePart::Handle)
+        {
+            dragOffset = point.y() - thumb.y();
+            window()->update();
+        }
+        else if (part == StylePart::Track)
+        {
+            dragOffset = thumb.height() / 2;
+            mouseMoveEvent(e);
+        }
+
+        return;
+    }
+
+    const int index = bar.value + (point.y() - area.y()) / rowHeight();
+    highlight(-1);
+    setCurrentIndex(index);
+}
+
+void ComboBox::mouseReleaseEvent(const WidgetMouseEvent& event)
+{
+    if (event.button == MouseButton::Left)
+    {
+        mouseCancelEvent();
+    }
+}
+
+void ComboBox::mouseCancelEvent()
+{
+    if (dragOffset >= 0)
+    {
+        dragOffset = -1;
+        if (window())
+        {
+            window()->update();
+        }
     }
 }
 

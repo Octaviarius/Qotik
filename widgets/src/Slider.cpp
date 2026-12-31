@@ -1,4 +1,5 @@
-#include <cmath>
+#include "SliderPosition.h"
+
 #include <qotik/widgets/Slider.h>
 namespace qotik
 {
@@ -52,8 +53,7 @@ void Slider::mouseMoveEvent(const WidgetMouseEvent& event)
         return;
     }
 
-    const double pos = (std::max)(0., (std::min)(double(travel), double(axis(event.position)) - m_offset));
-    setValue(static_cast<int>(std::round(minimum() + (double(maximum()) - minimum()) * (pos / travel))));
+    setValue(detail::sliderValue(double(axis(event.position)) - m_offset, travel, minimum(), maximum()));
 }
 
 void Slider::mouseReleaseEvent(const WidgetMouseEvent& event)
