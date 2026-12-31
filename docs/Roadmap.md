@@ -545,6 +545,7 @@ results, exceptions, dropped observers and cancellation.
 | P1 | CELLPAINT-256 ✓ | Reduce work for a single clipped table cell. Measure the fill, frame and delegate separately. |
 | P1 | FIELDPAINT-257 ✓ | Reduce steady field repaint time. Compare short and warmed runs with text, selection and caret changes. |
 | P1 | SCALING-258 ✓ | Reduce scaling cost when the output width or source pixels change. Keep repeated draws fast. |
+| P1 | SMALLFACES-260 ✓ | Reduce the cost of filling the Fusion cache on short runs. Measure the first five frames separately. |
 | P2 | Resume Widgets ✓ | Add BUTTONMENU-145, TRISTATE-146, SWITCH-147 and SPINBOX-148 to the style gallery. |
 | P2 | Continue Widgets | Resume stage 6 at COMBOMODEL-149, then continue stages 7 and 8 using the existing IDs. |
 
@@ -561,9 +562,9 @@ still pays for both native geometry intersections and font initialization.
 | Open follow-up | Acceptance |
 |---|---|
 | COLDSTART-259 | Reduce first field draw time in a fresh process without preloading work outside the timed interval. |
-| SMALLFACES-260 | Recover time on frames with 0–32 distinct captions while preserving the gain at 40 appearances and pixel identity. |
 | FACEPRESSURE-261 | Reduce the cost of 240 distinct faces and track private memory under churn. |
 | CELLEDIT-262 | Reduce repaint time with changing cell text, selection and background. |
+| FACESTART-263 | Close the remaining 5–7% gap on frames with 0–32 captions and reduce the first-frame cost of early capture. |
 
 ### Stage 14 - Continuous verification
 

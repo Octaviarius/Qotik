@@ -122,3 +122,38 @@ Sizes in KiB after stripping copies of each release DLL with the same tool.
 | Core | 147.0 | 147.0 | 147.0 | 147.0 | 147.0 | 147.0 |
 | Gui | 203.5 | 203.0 | 205.0 | 208.0 | 208.0 | 212.5 |
 | Widgets | 432.0 | 432.0 | 431.5 | 431.5 | 431.5 | 431.5 |
+
+## Fusion after the new controls
+
+SMALLFACES-260 followed the four Widgets changes. The previous column
+uses `85c0bbc` with those controls and the original five-use threshold.
+The baseline, previous build, new build and Qt rotated in a separate
+run with one discarded trial and five measured trials. Values are µs.
+All 104 reference images matched before and after the change.
+
+| Workload | Baseline | Previous | Build 260 | Qt |
+|---|---:|---:|---:|---:|
+| 40 buttons without captions | 165.15 | 207.58 | 175.80 | 165.79 |
+| 40 buttons, one caption | 289.22 | 365.44 | 306.38 | 518.27 |
+| 40 buttons, 32 captions | 288.63 | 372.00 | 304.93 | 507.91 |
+| 40 buttons, 33 captions | 400.12 | 373.59 | 305.03 | 508.62 |
+| 40 buttons, 40 captions | 422.39 | 371.33 | 305.11 | 513.85 |
+| Button face, one appearance | 3.85 | 4.51 | 4.15 | 2.07 |
+| Button face, four appearances | 3.99 | 4.50 | 4.15 | 2.09 |
+| Button face, five appearances | 19.05 | 4.51 | 4.14 | 2.08 |
+| Button face, 40 appearances | 19.16 | 4.54 | 4.19 | 2.14 |
+| Button face, 240 appearances | 107.57 | 105.70 | 105.82 | 2.16 |
+| First field draw | 9,232.90 | 9,462.00 | 9,330.80 | 960.60 |
+| Warm field | 113.11 | 88.41 | 88.04 | 42.20 |
+
+Seeing a face at another position now triggers early capture while the
+cache has free slots. Each position retains its own pixels. A full cache
+requires an exact repeat. The 64-entry and 1 MiB limits are unchanged.
+The stripped Widgets DLL grew from 450 to 450.5 KiB. Median private
+memory growth for 40 appearances increased from 4,488 to 4,748 KiB.
+
+In a separate nine-run probe of 40 identical backgrounds, the median
+first frame grew from 2.95 to 3.86 ms. The first five frames together
+fell from 7.47 to 4.78 ms. Warm frames took about 170 µs in both builds.
+The short samples with up to 32 captions still trail the initial baseline
+by 5–7%. The 240-appearance stream remains an open performance issue.

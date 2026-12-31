@@ -47,15 +47,14 @@ namespace detail
             Color                                background;
             Face                                 face;
             Kind                                 kind;
-            std::uint8_t                         uses;
+            bool                                 attempted;
             std::shared_ptr<Painter::RasterTile> image;
         };
 
         // Keep at most 1 MiB of native pixels per destination. A key alone
         // does not retain a bitmap or a software rendering surface.
-        static constexpr std::uint8_t admission   = 5;
-        static constexpr int          pixelBudget = 262144;
-        static constexpr std::size_t  capacity    = 64;
+        static constexpr int         pixelBudget = 262144;
+        static constexpr std::size_t capacity    = 64;
 
         std::vector<Tile> entries;
         int               pixels = 0;
@@ -79,63 +78,66 @@ namespace detail
                 *storage = std::make_shared<RasterTiles>();
             }
 
-            const auto origin = painter.origin();
-            auto&      cache  = **storage;
-            for (auto& tile : cache.entries)
+            const auto origin   = painter.origin();
+            auto&      cache    = **storage;
+            const auto sameFace = [&](const Tile& entry) {
+                return entry.kind == kind && entry.extent == r.size() && entry.background == background
+                    && entry.face == face;
+            };
+
+            Tile* tile = nullptr;
+            for (auto& entry : cache.entries)
             {
-                if (tile.origin != origin || tile.kind != kind || tile.extent != r.size()
-                    || tile.background != background || !(tile.face == face))
+                if (entry.origin == origin && sameFace(entry))
                 {
-                    continue;
+                    tile = &entry;
+                    break;
                 }
+            }
 
-                if (tile.image)
+            bool repeated = tile != nullptr;
+            if (!tile)
+            {
+                // Predict reuse from another occurrence of this appearance, but never
+                // share pixels across positions. Under churn, require an exact repeat.
+                repeated = cache.entries.size() < capacity
+                        && std::any_of(cache.entries.begin(), cache.entries.end(), sameFace);
+                Tile fresh {origin, r.size(), background, face, kind, false, nullptr};
+                if (cache.entries.size() < capacity)
                 {
-                    painter.drawTile(RectF(r), *tile.image);
-                    return;
+                    cache.entries.push_back(std::move(fresh));
+                    tile = &cache.entries.back();
                 }
-
-                render(painter);
-
-                // Capture once after repeated use. The vector draw already
-                // produced this frame, including when the copy is unavailable.
-                const int area = r.width() * r.height();
-                if (tile.uses >= admission || area > pixelBudget - cache.pixels)
+                else
                 {
-                    return;
-                }
-
-                ++tile.uses;
-                if (tile.uses == admission)
-                {
-                    tile.image = painter.captureTile();
-                    if (tile.image)
+                    tile = &cache.entries[cache.next];
+                    if (tile->image)
                     {
-                        cache.pixels += area;
+                        cache.pixels -= tile->extent.width() * tile->extent.height();
                     }
-                }
 
+                    *tile      = std::move(fresh);
+                    cache.next = (cache.next + 1) % capacity;
+                }
+            }
+
+            if (tile->image)
+            {
+                painter.drawTile(RectF(r), *tile->image);
                 return;
             }
 
-            Tile tile {origin, r.size(), background, face, kind, 1, nullptr};
-            if (cache.entries.size() < capacity)
-            {
-                cache.entries.push_back(std::move(tile));
-            }
-            else
-            {
-                auto& oldest = cache.entries[cache.next];
-                if (oldest.image)
-                {
-                    cache.pixels -= oldest.extent.width() * oldest.extent.height();
-                }
-
-                oldest     = std::move(tile);
-                cache.next = (cache.next + 1) % cache.entries.size();
-            }
-
             render(painter);
+            const int area = r.width() * r.height();
+            if (repeated && !tile->attempted && area <= pixelBudget - cache.pixels)
+            {
+                tile->attempted = true;
+                tile->image     = painter.captureTile();
+                if (tile->image)
+                {
+                    cache.pixels += area;
+                }
+            }
         }
     };
 } // namespace detail
