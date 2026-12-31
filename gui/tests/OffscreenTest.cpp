@@ -1,3 +1,4 @@
+#include <limits>
 #include <qotik/core/Application.h>
 #include <qotik/gui/Gradient.h>
 #include <qotik/gui/Image.h>
@@ -44,6 +45,23 @@ int main()
     {
         return 7;
     }
+
+#ifdef _WIN32
+    // Clipping a NaN coordinate must not replace it with the image edges.
+    {
+        Painter p(flat);
+        p.clear(ink);
+        const float invalid = std::numeric_limits<float>::quiet_NaN();
+        p.fillRect({invalid, 3, 1, 1}, Color::Red);
+        p.fillRect({5, invalid, 1, 1}, Color::Green);
+        p.fillRect({1, 1, 1, 1}, Color::Blue);
+    }
+
+    if (flat.pixel({11, 3}) != ink || flat.pixel({5, 7}) != ink || flat.pixel({1, 1}) != Color::Blue)
+    {
+        return 10;
+    }
+#endif
 
     Image stripes(Size(103, 57)), reference(Size(103, 57));
     for (auto* out : {&stripes, &reference})

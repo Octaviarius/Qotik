@@ -294,6 +294,14 @@ struct Image::Private final : detail::Surface
 
     bool writeRectangle(RectF rect, Color color) noexcept override
     {
+        // A NaN would select the damage edge during intersection and
+        // turn an invalid rectangle into a valid, potentially full row.
+        if (!std::isfinite(rect.left()) || !std::isfinite(rect.top()) || !std::isfinite(rect.right())
+            || !std::isfinite(rect.bottom()))
+        {
+            return false;
+        }
+
         const auto r = rect.intersected(RectF(damage));
         if (r.isEmpty() || r.left() != std::floor(r.left()) || r.top() != std::floor(r.top())
             || r.right() != std::floor(r.right()) || r.bottom() != std::floor(r.bottom()))
