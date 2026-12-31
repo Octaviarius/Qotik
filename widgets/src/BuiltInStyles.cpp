@@ -27,6 +27,17 @@ namespace
             return states.testFlag(State::Enabled) ? c.text : c.muted;
         }
 
+        void drawControl(Painter& p, Control id, const StyleOption& option) const override
+        {
+            if (id == Control::ListView || id == Control::TableView || id == Control::TreeView)
+            {
+                drawPrimitive(p, Primitive::Field, option);
+                return;
+            }
+
+            CommonStyle::drawControl(p, id, option);
+        }
+
         Color face(States states, const Palette& palette) const
         {
             if (!states.testFlag(State::Enabled))
@@ -90,11 +101,17 @@ namespace
 
         ClassicStyle()
         {
+            font                  = Font("Microsoft Sans Serif", 12);
+            metrics.minimumHeight = 23;
+            metrics.spacing       = 5;
+            metrics.padding       = 4;
             palette.window = palette.panel = Color::fromRgb(0xc0c0c0);
             palette.text                   = Color::Black;
             palette.border                 = Color::fromRgb(0x858585);
             palette.track                  = Color::fromRgb(0xeeeeee);
             palette.accent.normal = palette.selection = Color::fromRgb(0x000080);
+            palette.accent.hovered = palette.accent.pressed = palette.accent.normal;
+            palette.focus                                   = palette.text;
 
             metrics.radius        = 0;
             metrics.indicatorSize = 16;
@@ -142,6 +159,11 @@ namespace
 
                 case Primitive::Progress:
                 {
+                    if (detail::rangeOf(option, Control::Slider))
+                    {
+                        return;
+                    }
+
                     if (r.height() <= 6 || r.width() <= r.height())
                     {
                         p.fillRect(r, palette.accent.color(states));
@@ -222,7 +244,7 @@ namespace
 
             p.fillRect(r, fill);
             const auto light  = mix(palette.panel, Color::White, 95);
-            const auto shadow = mix(palette.border, Color::Black, 65);
+            const auto shadow = mix(palette.border, Color::Black, 87);
             for (int i = 0; i < 2 && r.width() > 1 && r.height() > 1; ++i)
             {
                 Color top    = i == 0 ? light : mix(light, palette.border, 65);

@@ -248,3 +248,4 @@ Include live palette and style switching in the examples.
 | ARROWS-099 ✓ | Add step buttons to both ends of horizontal, vertical and popup scroll bars. |
 | NAMES-100 ✓ | Use the same thirteen style names in the registry, examples and documentation. |
 | LUNA-101 ✓ | Restore Luna blue scroll controls, cream panels, green progress and compact field metrics. |
+| DESKTOP-102 ✓ | Match desktop button, indicator, slider and scroll styling to the selected system references. |

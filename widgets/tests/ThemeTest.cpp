@@ -38,7 +38,41 @@ int main()
     std::vector<std::vector<unsigned>> fingerprints;
     for (const auto& name : StyleRegistry::names())
     {
-        auto         style = StyleRegistry::create(name);
+        auto style = StyleRegistry::create(name);
+        for (auto axis : {Orientation::Horizontal, Orientation::Vertical})
+        {
+            SliderOption scroll;
+            scroll.rect        = axis == Orientation::Horizontal ? Rect(5, 11, 190, 17) : Rect(5, 11, 17, 190);
+            scroll.orientation = axis;
+            scroll.page        = 50;
+            scroll.value       = 50;
+            scroll.states      = State::Enabled;
+            const auto part    = [&](PartId id) { return style->partRect(Control::ScrollBar, id, scroll); };
+            const auto track   = part(StylePart::Track);
+            for (auto id : {StylePart::Decrement, StylePart::Increment, StylePart::Handle})
+            {
+                const Rect area = part(id);
+                if (area.isEmpty() || style->hitTest(Control::ScrollBar, area.center(), scroll) != id)
+                {
+                    return 8;
+                }
+
+                if (id != StylePart::Handle && !track.intersected(area).isEmpty())
+                {
+                    return 9;
+                }
+            }
+
+            scroll.value     = 0;
+            const auto start = part(StylePart::Handle);
+            scroll.value     = 100;
+            const auto end   = part(StylePart::Handle);
+            if (start.topLeft() != track.topLeft() || end.bottom() != track.bottom() || end.right() != track.right())
+            {
+                return 10;
+            }
+        }
+
         Image        image(Size(144, 72));
         ButtonOption button;
         button.rect       = {16, 16, 112, 40};

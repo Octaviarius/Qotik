@@ -10,12 +10,17 @@ namespace detail
     public:
         FluentStyle()
         {
-            metrics.radius = 4;
-            palette.window = Color::fromRgb(0xf3f3f3);
-            palette.text   = Color::fromRgb(0x202020);
-            palette.track  = Color::fromRgb(0xb7b7b7);
-            palette.border = Color::fromRgb(0xd3d3d3);
-            palette.muted  = Color::fromRgb(0x747474);
+            font                  = Font("Segoe UI", 14);
+            progressThickness     = 3;
+            scrollThickness       = 6;
+            metrics.minimumHeight = 32;
+            neutral               = true;
+            metrics.radius        = 4;
+            palette.window        = Color::fromRgb(0xf3f3f3);
+            palette.text          = Color::fromRgb(0x202020);
+            palette.track         = Color::fromRgb(0xb7b7b7);
+            palette.border        = Color::fromRgb(0xd3d3d3);
+            palette.muted         = Color::fromRgb(0x747474);
             accent(Color::fromRgb(0x0067c0));
             palette.focus = palette.text;
         }
@@ -34,7 +39,7 @@ namespace detail
             }
 
             const auto& c = colors(option);
-            if (id == Primitive::Handle)
+            if (id == Primitive::Handle && !rangeOf(option, Control::ScrollBar))
             {
                 Box outer;
                 outer.shape      = Shape::capsule();
@@ -73,11 +78,13 @@ namespace detail
             const auto& c = colors(option);
             if (id == Primitive::Button)
             {
-                surface.box.background = c.accent.color(option.states);
-                surface.box.border     = Pen(alpha(c.onAccent, 38), 1);
+                const bool hover       = option.states.testFlag(State::Hovered);
+                const bool down        = pressed(option.states);
+                surface.box.background = mix(c.panel, c.window, down ? 78 : hover ? 55 : 15);
+                surface.box.border     = Pen(mix(c.border, c.panel, 32), 1);
                 if (!pressed(option.states))
                 {
-                    surface.shadow(alpha(c.text, 78), {0, 1});
+                    surface.shadow(alpha(c.text, 34), {0, 1});
                 }
 
                 return true;
@@ -100,7 +107,12 @@ namespace detail
     public:
         AdwaitaStyle()
         {
-            metrics.radius        = 10;
+            font                  = Font("Cantarell", 15);
+            neutral               = true;
+            scrollThickness       = 6;
+            progressThickness     = 6;
+            metrics.minimumHeight = 34;
+            metrics.radius        = 9;
             metrics.spacing       = 10;
             metrics.indicatorSize = 18;
             palette.window        = Color::fromRgb(0xfafafa);
@@ -128,15 +140,7 @@ namespace detail
             switch (id)
             {
                 case Primitive::Button:
-                    b.background = c.accent.color(st);
-                    if (!pressed(st))
-                    {
-                        surface.shadow(alpha(c.text, 55), {0, 2}, 3);
-                    }
-                    else
-                    {
-                        surface.shadow(alpha(Color::Black, 64), {0, 2}, 5, true);
-                    }
+                    b.background = mix(c.window, c.text, pressed(st) ? 21 : st.testFlag(State::Hovered) ? 13 : 8);
 
                     return true;
                 case Primitive::Field:
@@ -155,7 +159,7 @@ namespace detail
                         return false;
                     }
 
-                    surface.fx.outline.pen    = Pen(alpha(c.onAccent, 190), 2);
+                    surface.fx.outline.pen    = Pen(c.focus, 2);
                     surface.fx.outline.offset = -4;
                     return true;
                 default:
@@ -169,14 +173,18 @@ namespace detail
     public:
         BreezeStyle()
         {
+            font                  = Font("Noto Sans", 14);
+            progressThickness     = 6;
+            scrollThickness       = 8;
+            metrics.minimumHeight = 30;
             neutral               = true;
             metrics.radius        = 4;
             metrics.indicatorSize = 18;
             palette.window        = Color::fromRgb(0xeff0f1);
             palette.text          = Color::fromRgb(0x232629);
-            palette.border        = Color::fromRgb(0x9ca5ad);
+            palette.border        = Color::fromRgb(0xa4a8aa);
             palette.track         = Color::fromRgb(0xbfc6cc);
-            accent(Color::fromRgb(0x1979ad));
+            accent(Color::fromRgb(0x3daee9));
         }
 
         float metric(Metric key) const override
@@ -201,12 +209,12 @@ namespace detail
             {
                 case Primitive::Button:
                 case Primitive::Handle:
-                    b.background = mix(c.panel, ink, pressed(st) ? 28 : active ? 10 : 2);
+                    b.background = mix(c.window, ink, pressed(st) ? 33 : active ? 14 : 0);
                     b.border     = Pen(active ? ink : c.border, 1);
                     return true;
                 case Primitive::Indicator:
                 case Primitive::Field:
-                    b.background = active ? mix(c.field, ink, 10) : c.field;
+                    b.background = active ? mix(c.field, ink, 19) : c.field;
                     b.border     = Pen(active ? ink : c.border, 1);
                     return true;
                 case Primitive::Focus:

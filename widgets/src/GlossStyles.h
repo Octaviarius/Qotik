@@ -283,14 +283,49 @@ namespace detail
     public:
         AquaStyle()
         {
+            font                  = Font("Lucida Grande", 13);
+            metrics.minimumHeight = 24;
+            progressThickness     = 14;
+            metrics.padding       = 5;
             neutral               = true;
             metrics.radius        = 5;
-            metrics.indicatorSize = 18;
+            metrics.indicatorSize = 15;
             palette.window        = Color::fromRgb(0xf0f0f0);
             palette.text = palette.caret = Color::fromRgb(0x091427);
             palette.border               = Color::fromRgb(0x8793a3);
             palette.track                = Color::fromRgb(0xd0d5da);
-            accent(Color::fromRgb(0x2794fb));
+            accent(Color::fromRgb(0x57abfa));
+            palette.selection = Color::fromRgb(0x3875d7);
+            palette.focus     = Color::fromRgb(0x5ca7ed);
+        }
+
+        Color checkInk(const Palette& c, States st) const override
+        {
+            return st.testFlag(State::Enabled) ? c.text : c.muted;
+        }
+
+        Rect partRect(Control id, PartId part, const StyleOption& o) const override
+        {
+            auto        r     = ThemedStyle::partRect(id, part, o);
+            const auto* range = styleOptionCast<SliderOption>(o);
+            if (id != Control::ScrollBar || !range || r.isEmpty())
+            {
+                return r;
+            }
+
+            const auto end      = Style::partRect(id, StylePart::Increment, o);
+            const bool vertical = range->orientation == Orientation::Vertical;
+            if (part == StylePart::Decrement)
+            {
+                r = end;
+            }
+
+            if (part == StylePart::Decrement || part == StylePart::Track || part == StylePart::Handle)
+            {
+                r.translate(vertical ? 0 : -end.width(), vertical ? -end.height() : 0);
+            }
+
+            return r;
         }
 
         Shape shape(Primitive key, Rect r) const override
@@ -300,7 +335,8 @@ namespace detail
                 return Shape::capsule();
             }
 
-            if (key == Primitive::Field)
+            if (key == Primitive::Field || key == Primitive::Indicator || key == Primitive::Progress
+                || key == Primitive::Track)
             {
                 return Shape::rectangle(2);
             }
@@ -320,20 +356,27 @@ namespace detail
                 case Primitive::Button:
                 case Primitive::Progress:
                 {
-                    const bool plain  = id == Primitive::Indicator && !st.testFlag(State::Checked);
-                    const auto ink    = plain ? c.track : c.accent.color(st);
-                    const auto edge   = mix(ink, c.text, 42);
-                    const auto gloss  = mix(ink, c.field, pressed(st) ? 44 : 85);
-                    const auto bottom = mix(ink, c.field, pressed(st) ? 20 : 55);
+                    const bool plain = (id == Primitive::Indicator && !st.testFlag(State::Checked)) || surface.embedded;
+                    const auto ink   = plain ? c.track : mix(c.accent.color(st), c.field, pressed(st) ? 5 : 18);
+                    const auto edge  = mix(ink, c.text, 42);
+                    const auto gloss = mix(ink, c.field, pressed(st) ? 44 : 85);
+                    const auto bottom = mix(ink, c.field, pressed(st) ? 24 : 67);
+                    if (surface.embedded)
+                    {
+                        b.shape = Shape::rectangle(3);
+                    }
+
+                    const auto* range = styleOptionCast<SliderOption>(o);
                     surface.shade(o.rect,
                                   {
                                       {0, ink},
                                       {0.13f, gloss},
                                       {0.47f, mix(ink, c.field, 38)},
-                                      {0.51f, ink},
+                                      {0.51f, mix(ink, c.field, 15)},
                                       {0.86f, bottom},
                                       {1, ink}
-                    });
+                    },
+                                  range && range->orientation == Orientation::Vertical);
 
                     b.border = Pen(edge, 1);
                     if (id == Primitive::Button)
@@ -346,7 +389,7 @@ namespace detail
 
                 case Primitive::Field:
                 case Primitive::Track:
-                    b.background = id == Primitive::Field ? c.field : c.track;
+                    b.background = id == Primitive::Field ? c.field : mix(c.field, c.track, 26);
                     b.border     = Pen(c.border, 1);
                     surface.shadow(alpha(c.text, 88), {0, 2}, 4, true);
                     return true;

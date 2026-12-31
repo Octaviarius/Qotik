@@ -147,10 +147,48 @@ namespace detail
                 return;
             }
 
-            const auto* mark   = styleOptionCast<MarkOption>(option);
-            const bool  radio  = id == Primitive::Indicator && mark && mark->indicator == IndicatorType::Radio;
-            const auto  target = id == Primitive::Focus && mark ? mark->element : id;
-            Decoration  surface(radio ? Shape::ellipse() : shape(target, r));
+            const auto* mark = styleOptionCast<MarkOption>(option);
+            if (scrollThickness > 0)
+            {
+                const auto& c      = colors(option);
+                const auto  st     = option.states;
+                const bool  active = pressed(st) || st.testFlag(State::Hovered);
+                if (mark && mark->element == Primitive::Button && (id == Primitive::Button || id == Primitive::Arrow))
+                {
+                    if (id == Primitive::Button)
+                    {
+                        if (active)
+                        {
+                            p.fillRect(r, alpha(c.text, 26));
+                        }
+                    }
+                    else
+                    {
+                        MarkOption arrow = *mark;
+                        arrow.element    = Primitive::Panel;
+                        CommonStyle::drawPrimitive(p, id, arrow);
+                    }
+
+                    return;
+                }
+
+                if (rangeOf(option, Control::ScrollBar) && (id == Primitive::Track || id == Primitive::Handle))
+                {
+                    const bool vertical = styleOptionCast<SliderOption>(option)->orientation == Orientation::Vertical;
+                    const int  side     = vertical ? r.width() : r.height();
+                    const int  size     = scrollThickness + (active ? 2 : 0);
+                    const int  gap      = (std::max)(0, (side - size) / 2);
+                    Box        bar;
+                    bar.shape      = Shape::capsule();
+                    bar.background = alpha(c.text, id == Primitive::Track ? 14 : active ? 158 : 105);
+                    p.drawBox(vertical ? r.adjusted(gap, 0, -gap, 0) : r.adjusted(0, gap, 0, -gap), bar);
+                    return;
+                }
+            }
+
+            const bool radio  = id == Primitive::Indicator && mark && mark->indicator == IndicatorType::Radio;
+            const auto target = id == Primitive::Focus && mark ? mark->element : id;
+            Decoration surface(radio ? Shape::ellipse() : shape(target, r));
             // End buttons share their edges with the track and have no shadow margin.
             surface.embedded = id == Primitive::Button && mark && mark->element == Primitive::Button;
             if (!decorate(id, option, surface))
@@ -181,6 +219,7 @@ namespace detail
         }
 
     protected:
+        int          scrollThickness                                                              = 0;
         int          progressThickness                                                            = 0;
         bool         neutral                                                                      = false;
         virtual bool decorate(Primitive id, const StyleOption& option, Decoration& surface) const = 0;
