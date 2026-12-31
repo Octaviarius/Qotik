@@ -39,7 +39,10 @@ public:
         setTitle("Qotik Controls");
         root().setLayout<BoxLayout>(Orientation::Vertical, 16, Margins(28, 24, 28, 20));
         header.setLayout<BoxLayout>(Orientation::Horizontal, 12);
-        fixedHeight(header, 40);
+        SizePolicy naturalHeight;
+        naturalHeight.vertical = Policy::Fixed;
+        header.setSizePolicy(naturalHeight);
+        styles.setSizePolicy(naturalHeight);
         heading.font = Font("Segoe UI", 25);
         heading.font.setBold(true);
         title.setText("Project browser");
@@ -49,7 +52,7 @@ public:
         applyStyle();
 
         controls.setLayout<GridLayout>(3, 14, Margins(18, 16, 18, 16));
-        fixedHeight(controls, 122);
+        controls.setSizePolicy(naturalHeight);
         input.setText("New project");
         submit.setText("Add project");
         group.setLayout<BoxLayout>(Orientation::Horizontal, 12);

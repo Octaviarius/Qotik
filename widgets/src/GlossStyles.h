@@ -72,7 +72,8 @@ namespace detail
             const bool  vertical = range && range->orientation == Orientation::Vertical;
             const auto* mark     = styleOptionCast<MarkOption>(o);
             if (id == Primitive::Arrow && mark
-                && (mark->element == Primitive::Field || mark->element == Primitive::Button))
+                && (mark->element == Primitive::Field || mark->element == Primitive::Button
+                    || mark->element == Primitive::Indicator))
             {
                 MarkOption arrow = *mark;
                 if (mark->element == Primitive::Field)
@@ -87,13 +88,9 @@ namespace detail
                     scrollFace(p, arrow.rect, c, o.states, false);
                 }
 
-                Palette ink   = c;
-                ink.text      = mix(c.accent.normal, c.text, 48);
-                arrow.palette = &ink;
-                arrow.element = Primitive::Panel;
-                const int gap = (std::min)(arrow.rect.width(), arrow.rect.height()) / 7;
-                arrow.rect    = arrow.rect.adjusted(gap, gap, -gap, -gap);
-                CommonStyle::drawPrimitive(p, id, arrow);
+                const Color ink = mark->element == Primitive::Indicator ? c.text : mix(c.accent.normal, c.text, 48);
+                drawWindowsMark(p, arrow, c, o.states.testFlag(State::Enabled) ? ink : c.muted);
+
                 return;
             }
 

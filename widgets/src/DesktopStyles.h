@@ -181,6 +181,8 @@ namespace detail
             metrics.radius        = 4;
             metrics.indicatorSize = 18;
             palette.window        = Color::fromRgb(0xeff0f1);
+            palette.panel         = Color::fromRgb(0xfcfcfc);
+            palette.muted         = Color::fromRgb(0x707d8a);
             palette.text          = Color::fromRgb(0x232629);
             palette.border        = Color::fromRgb(0xa4a8aa);
             palette.track         = Color::fromRgb(0xbfc6cc);
@@ -209,7 +211,7 @@ namespace detail
             {
                 case Primitive::Button:
                 case Primitive::Handle:
-                    b.background = mix(c.window, ink, pressed(st) ? 33 : active ? 14 : 0);
+                    b.background = mix(c.panel, ink, pressed(st) ? 33 : active ? 14 : 0);
                     b.border     = Pen(active ? ink : c.border, 1);
                     return true;
                 case Primitive::Indicator:

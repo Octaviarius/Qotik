@@ -131,6 +131,31 @@ namespace
             const auto& palette = colors(option);
             switch (id)
             {
+                case Primitive::Arrow:
+                {
+                    const auto* mark = styleOptionCast<MarkOption>(option);
+                    if (!mark || mark->element == Primitive::Panel)
+                    {
+                        BeveledStyle::drawPrimitive(p, id, option);
+                        return;
+                    }
+
+                    MarkOption arrow = *mark;
+                    if (mark->element == Primitive::Field)
+                    {
+                        const int width = (std::min)(19, r.width());
+                        arrow.rect      = Rect(r.right() - width, r.y(), width, r.height()).adjusted(2, 2, -2, -2);
+                        if (arrow.rect.isEmpty())
+                        {
+                            return;
+                        }
+
+                        bevel(p, arrow.rect, palette, palette.panel, pressed(states));
+                    }
+
+                    detail::drawWindowsMark(p, arrow, palette, buttonInk(palette, states));
+                    return;
+                }
 
                 case Primitive::Indicator:
                 {

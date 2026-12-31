@@ -38,6 +38,48 @@ namespace detail
         return range && range->control == control;
     }
 
+    // Use whole pixel rows to keep the small Windows glyphs sharp at unit scale.
+    inline void drawWindowsMark(Painter& p, const MarkOption& mark, const Palette& c, Color ink)
+    {
+        const auto r    = mark.rect;
+        const int  side = (std::min)(r.width(), r.height());
+        if (side <= 0)
+        {
+            return;
+        }
+
+        const auto center = r.center();
+        if (mark.element == Primitive::Indicator)
+        {
+            const int half = (std::min)(4, (side - 1) / 2);
+            Rect      frame(center.x() - half, center.y() - half, half * 2 + 1, half * 2 + 1);
+            p.fillRect(frame, c.border);
+            if (half >= 2)
+            {
+                p.fillRect(frame.adjusted(1, 1, -1, -1), c.field);
+                const int arm = half - 2;
+                p.fillRect(Rect(center.x() - arm, center.y(), 2 * arm + 1, 1), ink);
+                if (mark.direction == Direction::Right)
+                {
+                    p.fillRect(Rect(center.x(), center.y() - arm, 1, 2 * arm + 1), ink);
+                }
+            }
+
+            return;
+        }
+
+        const bool vertical = mark.direction == Direction::Up || mark.direction == Direction::Down;
+        const bool forward  = mark.direction == Direction::Down || mark.direction == Direction::Right;
+        const int  rows     = (std::min)(4, (side + 1) / 2);
+        const int  start    = vertical ? r.y() + (r.height() - rows) / 2 : r.x() + (r.width() - rows) / 2;
+        for (int i = 0; i < rows; ++i)
+        {
+            const int pos = start + (forward ? rows - 1 - i : i);
+            p.fillRect(vertical ? Rect(center.x() - i, pos, 2 * i + 1, 1) : Rect(pos, center.y() - i, 1, 2 * i + 1),
+                       ink);
+        }
+    }
+
     // Scoped storage for paint parameters. Pointers stay local to the style call.
     struct Decoration
     {

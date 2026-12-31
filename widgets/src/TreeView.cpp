@@ -103,6 +103,7 @@ void TreeView::drawCell(Painter& p, Rect area, ModelIndex index) const
         MarkOption option;
         initStyleOption(option);
         option.rect      = mark;
+        option.element   = Primitive::Indicator;
         option.direction = isExpanded(index) ? Direction::Down : Direction::Right;
         style().drawPrimitive(p, Primitive::Arrow, option);
     }
