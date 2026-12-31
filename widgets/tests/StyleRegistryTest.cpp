@@ -26,6 +26,8 @@ int main()
                                            "flat",
                                            "fusion",
                                            "gtk",
+                                           "holo-dark",
+                                           "material-3",
                                            "rounded",
                                            "slanted",
                                            "square",
