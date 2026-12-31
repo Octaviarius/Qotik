@@ -18,6 +18,7 @@
 #include <qotik/widgets/ProgressBar.h>
 #include <qotik/widgets/RadioButton.h>
 #include <qotik/widgets/ScrollArea.h>
+#include <qotik/widgets/Separator.h>
 #include <qotik/widgets/Slider.h>
 #include <qotik/widgets/Spacer.h>
 #include <qotik/widgets/Splitter.h>
@@ -60,8 +61,10 @@ public:
         enabled.setText("Enable controls");
         enabled.setChecked(true);
         enabled.toggled.connect([this](bool on) {
-            area.setEnabled(on);
-            panes.setEnabled(on);
+            for (int i = 0; i < tabs.count(); ++i)
+            {
+                tabs.page(i)->setEnabled(on);
+            }
         });
 
         title.setStyle(&heading);
@@ -139,8 +142,21 @@ public:
         mode.currentIndexChanged.connect([this](int i) { cards.setCurrentIndex(i); });
         projectField.textChanged.connect([this](const std::string& text) { summary.setText(text); });
         tabs.currentChanged.connect([this](int index) {
-            hint.setText(index == 1 ? "Drag the divider.   Edit the name or change the preview." :
-                                      "F2 edits a cell.   Enter saves.   Esc cancels.   Ctrl+T cycles styles.");
+            static const char*
+                hints[] = {"F2 edits a cell.   Enter saves.   Esc cancels.   Ctrl+T cycles styles.",
+                           "Drag the divider.   Edit the name or change the preview.",
+                           "Click a button or press Space.   Toggle the check boxes to change the available actions.",
+                           "Edit the fields and choose a priority to update the preview.",
+                           "Drag the slider or scroll the bar.   The three values stay in sync.",
+                           "Scroll the canvas horizontally and vertically to reach the last cell.",
+                           "Type a project prefix to jump to the matching row.",
+                           "Select a cell and use F2 to edit the shared model.",
+                           "Press Right to expand a branch and Left to collapse it.",
+                           "Compare enabled and disabled controls in the current style."};
+            if (index >= 0 && index < int(sizeof(hints) / sizeof(*hints)))
+            {
+                hint.setText(hints[index]);
+            }
         });
 
         model = std::make_shared<StringModel>(2);
@@ -158,6 +174,7 @@ public:
         tree.setModel(model);
         tree.setExpanded(model->index(0), true);
         list.setCurrentIndex(model->index(0));
+        buildPages();
         hint.setText("F2 edits a cell.   Enter saves.   Esc cancels.   Ctrl+T cycles styles.");
         fixedHeight(hint, 24);
         resize(980, 660);
@@ -208,9 +225,7 @@ public:
                         }
                     }
 
-                    std::vector<Widget*> samples = {&enabled,
-                                                    &styles,
-                                                    &input,
+                    std::vector<Widget*> samples = {&input,
                                                     &active,
                                                     &planned,
                                                     &submit,
@@ -220,9 +235,41 @@ public:
                                                     &list,
                                                     &table,
                                                     &tree};
+                    if (page > 0)
+                    {
+                        samples = {tabs.page(page)};
+                    }
+
                     if (page == 1)
                     {
                         samples = {&profile, &preview, &mode, &projectField, &summary};
+                    }
+
+                    if (page == 2)
+                    {
+                        samples = {&increment, &reset, &allowCount, &allowReset};
+                    }
+
+                    if (page == 3)
+                    {
+                        samples = {&subject, &ownerField, &priority, &taskPreview};
+                    }
+
+                    if (page == 4)
+                    {
+                        samples = {&rangeSlider, &rangeProgress, &rangeBar};
+                    }
+
+                    if (page == 5)
+                    {
+                        samples = {&canvas.horizontalBar(), &canvas.verticalBar()};
+                    }
+
+                    samples.push_back(&enabled);
+                    samples.push_back(&styles);
+                    if (tabs.tabBar().tabRect(page).isEmpty())
+                    {
+                        return false;
                     }
 
                     for (auto* sample : samples)
@@ -264,6 +311,11 @@ public:
             }
         }
 
+        if (tabs.count() != 10)
+        {
+            return false;
+        }
+
         tabs.setCurrentIndex(0);
         resize(640, 420);
         root().activateLayout();
@@ -291,6 +343,109 @@ public:
     }
 
 private:
+    void buildPages()
+    {
+        tabs.addTab(buttons, "Buttons");
+        tabs.addTab(fields, "Inputs");
+        tabs.addTab(ranges, "Ranges");
+        tabs.addTab(canvas, "Scroll");
+        tabs.addTab(namesView, "List");
+        tabs.addTab(dataView, "Table");
+        tabs.addTab(hierarchy, "Tree");
+        tabs.addTab(states, "States");
+
+        buttons.setTitle("Actions");
+        buttons.content().setLayout<FormLayout>(16, Margins(12, 12, 12, 12));
+        allowCount.setText("Allow changes");
+        allowCount.setChecked(true);
+        allowCount.toggled.connect([this](bool on) { increment.setEnabled(on); });
+        increment.setText("Increment");
+        allowReset.setText("Allow reset");
+        allowReset.setChecked(true);
+        allowReset.toggled.connect([this](bool on) { reset.setEnabled(on); });
+        reset.setText("Reset");
+        counter.setText("Count   0");
+        increment.clicked.connect([this] { counter.setText("Count   " + std::to_string(++clicks)); });
+        reset.clicked.connect([this] {
+            clicks = 0;
+            counter.setText("Count   0");
+        });
+
+        fields.setTitle("Task details");
+        fields.content().setLayout<FormLayout>(14, Margins(12, 12, 12, 12));
+        subjectLabel.setText("Task");
+        subject.setText("Review designs");
+        ownerLabel.setText("Owner");
+        ownerField.setText("Design team");
+        priorityLabel.setText("Priority");
+        priority.setItems({"Normal", "High", "Low"});
+        subject.textChanged.connect([this](const std::string&) { updateSummary(); });
+        ownerField.textChanged.connect([this](const std::string&) { updateSummary(); });
+        priority.currentIndexChanged.connect([this](int) { updateSummary(); });
+        updateSummary();
+
+        ranges.setTitle("Synchronized values");
+        ranges.content().setLayout<BoxLayout>(Orientation::Vertical, 18, Margins(16, 16, 16, 16));
+        rangeSlider.valueChanged.connect([this](int value) {
+            rangeBar.setValue(value);
+            rangeProgress.setValue(value);
+            rangeLabel.setText(std::to_string(value) + "%");
+        });
+
+        rangeBar.setPageSize(30);
+        rangeBar.valueChanged.connect([this](int value) { rangeSlider.setValue(value); });
+        rangeSlider.setValue(42);
+
+        canvas.content().setLayout<GridLayout>(8, 14, Margins(18, 18, 18, 18));
+        SizePolicy tile;
+        tile.minimum = {146, 62};
+        for (int row = 0; row < 12; ++row)
+        {
+            for (int col = 0; col < 8; ++col)
+            {
+                auto* cell = new CheckBox(&canvas.content());
+                cell->setSizePolicy(tile);
+                cell->setText(std::string(1, char('A' + col)) + std::to_string(row + 1));
+                cell->setChecked((col + row) % 3 == 0);
+            }
+        }
+
+        canvas.setAutoFit(true);
+        namesView.setModel(model);
+        dataView.setModel(model);
+        hierarchy.setModel(model);
+        hierarchy.setExpanded(model->index(0), true);
+        namesView.setCurrentIndex(model->index(1));
+        dataView.setCurrentIndex(model->index(2, 1));
+        hierarchy.setCurrentIndex(model->index(0));
+
+        states.setTitle("Interaction states");
+        states.content().setLayout<GridLayout>(2, 18, Margins(16, 16, 16, 16));
+        for (bool disabled : {false, true})
+        {
+            auto* panel = new Widget(&states.content());
+            panel->setLayout<BoxLayout>(Orientation::Vertical, 18, Margins(12, 12, 12, 12));
+            auto* button = new Button(panel);
+            button->setText(disabled ? "Disabled" : "Enabled");
+            auto* check = new CheckBox(panel);
+            check->setText("Checked");
+            check->setChecked(true);
+            auto* field = new LineEdit(panel);
+            field->setText("Sample text");
+            auto* choice = new ComboBox(panel);
+            choice->setItems({"First option", "Second option"});
+            auto* volume = new Slider(panel);
+            volume->setValue(65);
+            new Spacer(Orientation::Vertical, 1, panel);
+            panel->setEnabled(!disabled);
+        }
+    }
+
+    void updateSummary()
+    {
+        taskPreview.setText(subject.text() + "   /   " + ownerField.text() + "   /   " + priority.currentText());
+    }
+
     void applyStyle()
     {
         auto next = StyleRegistry::create(styles.currentText());
@@ -348,7 +503,33 @@ private:
     ListView                     list {&views};
     TableView                    table {&views};
     TreeView                     tree {&views};
-    Label                        hint {&root()};
+    GroupBox                     buttons, fields, ranges;
+    CheckBox                     allowCount {&buttons.content()};
+    Button                       increment {&buttons.content()};
+    CheckBox                     allowReset {&buttons.content()};
+    Button                       reset {&buttons.content()};
+    Label                        counter {&buttons.content()};
+    int                          clicks = 0;
+    Label                        subjectLabel {&fields.content()};
+    LineEdit                     subject {&fields.content()};
+    Label                        ownerLabel {&fields.content()};
+    LineEdit                     ownerField {&fields.content()};
+    Label                        priorityLabel {&fields.content()};
+    ComboBox                     priority {&fields.content()};
+    Label                        taskPreview {&fields.content()};
+    Label                        rangeLabel {&ranges.content()};
+    Slider                       rangeSlider {&ranges.content()};
+    Separator                    line {&ranges.content()};
+    ProgressBar                  rangeProgress {&ranges.content()};
+    ScrollBar                    rangeBar {&ranges.content(), Orientation::Horizontal};
+    Spacer                       rangeSpace {Orientation::Vertical, 1, &ranges.content()};
+    ScrollArea                   canvas;
+    ListView                     namesView;
+    TableView                    dataView;
+    TreeView                     hierarchy;
+    GroupBox                     states;
+
+    Label hint {&root()};
 };
 } // namespace
 

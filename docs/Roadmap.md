@@ -382,6 +382,7 @@ styles as each control lands. Use one branch per feature.
 | DARKPALETTE-175 | Provide light and dark style palettes. |
 | SYSTEMTHEME-176 | Read the system appearance and colors. |
 | STYLEGALLERY-177 ✓ | Exercise all controls and styles in an interactive gallery. |
+| PAGES-216 ✓ | Demonstrate controls on ten interactive tabs and test all pages at four scales. |
 
 ### Stage 9 - Linux (P1)
 
