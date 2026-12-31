@@ -37,6 +37,14 @@ int main()
         return 2;
     }
 
+    model->appendRow({"G", "H", "I"});
+    const int right = table.verticalBar().geometry().left();
+    if (!table.verticalBar().isVisible() || table.visualRect(model->index(1, 2)).right() != right
+        || table.indexAt({right - 1, 38}) != model->index(1, 2) || table.indexAt({right, 38}).isValid())
+    {
+        return 4;
+    }
+
     w.show();
     app.eventLoop().processEvents();
     table.setGridVisible(false);

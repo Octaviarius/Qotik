@@ -243,3 +243,4 @@ Include live palette and style switching in the examples.
 | GLOSS-094 ✓ | Add XP Luna and Aqua (P2). |
 | DEPTH-095 ✓ | Add Neumorphism and Glassmorphism (P2). |
 | STYLES-096 ✓ | Remove the rounded, square and slanted presets while retaining their drawing primitives. |
+| VIEWSCROLL-097 ✓ | Show a proportional vertical scroll bar in overflowing lists, tables and trees. |

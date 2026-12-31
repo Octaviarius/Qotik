@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/ItemView.h>
 namespace qotik
@@ -21,6 +22,17 @@ ItemView::ItemView(Widget* parent)
 {
     delegate = std::make_shared<ItemDelegate>();
     setFocusable(true);
+    bar.setFocusable(false);
+    bar.setVisible(false);
+    bar.setRange(0, 0);
+    bar.valueChanged.connect([this](int) {
+        if (input)
+        {
+            input->setVisible(false);
+        }
+
+        update();
+    });
 }
 
 ItemView::~ItemView() = default;
@@ -52,52 +64,89 @@ void ItemView::refresh(bool reset)
         setCurrentIndex({});
     }
 
-    setFirstRow(reset ? 0 : first);
+    arrange();
+    if (reset)
+    {
+        remainder = 0;
+        setFirstRow(0);
+    }
+
     update();
 }
 
-void ItemView::setFirstRow(int row)
+void ItemView::resizeEvent(const ResizeEvent&)
 {
-    const int page = (std::max)(1, size().height() / rowHeight());
-    const int next = (std::max)(0, (std::min)(row, rowCount() - page));
-    if (next == first)
-    {
-        return;
-    }
-
     if (input)
     {
         input->setVisible(false);
     }
 
-    first = next;
-    update();
+    arrange();
+}
+
+void ItemView::styleChangeEvent()
+{
+    arrange();
+}
+
+void ItemView::arrange()
+{
+    const int page    = (std::max)(1, size().height() / rowHeight());
+    const int maximum = (std::max)(0, rowCount() - page);
+    const int width   = maximum ? (std::max)(0, (std::min)({bar.sizeHint().width(), size().width(), size().height()})) :
+                                  0;
+
+    bar.setGeometry({size().width() - width, 0, width, size().height()});
+    bar.setPageSize(page);
+    bar.setRange(0, maximum);
+    bar.setVisible(width > 0);
+    if (input && input->isVisible())
+    {
+        const auto area = visualRect(current);
+        if (area.isEmpty())
+        {
+            input->setVisible(false);
+        }
+        else
+        {
+            input->setGeometry(area);
+        }
+    }
+}
+
+void ItemView::setFirstRow(int row)
+{
+    bar.setValue(row);
 }
 
 void ItemView::wheelEvent(const WidgetMouseEvent& e)
 {
     const long long amount = remainder + static_cast<long long>(e.wheelDelta);
     remainder              = static_cast<int>(amount % 120);
-    setFirstRow(static_cast<int>((std::min<long long>)(INT_MAX, first - amount / 120)));
+    setFirstRow(static_cast<int>((std::min<long long>)(INT_MAX, firstRow() - amount / 120)));
 }
 
 Rect ItemView::bounds(int row, int column) const
 {
     const int       columns = columnCount();
-    const long long width   = size().width();
+    const long long width   = viewport().width();
     const int       left    = static_cast<int>(width * column / columns);
-    return {left, (row - first) * rowHeight(), static_cast<int>(width * (column + 1) / columns) - left, rowHeight()};
+    return {left,
+            (row - firstRow()) * rowHeight(),
+            static_cast<int>(width * (column + 1) / columns) - left,
+            rowHeight()};
 }
 
 ModelIndex ItemView::indexAt(Point p) const
 {
-    if (!model() || !rect().contains(p) || columnCount() < 1)
+    const Rect area = viewport();
+    if (!model() || !area.contains(p) || columnCount() < 1)
     {
         return {};
     }
 
-    const int row    = first + p.y() / rowHeight();
-    const int column = static_cast<int>(((static_cast<long long>(p.x()) + 1) * columnCount() - 1) / size().width());
+    const int row    = firstRow() + p.y() / rowHeight();
+    const int column = static_cast<int>(((static_cast<long long>(p.x()) + 1) * columnCount() - 1) / area.width());
     return row < rowCount() ? cell(row, column) : ModelIndex();
 }
 
@@ -108,7 +157,8 @@ Rect ItemView::visualRect(ModelIndex index) const
         return {};
     }
 
-    const int row = rowFor(index);
+    const int row   = rowFor(index);
+    const int first = firstRow();
     if (row < first || row >= rowCount() || row - first > size().height() / rowHeight()
         || cell(row, index.column) != index)
     {
@@ -123,6 +173,8 @@ void ItemView::paintEvent(Painter& p)
     StyleOption option;
     initStyleOption(option);
     style().drawControl(p, viewControl(), option);
+    const int first = firstRow();
+    p.intersectClipRect(viewport());
     for (int row = first; row < rowCount() && (row - first) * rowHeight() < size().height(); ++row)
     {
         for (int column = 0; column < columnCount(); ++column)
@@ -166,7 +218,8 @@ bool ItemView::setCurrentIndex(ModelIndex index)
             return false;
         }
 
-        const int page = (std::max)(1, size().height() / rowHeight());
+        const int first = firstRow();
+        const int page  = bar.pageSize();
         if (row < first)
         {
             setFirstRow(row);

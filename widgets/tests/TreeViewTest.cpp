@@ -21,7 +21,7 @@ int main()
     model->appendRow({"D"});
     WidgetWindow w;
     Probe        v(&w.root());
-    v.resize({160, 180});
+    v.resize({160, 72});
     v.setModel(model);
     if (v.rowCount() != 2 || v.setCurrentIndex(c))
     {
@@ -35,7 +35,7 @@ int main()
         Widget::Body
     });
 
-    if (v.rowCount() != 3 || v.indexAt({30, 40}) != b)
+    if (!v.verticalBar().isVisible() || v.rowCount() != 3 || v.indexAt({30, 40}) != b)
     {
         return 2;
     }
@@ -50,7 +50,7 @@ int main()
     w.show();
     app.eventLoop().processEvents();
     v.setExpanded(a, false);
-    if (v.currentIndex() != a || v.rowCount() != 2)
+    if (v.verticalBar().isVisible() || v.firstRow() != 0 || v.currentIndex() != a || v.rowCount() != 2)
     {
         return 4;
     }

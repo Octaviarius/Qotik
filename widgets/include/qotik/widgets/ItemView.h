@@ -7,6 +7,7 @@
 #include <qotik/widgets/ItemDelegate.h>
 #include <qotik/widgets/ItemModel.h>
 #include <qotik/widgets/LineEdit.h>
+#include <qotik/widgets/ScrollBar.h>
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/Widgets.h>
 
@@ -45,7 +46,15 @@ public:
     /** \brief Returns the first row in the viewport. */
     int firstRow() const noexcept
     {
-        return first;
+        return bar.value();
+    }
+
+    /** \brief Returns the vertical scroll bar, visible when rows exceed one page.
+     * Its value and page size are in rows. Use setFirstRow() to scroll programmatically.
+     */
+    const ScrollBar& verticalBar() const noexcept
+    {
+        return bar;
     }
 
     /** \brief Scrolls vertically. \param row First displayed row, clamped to available pages. */
@@ -127,16 +136,9 @@ protected:
     /** \brief Scrolls rows. \param event Wheel input. */
     QOTIK_WIDGETS_EXPORT void wheelEvent(const WidgetMouseEvent& event) override;
     /** \brief Clamps scrolling. \param event New size. */
-    void resizeEvent(const ResizeEvent& event) override
-    {
-        (void)event;
-        if (input)
-        {
-            input->setVisible(false);
-        }
-
-        setFirstRow(first);
-    }
+    QOTIK_WIDGETS_EXPORT void resizeEvent(const ResizeEvent& event) override;
+    /** \brief Recomputes the page and scroll bar when inherited metrics change. */
+    QOTIK_WIDGETS_EXPORT void styleChangeEvent() override;
 
     /** \brief Selects the cell under the pointer. \param event Pointer input. */
     QOTIK_WIDGETS_EXPORT void mousePressEvent(const WidgetMouseEvent& event) override;
@@ -148,10 +150,16 @@ private:
     LineEdit*                     input = nullptr;
     ModelIndex                    current;
     Rect                          bounds(int row, int column) const;
-    int                           first     = 0;
-    int                           remainder = 0;
-    std::shared_ptr<ItemModel>    source;
-    ScopedConnection              dataConnection, insertConnection, resetConnection;
+    void                          arrange();
+    Rect                          viewport() const
+    {
+        return rect().adjusted(0, 0, -bar.size().width(), 0);
+    }
+
+    ScrollBar                  bar {this};
+    int                        remainder = 0;
+    std::shared_ptr<ItemModel> source;
+    ScopedConnection           dataConnection, insertConnection, resetConnection;
 };
 
 /** \} */
