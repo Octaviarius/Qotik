@@ -211,6 +211,8 @@ public:
     }
 
 protected:
+    /** \brief Returns the visible caret for native composition, or an empty rectangle for read-only input. */
+    QOTIK_WIDGETS_EXPORT Rect inputMethodRect() const override;
     /** \brief Returns borrowed field content for layout and painting. */
     FieldOption styleOption() const
     {
@@ -250,6 +252,7 @@ protected:
     QOTIK_WIDGETS_EXPORT virtual std::size_t positionAt(Point point) const;
 
 private:
+    std::size_t                             displayOffset(std::size_t pos) const;
     std::string                             mask;
     std::vector<std::size_t>                slots;
     QOTIK_WIDGETS_EXPORT bool               fits(const std::string& value) const;

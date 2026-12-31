@@ -2,7 +2,9 @@
 
 #include <cmath>
 #include <exception>
+#include <imm.h>
 #include <qotik/core/Application.h>
+#include <windows.h>
 #include <windowsx.h>
 
 namespace qotik
@@ -272,6 +274,37 @@ LRESULT Window::Private::dispatch(UINT message, WPARAM key, LPARAM data)
 
             return 0;
         }
+
+        case WM_IME_STARTCOMPOSITION:
+        {
+            const auto caret = owner.inputMethodRect();
+            if (caret.isEmpty())
+            {
+                break;
+            }
+
+            const auto ratio = owner.devicePixelRatio();
+            const auto x = std::lround(caret.x() * ratio), y = std::lround(caret.y() * ratio);
+            const auto bottom = std::lround(caret.bottom() * ratio);
+            if (auto context = ImmGetContext(handle))
+            {
+                COMPOSITIONFORM form = {};
+                form.dwStyle         = CFS_POINT;
+                form.ptCurrentPos    = {x, y};
+                ImmSetCompositionWindow(context, &form);
+                CANDIDATEFORM choices = {};
+                choices.dwStyle       = CFS_EXCLUDE;
+                choices.ptCurrentPos  = {x, bottom};
+                choices.rcArea        = {x, y, std::lround(caret.right() * ratio), bottom};
+                ImmSetCandidateWindow(context, &choices);
+                ImmReleaseContext(handle, context);
+            }
+
+            // Let the default IME own preedit and candidate UI.
+            break;
+        }
+
+        case WM_IME_CHAR:
 
         case WM_CHAR:
         {

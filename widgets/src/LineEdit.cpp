@@ -340,19 +340,8 @@ void LineEdit::paintEvent(Painter& p)
     option.placeholder = visible.empty() && !hint.empty();
     option.text        = option.placeholder ? &hint : &visible;
     const TextLayout layout(visible, style().font);
-    auto             advance = [&](std::size_t pos) {
-        if (password)
-        {
-            pos = 3 * detail::characters(text(), 0, pos);
-        }
 
-        else if (!mask.empty() && pos && fits(text()))
-        {
-            pos = pos == slots.size() ? mask.size() : slots[pos - 1] + 1;
-        }
-
-        return static_cast<int>(std::round(layout.caret(pos).x()));
-    };
+    auto advance = [&](std::size_t pos) { return static_cast<int>(std::round(layout.caret(displayOffset(pos)).x())); };
 
     option.cursor = advance(cursor.position());
     option.anchor = advance(cursor.anchor());
@@ -416,5 +405,43 @@ bool LineEdit::paste()
 
     textInputEvent(normalized);
     return true;
+}
+
+std::size_t LineEdit::displayOffset(std::size_t pos) const
+{
+    if (password)
+    {
+        return 3 * detail::characters(text(), 0, pos);
+    }
+
+    if (!mask.empty() && pos && fits(text()))
+    {
+        return pos == slots.size() ? mask.size() : slots[pos - 1] + 1;
+    }
+
+    return pos;
+}
+
+Rect LineEdit::inputMethodRect() const
+{
+    if (readOnly)
+    {
+        return {};
+    }
+
+    const auto area = style().partRect(Control::LineEdit, StylePart::Contents, styleOption());
+    if (area.isEmpty())
+    {
+        return {};
+    }
+
+    const TextLayout layout(displayText(), style().font);
+    const auto       caret  = layout.caret(displayOffset(cursor.position()));
+    const int        height = (std::min)(area.height(), static_cast<int>(std::ceil(caret.height())));
+    const int        x      = static_cast<int>(std::round(caret.x())) - scroll;
+    return {area.x() + (std::max)(0, (std::min)(x, area.width() - 1)),
+            area.y() + (area.height() - height) / 2,
+            1,
+            height};
 }
 } // namespace qotik

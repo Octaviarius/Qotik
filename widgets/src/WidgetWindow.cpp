@@ -521,4 +521,15 @@ void WidgetWindow::textInputEvent(const std::string& text)
         m_focus->textInputEvent(text);
     }
 }
+
+Rect WidgetWindow::inputMethodRect() const
+{
+    if (!m_focus)
+    {
+        return {};
+    }
+
+    const auto area = m_focus->inputMethodRect();
+    return area.isEmpty() ? Rect() : Rect(m_focus->mapToWindow(area.topLeft()), area.size());
+}
 } // namespace qotik

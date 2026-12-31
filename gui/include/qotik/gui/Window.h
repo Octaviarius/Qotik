@@ -121,6 +121,13 @@ public:
     QOTIK_GUI_EXPORT bool isBlocked() const noexcept;
 
 protected:
+    /** \brief Returns the insertion bar in client coordinates for native text composition.
+     * Return an empty rectangle when the target does not accept text. */
+    virtual Rect inputMethodRect() const
+    {
+        return {};
+    }
+
     /** \brief Receives committed text separately from physical keys. \param text UTF-8 input. */
     virtual void textInputEvent(const std::string& text)
     {

@@ -82,6 +82,8 @@ public:
     }
 
 protected:
+    /** \brief Maps the focus widget's composition anchor into window coordinates. */
+    QOTIK_WIDGETS_EXPORT Rect inputMethodRect() const override;
     /** \brief Delivers text to the focus widget. \param text UTF-8 input. */
     QOTIK_WIDGETS_EXPORT void textInputEvent(const std::string& text) override;
 
