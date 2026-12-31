@@ -286,7 +286,7 @@ styles as each control lands. Use one branch per feature.
 |---|---|
 | SEPARATOR-114 ✓ | Draw horizontal and vertical separators. |
 | MENU-115 ✓ | Present action menus and nested submenus. |
-| MENUBAR-116 | Navigate top-level menus. |
+| MENUBAR-116 ✓ | Navigate top-level menus. |
 | TOOLBUTTON-117 | Present actions as compact icon buttons. |
 | TOOLBAR-118 | Arrange tool buttons and separators. |
 | STATUSBAR-119 | Show transient messages and permanent indicators. |
