@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/FormLayout.cpp
     src/Popup.cpp
     src/CommonStyle.cpp
     src/TreeView.cpp
@@ -57,6 +58,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            FormLayout
             GroupBox
             Context
             ToolTip
