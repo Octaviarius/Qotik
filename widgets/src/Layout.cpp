@@ -5,12 +5,12 @@ namespace qotik
 {
 namespace
 {
-    std::vector<Widget*> visible(const Widget& parent)
+    std::vector<Widget*> itemsFor(const Widget& parent, bool hidden)
     {
         std::vector<Widget*> result;
         for (auto* child : parent.children())
         {
-            if (child->isVisible() && !child->isOverlay())
+            if ((hidden || child->isVisible()) && !child->isOverlay())
             {
                 result.push_back(child);
             }
@@ -31,14 +31,14 @@ Layout::Layout(Margins m)
 Layout::~Layout() = default;
 Size Layout::sizeHint(const Widget& parent) const
 {
-    const auto s = measure(visible(parent));
+    const auto s = measure(itemsFor(parent, includesHidden()));
     return s + Size(m_margins.left() + m_margins.right(), m_margins.top() + m_margins.bottom());
 }
 
 void Layout::apply(Widget& parent) const
 {
     const auto r = parent.rect().marginsRemoved(m_margins);
-    arrange(visible(parent),
+    arrange(itemsFor(parent, includesHidden()),
             {
                 r.topLeft(),
                 {(std::max)(0, r.width()), (std::max)(0, r.height())}

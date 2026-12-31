@@ -309,7 +309,7 @@ styles as each control lands. Use one branch per feature.
 |---|---|
 | GROUPBOX-127 ✓ | Frame a group with a caption. |
 | FORMLAYOUT-128 ✓ | Align labels and fields in a form. |
-| STACKLAYOUT-129 | Lay out a stack with one visible page. |
+| STACKLAYOUT-129 ✓ | Lay out a stack with one visible page. |
 | STACKED-130 | Manage pages and the current index. |
 | SPLITTER-131 | Resize adjacent panes interactively. |
 | TABBAR-132 | Navigate selectable tabs. |

@@ -30,6 +30,12 @@ public:
     QOTIK_WIDGETS_EXPORT void apply(Widget& parent) const;
 
 protected:
+    /** \brief Returns whether this layout also manages hidden direct children. */
+    virtual bool includesHidden() const noexcept
+    {
+        return false;
+    }
+
     /** \brief Returns the preferred inner extent. \param items Visible children. */
     virtual Size measure(const std::vector<Widget*>& items) const            = 0;
     /** \brief Assigns local child geometry. \param items Visible children. \param area Available space. */
