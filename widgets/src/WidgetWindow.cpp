@@ -1,9 +1,61 @@
+#include "WidgetLoop.h"
+
 #include <algorithm>
+#include <qotik/core/Timer.h>
 #include <qotik/gui/Painter.h>
+#include <qotik/widgets/Popup.h>
 #include <qotik/widgets/WidgetWindow.h>
 
 namespace qotik
 {
+struct WidgetWindow::ToolTip
+{
+    Timer timer {detail::widgetLoop()};
+};
+
+void WidgetWindow::hideTip()
+{
+    if (m_tip)
+    {
+        m_tip->timer.stop();
+    }
+
+    if (m_tipVisible)
+    {
+        m_tipVisible = false;
+        update();
+    }
+}
+
+void WidgetWindow::paintTip(Painter& painter)
+{
+    if (!m_tipVisible || !m_hover || m_hover->toolTip().empty())
+    {
+        return;
+    }
+
+    auto&      style = m_hover->style();
+    TextOption text;
+    m_hover->initStyleOption(text);
+    text.text          = &m_hover->toolTip();
+    const int  padding = int(style.metric(Metric::Padding));
+    const auto wanted  = style.labelSize(text) + Size(2 * padding, 2 * padding);
+    const auto anchor  = Rect(m_hover->mapToWindow({}), m_hover->size());
+    text.rect          = Popup::place(anchor, wanted, size());
+    if (text.rect.isEmpty())
+    {
+        return;
+    }
+
+    painter.save();
+    painter.intersectClipRect(text.rect);
+    style.drawPrimitive(painter, Primitive::Popup, text);
+    style.drawPrimitive(painter, Primitive::Frame, text);
+    text.rect = text.rect.adjusted(padding, padding, -padding, -padding);
+    style.drawControl(painter, Control::Label, text);
+    painter.restore();
+}
+
 WidgetWindow::WidgetWindow()
 {
     m_root.m_host = this;
@@ -42,6 +94,7 @@ void WidgetWindow::render(Painter& painter)
     painter.intersectClipRect(m_root.rect());
     painter.fillRect(m_root.rect(), m_root.palette().window);
     m_root.render(painter);
+    paintTip(painter);
     if (m_focus)
     {
         const auto popup = m_focus->popupRect();
@@ -93,6 +146,7 @@ void WidgetWindow::forget(Widget& branch, bool notify)
 
     if (branch.includes(m_hover))
     {
+        hideTip();
         if (notify)
         {
             hover({nullptr, Widget::None});
@@ -109,6 +163,7 @@ void WidgetWindow::hover(HitResult hit)
     auto* old = m_hover;
     if (old && old != hit.widget)
     {
+        hideTip();
         m_hover        = nullptr;
         old->m_hovered = Widget::None;
         old->setState(State::Hovered, false);
@@ -127,6 +182,22 @@ void WidgetWindow::hover(HitResult hit)
         {
             m_hover->setState(State::Hovered, true);
             m_hover->enterEvent();
+            if (m_hover && !m_hover->toolTip().empty() && !m_capture)
+            {
+                if (!m_tip)
+                {
+                    m_tip.reset(new ToolTip);
+                    m_tip->timer.timeout.connect([this] {
+                        if (m_hover && !m_capture && !m_hover->toolTip().empty())
+                        {
+                            m_tipVisible = true;
+                            update();
+                        }
+                    });
+                }
+
+                m_tip->timer.start(500, true);
+            }
         }
     }
 }
@@ -218,6 +289,7 @@ void WidgetWindow::mouseMoveEvent(const MouseEvent& event)
 void WidgetWindow::mousePressEvent(const MouseEvent& event)
 {
     route(event, &Widget::mousePressEvent);
+    hideTip();
 }
 
 void WidgetWindow::mouseReleaseEvent(const MouseEvent& event)
@@ -357,6 +429,7 @@ Widget* WidgetWindow::mnemonicTarget(Widget& node, unsigned key)
 
 void WidgetWindow::keyPressEvent(const KeyEvent& event)
 {
+    hideTip();
 
     for (const auto& entry : m_shortcuts)
     {

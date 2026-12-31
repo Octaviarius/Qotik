@@ -65,6 +65,12 @@ public:
      */
     QOTIK_WIDGETS_EXPORT void render(Painter& painter);
 
+    /** \brief Returns whether this window is displaying a hover hint. */
+    bool isToolTipVisible() const noexcept
+    {
+        return m_tipVisible;
+    }
+
 protected:
     /** \brief Delivers text to the focus widget. \param text UTF-8 input. */
     QOTIK_WIDGETS_EXPORT void textInputEvent(const std::string& text) override;
@@ -124,6 +130,12 @@ private:
     void requestLayout();
 
     std::vector<std::weak_ptr<Shortcut>> m_shortcuts;
+
+    struct ToolTip;
+    std::unique_ptr<ToolTip> m_tip;
+    bool                     m_tipVisible = false;
+    void                     hideTip();
+    void                     paintTip(Painter& painter);
 
     Widget m_root;
 };

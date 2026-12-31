@@ -292,6 +292,18 @@ public:
         return m_overlay;
     }
 
+    /** \brief Sets delayed hover text. \param text UTF-8 hint, empty to disable. */
+    void setToolTip(const std::string& text)
+    {
+        m_tip = text;
+    }
+
+    /** \brief Returns the stored hover text. */
+    const std::string& toolTip() const noexcept
+    {
+        return m_tip;
+    }
+
 protected:
     /** \brief Receives committed text separately from physical keys. \param text UTF-8 input. */
     virtual void textInputEvent(const std::string& text)
@@ -420,6 +432,8 @@ private:
     States m_states = States(State::Enabled) | State::Visible;
 
     unsigned m_mnemonic = 0;
+
+    std::string m_tip;
 
     friend class Popup;
     bool m_overlay = false;

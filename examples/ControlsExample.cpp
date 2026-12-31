@@ -73,6 +73,9 @@ public:
         input.setText("New project");
         submit.setText("Add project");
         submit.setMnemonic('A');
+        submit.setToolTip("Add project (Alt+A)");
+        styles.setToolTip("Next style (Ctrl+T)");
+        input.setToolTip("Project name (Alt+N)");
         input.setMnemonic('N');
         group.setLayout<BoxLayout>(Orientation::Horizontal, 12);
         active.setText("Active");
