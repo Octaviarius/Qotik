@@ -26,6 +26,7 @@
 #include <qotik/widgets/Separator.h>
 #include <qotik/widgets/Slider.h>
 #include <qotik/widgets/Spacer.h>
+#include <qotik/widgets/SpinBox.h>
 #include <qotik/widgets/Splitter.h>
 #include <qotik/widgets/StringModel.h>
 #include <qotik/widgets/StyleRegistry.h>
@@ -154,7 +155,7 @@ public:
                            "Drag the divider.   Edit the name or change the preview.",
                            "Click a button or press Space.   Toggle the check boxes to change the available actions.",
                            "Edit the fields and choose a priority to update the preview.",
-                           "Drag the slider or scroll the bar.   The three values stay in sync.",
+                           "Type a percentage, use the arrows or drag the slider.   All four values stay in sync.",
                            "Scroll the canvas horizontally and vertically to reach the last cell.",
                            "Type a project prefix to jump to the matching row.",
                            "Select a cell and use F2 to edit the shared model.",
@@ -336,7 +337,7 @@ public:
 
                     if (page == 4)
                     {
-                        samples = {&rangeSlider, &rangeProgress, &rangeBar};
+                        samples = {&rangeSlider, &rangeProgress, &rangeBar, &percentage};
                     }
 
                     if (page == 5)
@@ -417,6 +418,18 @@ public:
 
     bool check()
     {
+        percentage.stepUp();
+        if (rangeSlider.value() != 43 || rangeProgress.value() != 43 || rangeBar.value() != 43)
+        {
+            return false;
+        }
+
+        rangeBar.setValue(42);
+        if (percentage.value() != 42)
+        {
+            return false;
+        }
+
         input.setText("Test");
         submit.click();
         if (list.rowCount() != 10 || table.rowCount() != 10 || tree.rowCount() != 13 || list.size().isEmpty())
@@ -508,7 +521,10 @@ private:
 
         ranges.setTitle("Synchronized values");
         ranges.content().setLayout<BoxLayout>(Orientation::Vertical, 18, Margins(16, 16, 16, 16));
+        percentage.setRange(rangeSlider.minimum(), rangeSlider.maximum());
+        percentage.valueChanged.connect([this](int value) { rangeSlider.setValue(value); });
         rangeSlider.valueChanged.connect([this](int value) {
+            percentage.setValue(value);
             rangeBar.setValue(value);
             rangeProgress.setValue(value);
             rangeLabel.setText(std::to_string(value) + "%");
@@ -654,6 +670,7 @@ private:
     ComboBox                     priority {&fields.content()};
     Label                        taskPreview {&fields.content()};
     Label                        rangeLabel {&ranges.content()};
+    SpinBox<int>                 percentage {&ranges.content()};
     Slider                       rangeSlider {&ranges.content()};
     Separator                    line {&ranges.content()};
     ProgressBar                  rangeProgress {&ranges.content()};

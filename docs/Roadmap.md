@@ -341,7 +341,7 @@ styles as each control lands. Use one branch per feature.
 | BUTTONMENU-145 ✓ | Attach menus to buttons. |
 | TRISTATE-146 ✓ | Support partially checked boxes. |
 | SWITCH-147 ✓ | Present a sliding toggle. |
-| SPINBOX-148 | Step and edit numeric values with `SpinBox<T>`. |
+| SPINBOX-148 ✓ | Step and edit numeric values with `SpinBox<T>`. |
 | COMBOMODEL-149 | Bind a combo box to an external model. |
 | COMBOEDIT-150 | Edit combo box text. |
 | COMPLETER-151 | Suggest matching entries during input. |
@@ -545,7 +545,8 @@ results, exceptions, dropped observers and cancellation.
 | P1 | CELLPAINT-256 ✓ | Reduce work for a single clipped table cell. Measure the fill, frame and delegate separately. |
 | P1 | FIELDPAINT-257 ✓ | Reduce steady field repaint time. Compare short and warmed runs with text, selection and caret changes. |
 | P1 | SCALING-258 ✓ | Reduce scaling cost when the output width or source pixels change. Keep repeated draws fast. |
-| P2 | Resume Widgets | Continue stages 6–8 from BUTTONMENU-145, TRISTATE-146, SWITCH-147 and SPINBOX-148. Keep their existing IDs. |
+| P2 | Resume Widgets ✓ | Add BUTTONMENU-145, TRISTATE-146, SWITCH-147 and SPINBOX-148 to the style gallery. |
+| P2 | Continue Widgets | Resume stage 6 at COMBOMODEL-149, then continue stages 7 and 8 using the existing IDs. |
 
 For each optimization compare the preceding build, the new build and Qt
 on identical inputs. Record cold and warm timings, changing inputs, memory

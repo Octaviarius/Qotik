@@ -236,6 +236,7 @@ protected:
     {
         FieldOption option;
         initStyleOption(option);
+        option.rect = editorRect();
         option.text = &text();
         return option;
     }
@@ -268,6 +269,13 @@ protected:
 
     /** \brief Maps local input to a UTF-8 byte position. \param point Local pixel. */
     QOTIK_WIDGETS_EXPORT virtual std::size_t positionAt(Point point) const;
+
+    /** \brief Returns the local field bounds for painting, hit testing and the input method.
+     * Specialized editors can reserve space for adjacent controls by shrinking this rectangle. */
+    virtual Rect editorRect() const
+    {
+        return rect();
+    }
 
 private:
     const bool                              multiline;

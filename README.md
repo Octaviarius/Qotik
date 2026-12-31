@@ -148,6 +148,15 @@ control states and a multiline editor. In Editor, drag to select text,
 use Ctrl+Z and Ctrl+Y to undo or redo edits and Enter to start a new line. Use the wheel over the tab strip in narrow windows. Resize the window to exercise both
 scroll axes. Pass `--verify` to render every style at 100%, 125%, 150% and
 200% and check for blank controls and paint outside the window.
+In **Buttons**, use **Allow presets** to enable the **Set count** menu.
+In **States**, press Space on **Mixed selection** to cycle all three check
+states. In **Ranges**, enter a percentage or use the arrows on the spin box
+to update the slider, progress bar and scroll bar together.
+
+Rebuild Widgets and its clients together when upgrading to these controls.
+The layouts of Button, Menu and CheckBox and the virtual interface of
+LineEdit have changed.
+
 The gallery demonstrates automatic layouts,
 radio buttons, a slider, progress, text editing and three views of one
 shared `StringModel`. Select a cell, press F2 and confirm with Enter.
