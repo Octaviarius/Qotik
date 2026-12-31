@@ -59,7 +59,7 @@ int main()
     const auto held = rounded.outline(r);
     for (int i = 0; i < 64; ++i)
     {
-        const RectF area(100 + i, 100, 60, 35);
+        const RectF area(static_cast<float>(100 + i), 100, 60, 35);
         if (!rounded.outline(area).contains(area.center()) || rounded.outline(area).contains(r.center()))
         {
             return 7;
