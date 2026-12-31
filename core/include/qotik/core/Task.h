@@ -21,6 +21,7 @@
 #include <stdexcept>
 #include <stop_token>
 #include <system_error>
+#include <thread>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -28,6 +29,10 @@
 
 namespace qotik
 {
+#if defined(QOTIK_COMPILER_GCC) && QOTIK_COMPILER_VERSION >= 150200
+#define QOTIK_DEFER_FRAME_RELEASE
+#endif
+
 namespace detail
 {
     template <bool All, typename... T>
@@ -41,6 +46,53 @@ namespace detail
         EventLoop::Handle         loop;
         std::chrono::milliseconds delay;
     };
+
+#ifdef QOTIK_DEFER_FRAME_RELEASE
+    // GCC PR c++/127320. The coroutine entry function and a worker finishing
+    // the frame can both decrement GCC's non-atomic frame count. A caller can
+    // only use or drop its Task once the entry function has returned.
+    class FrameLifetime
+    {
+    public:
+        bool deferCompletion(std::coroutine_handle<> frame) noexcept
+        {
+            // Only normal completion on the creating thread can let GCC
+            // handle startup cleanup. Explicit destroy() bypasses that path.
+            return m_creator != std::this_thread::get_id() && defer(frame);
+        }
+
+        bool defer(std::coroutine_handle<> frame) noexcept
+        {
+            // Publishing the frame may let the observer destroy it immediately.
+            void* empty = nullptr;
+            return m_pending.compare_exchange_strong(empty, frame.address());
+        }
+
+        void observe() noexcept
+        {
+            // Our own address marks an observer that arrived first.
+            auto frame = m_pending.exchange(this);
+
+            if (frame && frame != this)
+            {
+                std::coroutine_handle<>::from_address(frame).destroy();
+            }
+        }
+
+    private:
+        const std::thread::id m_creator = std::this_thread::get_id();
+        std::atomic<void*>    m_pending {nullptr};
+    };
+
+    struct FinalSuspend : std::suspend_always
+    {
+        template <typename Promise>
+        bool await_suspend(std::coroutine_handle<Promise> frame) const noexcept
+        {
+            return frame.promise().state->lifetime.deferCompletion(frame);
+        }
+    };
+#endif
 
     // One callback owns a suspended frame. Cancellation and delivery race
     // for the address, never for the right to destroy a running coroutine.
@@ -69,12 +121,16 @@ namespace detail
         {
             if (auto frame = m_frame.load())
             {
-                std::coroutine_handle<>::from_address(frame).destroy();
+                destroy(frame);
             }
         }
 
-        void arm(std::coroutine_handle<> frame)
+        template <typename Promise>
+        void arm(std::coroutine_handle<Promise> frame)
         {
+#ifdef QOTIK_DEFER_FRAME_RELEASE
+            m_lifetime = &frame.promise().state->lifetime;
+#endif
             m_frame.store(frame.address());
         }
 
@@ -87,15 +143,13 @@ namespace detail
         {
             if (auto address = m_frame.exchange(nullptr))
             {
-                auto frame = std::coroutine_handle<>::from_address(address);
-
                 if (m_token.stop_requested())
                 {
-                    frame.destroy();
+                    destroy(address);
                 }
                 else
                 {
-                    frame.resume();
+                    std::coroutine_handle<>::from_address(address).resume();
                 }
             }
         }
@@ -119,12 +173,8 @@ namespace detail
             }
         }
 
-        void dispatch(EventLoop::Handle                        loop,
-                      std::optional<std::chrono::milliseconds> delay,
-                      std::coroutine_handle<>                  frame)
+        void dispatch(EventLoop::Handle loop, std::optional<std::chrono::milliseconds> delay)
         {
-            arm(frame);
-
             try
             {
                 if (delay)
@@ -149,6 +199,20 @@ namespace detail
         }
 
     private:
+        void destroy(void* address) noexcept
+        {
+            auto frame = std::coroutine_handle<>::from_address(address);
+
+#ifdef QOTIK_DEFER_FRAME_RELEASE
+            if (m_lifetime->defer(frame))
+            {
+                return;
+            }
+#endif
+
+            frame.destroy();
+        }
+
         // Alias the callback into the continuation's existing control block.
         // The queue keeps the owner alive until dispatch or cancellation.
         std::shared_ptr<EventLoop::Task> callback()
@@ -165,10 +229,13 @@ namespace detail
                     m_loop->cancel(m_deadline, callback());
                 }
 
-                std::coroutine_handle<>::from_address(frame).destroy();
+                destroy(frame);
             }
         }
 
+#ifdef QOTIK_DEFER_FRAME_RELEASE
+        FrameLifetime* m_lifetime = nullptr;
+#endif
         std::atomic<void*>                        m_frame {nullptr};
         std::stop_token                           m_token;
         std::optional<std::stop_callback<Cancel>> m_watch;
@@ -220,6 +287,9 @@ namespace detail
  * Arguments passed by reference, lambda captures and the object of a member
  * coroutine must remain valid across suspension. Prefer parameters by value
  * and use handles for loops that may be destroyed.
+ * With GCC 15.2 and later, a task finishing on another thread can retain
+ * its frame and by-value arguments until the first observation or disposal
+ * of the returned task. This avoids a compiler race during startup.
  *
  * \include TaskExample.cpp
  */
@@ -246,10 +316,12 @@ class Task
             return false;
         }
 
-        void await_suspend(std::coroutine_handle<> frame) const
+        template <typename Promise>
+        void await_suspend(std::coroutine_handle<Promise> frame) const
         {
             auto next = std::make_shared<detail::Continuation>(token);
-            next->dispatch(target, delay, frame);
+            next->arm(frame);
+            next->dispatch(target, delay);
         }
 
         void await_resume() const noexcept
@@ -265,6 +337,9 @@ class Task
 
     struct State
     {
+#ifdef QOTIK_DEFER_FRAME_RELEASE
+        detail::FrameLifetime lifetime;
+#endif
         std::mutex mutex;
 #if !defined(__cpp_lib_atomic_wait)
         std::condition_variable changed;
@@ -421,7 +496,8 @@ class Task
             return false;
         }
 
-        bool await_suspend(std::coroutine_handle<> frame)
+        template <typename Parent>
+        bool await_suspend(std::coroutine_handle<Parent> frame)
         {
             auto result = state;
             cancellation.emplace(token, CancelChild {result});
@@ -476,9 +552,13 @@ class Task
             return {};
         }
 
-        std::suspend_never final_suspend() const noexcept
+        auto final_suspend() const noexcept
         {
-            return {};
+#ifdef QOTIK_DEFER_FRAME_RELEASE
+            return detail::FinalSuspend {};
+#else
+            return std::suspend_never {};
+#endif
         }
 
         void unhandled_exception() noexcept
@@ -592,14 +672,31 @@ public:
      * \brief Transfers the right to await or retrieve the result.
      * \param other Task left without a result after the transfer.
      */
-    Task(Task&& other) noexcept = default;
+    Task(Task&& other) noexcept
+        : m_state(std::move(other.m_state))
+    {
+        releaseFrame();
+    }
 
     /**
      * \brief Replaces this observer without cancelling its previous work.
      * \param other Task whose result is transferred.
      * \return This task.
      */
-    Task& operator=(Task&& other) noexcept = default;
+    Task& operator=(Task&& other) noexcept
+    {
+        releaseFrame();
+        m_state = std::move(other.m_state);
+        releaseFrame();
+
+        return *this;
+    }
+
+    /** \brief Releases the observer without cancelling outstanding work. */
+    ~Task()
+    {
+        releaseFrame();
+    }
 
     /**
      * \brief Requests cooperative cancellation of pending work and the child being awaited.
@@ -690,12 +787,24 @@ private:
     {
     }
 
+    void releaseFrame() const noexcept
+    {
+#ifdef QOTIK_DEFER_FRAME_RELEASE
+        if (m_state)
+        {
+            m_state->lifetime.observe();
+        }
+#endif
+    }
+
     void requireState() const
     {
         if (!m_state)
         {
             throw std::future_error(std::future_errc::no_state);
         }
+
+        releaseFrame();
     }
 
     std::shared_ptr<State> consume()
@@ -956,4 +1065,5 @@ auto timeout(Task<T> task, std::chrono::milliseconds delay)
 /** \} */
 } // namespace qotik
 
+#undef QOTIK_DEFER_FRAME_RELEASE
 #endif // QOTIK_HAS_COROUTINES

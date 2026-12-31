@@ -1,5 +1,6 @@
 #include <atomic>
 #include <chrono>
+#include <future>
 #include <memory>
 #include <qotik/core/Task.h>
 #include <qotik/core/Thread.h>
@@ -402,6 +403,73 @@ void checkPool()
     checkError(rejected, std::future_errc::broken_promise);
 }
 
+Task<int> transfer(Handle worker, std::shared_ptr<int> value)
+{
+    co_await worker;
+    co_return *value;
+}
+
+void checkEarlyCompletion()
+{
+    std::promise<void> drained;
+    Thread             worker;
+    worker.start();
+    auto target = worker.eventLoop().handle();
+
+    // Race early completion with moving the observer, then drain the
+    // worker so a lost completion fails before result() could block.
+    auto                   value = std::make_shared<int>(42);
+    std::vector<Task<int>> results;
+    results.reserve(4096);
+
+    for (int i = 0; i < 4096; ++i)
+    {
+        results.push_back(transfer(target, value));
+    }
+
+    auto replaced = transfer(target, value);
+    auto failed   = fail(target);
+    auto done     = drained.get_future();
+    check(target.post([&drained] { drained.set_value(); }));
+    check(done.wait_for(5s) == std::future_status::ready);
+    worker.stop();
+    worker.join();
+
+    check(failed.isFinished());
+
+    try
+    {
+        failed.result();
+        check(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
+
+    replaced = immediate();
+    check(replaced.result() == 7);
+
+    for (auto& result : results)
+    {
+        check(result.isFinished() && result.result() == 42);
+    }
+
+    check(value.use_count() == 1);
+
+    EventLoop stopped;
+
+    {
+        auto        dropped   = transfer(stopped.handle(), value);
+        auto        cancelled = transfer(stopped.handle(), value);
+        std::thread other([&stopped] { stopped.stop(); });
+        other.join();
+        check(cancelled.isFinished() && cancelled.isCancelled());
+        checkError(cancelled, std::future_errc::broken_promise);
+    }
+
+    check(value.use_count() == 1);
+}
+
 void checkWorkers()
 {
     Thread first;
@@ -442,6 +510,7 @@ int main()
     checkSignals();
     checkComposition();
     checkPool();
+    checkEarlyCompletion();
     checkWorkers();
 
     return 0;

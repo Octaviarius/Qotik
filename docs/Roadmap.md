@@ -522,14 +522,16 @@ and exercise native fallbacks separately from timed runs.
 
 ### Stability and rendering follow-up
 
-Complete the stability checks first. The rendering baseline is `790f938`.
-The MinGW Debug run recorded a failure in `core.Task` and a separate stress
-run timed out in `checkWorkers()`. The rendering changes did not touch Core.
+The rendering baseline is `790f938`. On MinGW GCC 15.2, `core.Task` failed
+or timed out when a worker finished during coroutine startup. The
+[GCC frame lifetime issue](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=127320)
+is handled in Task.h. The new test drains the worker before checking
+results, exceptions, dropped observers and cancellation.
 
 | Priority | Work | Acceptance |
 |---|---|---|
-| P0 | Task completion | Reproduce the crash and the stalled result across two loops. Add a bounded regression test and verify cancellation, exceptions and thread affinity. |
-| P0 | Stress | Check every exit status in 48 TaskTest runs and 40 isolated runs of the 1,000-task workload. |
+| P0 | Task completion ✓ | Reproduce the crash and the stalled result across two loops. Add a bounded regression test and verify cancellation, exceptions and thread affinity. |
+| P0 | Stress ✓ | Check every exit status in 48 TaskTest runs and 40 isolated runs of the 1,000-task workload. |
 | P0 | Build matrix | Pass MinGW static Debug, MinGW shared Release and both MSVC Release variants. Rebuild clients of TextEdit and check the static gallery. |
 | P0 | Rendering report | Verify 852 comparisons, 71 paired workloads and 104 reference renders per build. Link the results from the roadmap and benchmarks. |
 | P1 | FIRSTDRAW-254 | Separate first-use graphics and font initialization from the first field paint. Reduce the cold cost. |
