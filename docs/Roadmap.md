@@ -472,6 +472,29 @@ Check each change against the same Release benchmarks and reference pixels.
 | 9 | TIMERS-227 ✓ | Avoid repeated tree searches for timers posted in deadline order. |
 | 10 | PICK-228 ✓ | Reject out-of-bounds children before descending into the widget tree. |
 
+### Performance audit follow-up
+
+Use the [profiled workloads](PerformanceAudit.md) for each stage. Compare
+each feature with its predecessor and the corresponding Qt workload where
+available. Keep reference pixel checks independent of timing. Do not trade
+event ordering, layout correctness or native rendering fidelity for speed.
+
+| Stage | Feature | Deliverable |
+|---|---|---|
+| 1 | REFLOW-229 | Update internal editor layout before notifying external observers. |
+| 1 | VISIBILITY-230 | Measure hidden pages without dropping locally visible descendants. |
+| 2 | TREEROWS-231 | Avoid full tree refresh on live appends and support batched loading. |
+| 2 | TABWIDTH-232 | Maintain natural tab widths and limit arrangement to visible captions. |
+| 3 | PARAGRAPHS-233 | Reuse paragraph layout during multiline edits, preserving cursor and selection. |
+| 4 | FACE-234 | Reduce repeated Fusion face rasterization with exact DPI and compositing checks. |
+| 5 | RETIRE-235 | Retire one-shot and stale connections without repeated vector erases. |
+| 6 | WAKE-236 | Avoid redundant timer wakeups while preserving ordering and cancellation. |
+| 7 | ADMISSION-237 | Admit reusable images against a total pixel budget. |
+| 7 | TEXTWIDTH-238 | Keep short-text measurement predictable beyond the layout cache capacity. |
+| 8 | CELLS-239 | Bound row and column work by the damaged viewport. |
+| 8 | ROUTE-240 | Avoid repeated parent walks during pointer capture. |
+| 8 | BLURAREA-241 | Avoid whole-window damage from disjoint blur dependencies. |
+
 ### Stage 14 - Continuous verification
 
 - Exercise each control, keyboard navigation, focus, cancellation and ownership.
