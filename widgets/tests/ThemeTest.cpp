@@ -85,6 +85,41 @@ int main()
 
         for (auto axis : {Orientation::Horizontal, Orientation::Vertical})
         {
+            SliderOption slider;
+            slider.orientation    = axis;
+            slider.states         = State::Enabled;
+            const bool horizontal = axis == Orientation::Horizontal;
+            slider.rect           = horizontal ? Rect(5, 5, 190, 36) : Rect(5, 5, 36, 190);
+            for (int value : {0, 50, 100})
+            {
+                slider.value = value;
+                const auto r = style->partRect(Control::Slider, StylePart::Handle, slider);
+                if (r.isEmpty() || r.intersected(slider.rect) != r
+                    || style->hitTest(Control::Slider, r.center(), slider) != StylePart::Handle)
+                {
+                    return 15;
+                }
+
+                if ((value == 0 && (horizontal ? r.left() != slider.rect.left() : r.top() != slider.rect.top()))
+                    || (value == 100
+                        && (horizontal ? r.right() != slider.rect.right() : r.bottom() != slider.rect.bottom())))
+                {
+                    return 16;
+                }
+
+                if (name == "Classic" || name == "XP Luna" || name == "Aqua")
+                {
+                    const Point outside(r.right() - 1, r.bottom() - 1);
+                    const Point inside = horizontal ? Point(r.center().x(), r.bottom() - 2) :
+                                                      Point(r.right() - 2, r.center().y());
+                    if (style->hitTest(Control::Slider, outside, slider) == StylePart::Handle
+                        || style->hitTest(Control::Slider, inside, slider) != StylePart::Handle)
+                    {
+                        return 17;
+                    }
+                }
+            }
+
             SliderOption scroll;
             scroll.rect        = axis == Orientation::Horizontal ? Rect(5, 11, 190, 17) : Rect(5, 11, 17, 190);
             scroll.orientation = axis;

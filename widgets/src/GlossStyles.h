@@ -9,6 +9,8 @@ namespace detail
     public:
         LunaStyle()
         {
+            pointed               = true;
+            thumbSize             = {11, 20};
             classicTips           = true;
             tabFace               = detail::TabFace::Luna;
             neutral               = true;
@@ -110,25 +112,24 @@ namespace detail
 
             if (id == Primitive::Handle && rangeOf(o, Control::Slider))
             {
-                const int    gap  = (vertical ? r.height() : r.width()) / 6;
-                SliderOption knob = *range;
-                knob.rect         = vertical ? r.adjusted(0, gap, 0, -gap) : r.adjusted(gap, 0, -gap, 0);
-                ThemedStyle::drawPrimitive(p, id, knob);
-                const auto accent = o.states.testFlag(State::Hovered) ? Color::fromRgb(0xffbf55) :
-                                                                        Color::fromRgb(0x71c750);
-                const auto inside = knob.rect.adjusted(1, 1, -1, -1);
-                if (inside.width() > 3 && inside.height() > 3)
-                {
-                    for (int i : {0, 1})
-                    {
-                        const int x = inside.left() + i * (inside.width() - 2);
-                        const int y = inside.top() + i * (inside.height() - 2);
-                        p.fillRect(vertical ? Rect(x, inside.y(), 2, inside.height()) :
-                                              Rect(inside.x(), y, inside.width(), 2),
-                                   accent);
-                    }
-                }
-
+                const auto path = sliderPointer(r, range->orientation);
+                Decoration knob(Shape::path(path));
+                const bool enabled = o.states.testFlag(State::Enabled);
+                const auto accent  = !enabled                          ? c.muted :
+                                     o.states.testFlag(State::Hovered) ? Color::fromRgb(0xffbf55) :
+                                                                         Color::fromRgb(0x71c750);
+                knob.shade(r,
+                           {
+                               {   0,   accent},
+                               {.12f,   accent},
+                               {.15f,  c.field},
+                               {.72f, c.window},
+                               {.76f,   accent},
+                               {   1,   accent}
+                },
+                           vertical);
+                knob.box.border = Pen(enabled ? mix(c.border, c.text, 23) : c.border, 1);
+                p.drawBox(r, knob.box);
                 return;
             }
 
@@ -282,6 +283,23 @@ namespace detail
     public:
         void drawPrimitive(Painter& p, Primitive id, const StyleOption& o) const override
         {
+            if (rangeOf(o, Control::Slider))
+            {
+                if (id == Primitive::Progress)
+                {
+                    return;
+                }
+
+                if (id == Primitive::Handle && !o.rect.isEmpty())
+                {
+                    const auto path = sliderPointer(o.rect, styleOptionCast<SliderOption>(o)->orientation);
+                    Decoration knob(Shape::path(path));
+                    decorate(id, o, knob);
+                    p.drawBox(o.rect, knob.box);
+                    return;
+                }
+            }
+
             const auto* mark = styleOptionCast<MarkOption>(o);
             if (id != Primitive::Arrow || !mark || mark->element != Primitive::Field || o.rect.isEmpty())
             {
@@ -312,6 +330,8 @@ namespace detail
 
         AquaStyle()
         {
+            pointed               = true;
+            thumbSize             = {16, 19};
             classicTips           = true;
             tabFace               = detail::TabFace::Gloss;
             font                  = Font("Lucida Grande", 13);

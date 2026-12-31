@@ -147,9 +147,8 @@ Rect Style::partRect(Control control, PartId part, const StyleOption& option) co
             const bool   horizontal = range->orientation == Orientation::Horizontal;
             const int    length     = horizontal ? r.width() : r.height();
             const double span       = double(range->maximum) - range->minimum;
-            const double fraction = span <= 0 ?
-                                        0 :
-                                        (std::max)(0., (std::min)(1., (range->value - double(range->minimum)) / span));
+            const double fraction   = detail::rangeFraction(*range);
+
             if (control == Control::ProgressBar)
             {
                 if (part == StylePart::Track)

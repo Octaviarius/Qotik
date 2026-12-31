@@ -384,6 +384,7 @@ styles as each control lands. Use one branch per feature.
 | STYLEGALLERY-177 ✓ | Exercise all controls and styles in an interactive gallery. |
 | PAGES-216 ✓ | Demonstrate controls on ten interactive tabs and test all pages at four scales. |
 | NAVSTYLE-217 ✓ | Draw tab surfaces and toolbar actions in the selected theme. |
+| THUMB-218 ✓ | Match slider thumb dimensions, contours and picking to each theme. |
 
 ### Stage 9 - Linux (P1)
 

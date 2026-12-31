@@ -145,9 +145,89 @@ namespace detail
         Fluent
     };
 
-    class NavigationStyle : public CommonStyle
+    // The pointer faces down on horizontal sliders and right on vertical sliders.
+    inline PainterPath sliderPointer(Rect bounds, Orientation axis)
+    {
+        const bool  horizontal = axis == Orientation::Horizontal;
+        const float width      = float(horizontal ? bounds.width() : bounds.height());
+        const float height     = float(horizontal ? bounds.height() : bounds.width());
+        const float shoulder   = height - (std::min)(height / 3, width / 2);
+        const auto  point      = [&](float x, float y) {
+            return PointF(bounds.topLeft()) + (horizontal ? PointF(x, y) : PointF(y, x));
+        };
+
+        PainterPath path;
+        path.moveTo(point(0, 0));
+        path.lineTo(point(width, 0));
+        path.lineTo(point(width, shoulder));
+        path.lineTo(point(width / 2, height));
+        path.lineTo(point(0, shoulder));
+        path.closeSubpath();
+        return path;
+    }
+
+    class BuiltInStyle : public CommonStyle
     {
     public:
+        Size sizeFromContents(Control id, Size size, const StyleOption& option) const override
+        {
+            auto        result = CommonStyle::sizeFromContents(id, size, option);
+            const auto* slider = styleOptionCast<SliderOption>(option);
+            if (id == Control::Slider && slider && !thumbSize.isEmpty())
+            {
+                if (slider->orientation == Orientation::Horizontal)
+                {
+                    result.setHeight(thumbSize.height());
+                }
+                else
+                {
+                    result.setWidth(thumbSize.height());
+                }
+            }
+
+            return result;
+        }
+
+        Rect partRect(Control id, PartId part, const StyleOption& option) const override
+        {
+            const auto* slider = styleOptionCast<SliderOption>(option);
+            if (id != Control::Slider || part != StylePart::Handle || !slider || thumbSize.isEmpty()
+                || option.rect.isEmpty())
+            {
+                return CommonStyle::partRect(id, part, option);
+            }
+
+            const auto r          = option.rect;
+            const bool horizontal = slider->orientation == Orientation::Horizontal;
+            const int  length     = horizontal ? r.width() : r.height();
+            const int  cross      = horizontal ? r.height() : r.width();
+            const int  extent     = (std::min)(length, thumbSize.width());
+            const int  thickness  = (std::min)(cross, thumbSize.height());
+            const int  offset     = int(std::round((length - extent) * rangeFraction(*slider)));
+            const int  inset      = (cross - thickness) / 2;
+            return horizontal ? Rect(r.x() + offset, r.y() + inset, extent, thickness) :
+                                Rect(r.x() + inset, r.y() + offset, thickness, extent);
+        }
+
+        PartId hitTest(Control id, Point point, const StyleOption& option) const override
+        {
+            const auto* slider = styleOptionCast<SliderOption>(option);
+            if (id != Control::Slider || !pointed || !slider || !option.rect.contains(point))
+            {
+                return CommonStyle::hitTest(id, point, option);
+            }
+
+            const auto handle = partRect(id, StylePart::Handle, option);
+            if (handle.contains(point)
+                && sliderPointer(handle, slider->orientation).contains(PointF(point) + PointF(0.5f, 0.5f)))
+            {
+                return StylePart::Handle;
+            }
+
+            return contains(Primitive::Track, partRect(id, StylePart::Track, option), point) ? StylePart::Track :
+                                                                                               StylePart::None;
+        }
+
         void drawControl(Painter& p, Control id, const StyleOption& option) const override
         {
             const auto* tipText = id == Control::ToolTip && classicTips ? styleOptionCast<TextOption>(option) : nullptr;
@@ -342,12 +422,14 @@ namespace detail
         }
 
     protected:
+        Size    thumbSize;
+        bool    pointed     = false;
         TabFace tabFace     = TabFace::Underline;
         bool    raisedTools = false;
         bool    classicTips = false;
     };
 
-    class ThemedStyle : public NavigationStyle
+    class ThemedStyle : public BuiltInStyle
     {
     public:
         Size sizeFromContents(Control id, Size size, const StyleOption& option) const override
@@ -357,12 +439,12 @@ namespace detail
                 return {size.width(), progressThickness};
             }
 
-            return Style::sizeFromContents(id, size, option);
+            return BuiltInStyle::sizeFromContents(id, size, option);
         }
 
         Rect partRect(Control id, PartId part, const StyleOption& o) const override
         {
-            auto r = Style::partRect(id, part, o);
+            auto r = BuiltInStyle::partRect(id, part, o);
             if (id == Control::ProgressBar && progressThickness > 0
                 && (part == StylePart::Track || part == StylePart::Contents))
             {
@@ -454,7 +536,7 @@ namespace detail
             surface.embedded = id == Primitive::Button && mark && mark->element == Primitive::Button;
             if (!decorate(id, option, surface))
             {
-                NavigationStyle::drawPrimitive(p, id, option);
+                BuiltInStyle::drawPrimitive(p, id, option);
                 return;
             }
 

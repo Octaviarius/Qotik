@@ -20,7 +20,7 @@ namespace
     using detail::pressed;
 
     // Classic and Fusion use neutral button faces and unfilled check boxes.
-    class BeveledStyle : public detail::NavigationStyle
+    class BeveledStyle : public detail::BuiltInStyle
     {
     public:
         Color buttonInk(const Palette& c, States states) const override
@@ -36,7 +36,7 @@ namespace
                 return;
             }
 
-            NavigationStyle::drawControl(p, id, option);
+            BuiltInStyle::drawControl(p, id, option);
         }
 
         Color face(States states, const Palette& palette) const
@@ -90,7 +90,7 @@ namespace
                 return;
             }
 
-            NavigationStyle::drawPrimitive(p, id, option);
+            BuiltInStyle::drawPrimitive(p, id, option);
         }
     };
 
@@ -109,6 +109,8 @@ namespace
 
         ClassicStyle()
         {
+            pointed               = true;
+            thumbSize             = {11, 20};
             classicTips           = true;
             raisedTools           = true;
             tabFace               = detail::TabFace::Raised;
@@ -220,6 +222,17 @@ namespace
                 }
 
                 case Primitive::Handle:
+                    if (detail::rangeOf(option, Control::Slider))
+                    {
+                        const auto path = detail::sliderPointer(r, styleOptionCast<SliderOption>(option)->orientation);
+                        detail::Decoration knob(Shape::path(path));
+                        knob.box.background = palette.panel;
+                        knob.fx.bevel.type  = pressed(states) ? Bevel::Sunken : Bevel::Raised;
+                        knob.fx.bevel.width = 2;
+                        p.drawBox(r, knob.box);
+                        return;
+                    }
+
                     bevel(p, r, palette, palette.panel, pressed(states));
                     return;
                 case Primitive::Track:

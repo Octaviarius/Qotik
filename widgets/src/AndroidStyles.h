@@ -133,6 +133,7 @@ namespace detail
     public:
         MaterialStyle()
         {
+            thumbSize             = {4, 32};
             tabFace               = detail::TabFace::Pill;
             font                  = Font("Roboto", 14);
             progressThickness     = 4;
