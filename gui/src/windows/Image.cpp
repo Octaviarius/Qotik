@@ -313,4 +313,22 @@ void Painter::fillPath(const PainterPath& path, const ImageBrush& brush)
 
     d->target->PopLayer();
 }
+
+void Painter::drawIcon(RectF rect, const Icon& icon, IconMode mode)
+{
+    float x, y;
+    d->target->GetDpi(&x, &y);
+    const auto  t     = transform();
+    const float scale = (std::max)(std::hypot(t.a * x, t.b * y), std::hypot(t.c * x, t.d * y)) / 96;
+    const auto* image = icon.image(rect.size(), scale, mode);
+    if (!image)
+    {
+        return;
+    }
+
+    const auto  size  = image->size();
+    const auto  ratio = (std::min)(rect.width() / size.width(), rect.height() / size.height());
+    const float w = size.width() * ratio, h = size.height() * ratio;
+    drawImage({rect.x() + (rect.width() - w) / 2, rect.y() + (rect.height() - h) / 2, w, h}, *image);
+}
 } // namespace qotik

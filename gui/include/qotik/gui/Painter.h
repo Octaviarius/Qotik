@@ -7,6 +7,7 @@
 #include <qotik/gui/Brush.h>
 #include <qotik/gui/Font.h>
 #include <qotik/gui/Gui.h>
+#include <qotik/gui/Icon.h>
 #include <qotik/gui/PaintTarget.h>
 #include <qotik/gui/Pen.h>
 #include <qotik/gui/Rect.h>
@@ -76,6 +77,11 @@ public:
      * \throws std::logic_error For an image with an active painter.
      */
     QOTIK_GUI_EXPORT void fillPath(const PainterPath& path, const ImageBrush& brush);
+
+    /** \brief Draws an aspect-preserving icon centered in a local area using the current transform and DPI.
+     * \param rect Available space. \param icon Borrowed image variants. \param mode Requested state.
+     */
+    QOTIK_GUI_EXPORT void drawIcon(RectF rect, const Icon& icon, IconMode mode = IconMode::Normal);
 
     /** \brief Clears the current clip. \param color Replacement color. */
     QOTIK_GUI_EXPORT void clear(Color color);

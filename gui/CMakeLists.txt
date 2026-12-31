@@ -9,6 +9,7 @@ if(WIN32)
     target_sources(QotikGui PRIVATE
         src/windows/Shadow.cpp
         src/windows/Box.cpp
+        src/Icon.cpp
         src/Shape.cpp
         src/windows/Image.cpp
         src/windows/Dispatcher.cpp
@@ -37,7 +38,7 @@ endif()
 
 if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set(portableTests Paint Color Geometry Module)
-    set(windowsTests ImageFill Shadow Bevel Edges Layers Box PathClip Shape Offscreen Cursor Dpi Gradient Transform Image InnerStroke PaintTarget Font Path Painter Repaint Events Window Dispatcher)
+    set(windowsTests Icon ImageFill Shadow Bevel Edges Layers Box PathClip Shape Offscreen Cursor Dpi Gradient Transform Image InnerStroke PaintTarget Font Path Painter Repaint Events Window Dispatcher)
     if(WIN32)
         list(APPEND portableTests ${windowsTests})
     endif()
