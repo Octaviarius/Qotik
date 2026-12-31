@@ -75,6 +75,12 @@ public:
     /** \brief Unhandled context request with the borrowed target and client position. */
     Signal<Widget*, Point> contextMenuRequested;
 
+    /** \brief Returns whether the keyboard target has an open overlay. */
+    bool hasPopup() const
+    {
+        return m_focus && !m_focus->popupRect().isEmpty();
+    }
+
 protected:
     /** \brief Delivers text to the focus widget. \param text UTF-8 input. */
     QOTIK_WIDGETS_EXPORT void textInputEvent(const std::string& text) override;
