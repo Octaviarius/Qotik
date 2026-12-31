@@ -68,11 +68,9 @@ public:
      */
     void disconnect() const
     {
-        auto record = m_record.lock();
-
-        if (record && record->connected.exchange(false))
+        if (auto record = m_record.lock())
         {
-            record->remove(record.get());
+            record->disconnect();
         }
     }
 
@@ -87,6 +85,18 @@ private:
         std::atomic<bool>            connected {true};
         std::function<void(Record*)> remove;
         std::function<bool()>        expired;
+
+        // The caller keeps this record alive until removal has released the state lock.
+        bool disconnect()
+        {
+            if (!connected.exchange(false))
+            {
+                return false;
+            }
+
+            remove(this);
+            return true;
+        }
 
         bool isActive() const
         {

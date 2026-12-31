@@ -262,7 +262,7 @@ public:
         std::lock_guard<std::mutex> lock(m_state->mutex);
 
         return std::count_if(m_state->entries.begin(), m_state->entries.end(), [](const std::shared_ptr<Entry>& entry) {
-            return entry->isActive();
+            return entry && entry->isActive();
         });
     }
 
@@ -272,7 +272,7 @@ public:
         std::lock_guard<std::mutex> lock(m_state->mutex);
 
         return std::any_of(m_state->entries.begin(), m_state->entries.end(), [](const std::shared_ptr<Entry>& entry) {
-            return entry->isActive();
+            return entry && entry->isActive();
         });
     }
 
@@ -290,11 +290,15 @@ public:
         {
             std::lock_guard<std::mutex> lock(m_state->mutex);
             retired.swap(m_state->entries);
+            m_state->holes = 0;
             m_state->snapshot.reset();
 
             for (const auto& entry : retired)
             {
-                entry->connected = false;
+                if (entry)
+                {
+                    entry->connected = false;
+                }
             }
         }
     }
@@ -339,6 +343,11 @@ public:
 
             if (!m_state->snapshot)
             {
+                if (m_state->holes)
+                {
+                    m_state->compact();
+                }
+
                 m_state->snapshot = std::make_shared<const Entries>(m_state->entries);
             }
 
@@ -350,7 +359,7 @@ public:
         {
             if (!entry->isActive())
             {
-                Connection(entry).disconnect();
+                entry->disconnect();
                 continue;
             }
 
@@ -372,20 +381,16 @@ private:
 
     struct Entry : Connection::Record
     {
-        Slot slot;
-        Slot deliver;
-        bool once = false;
+        Slot        slot;
+        Slot        deliver;
+        std::size_t index = 0;
+        bool        once  = false;
 
         void invoke(Args&... args)
         {
-            if (once)
+            if (once && !this->disconnect())
             {
-                if (!this->connected.exchange(false))
-                {
-                    return;
-                }
-
-                this->remove(this);
+                return;
             }
 
             slot(args...);
@@ -400,6 +405,61 @@ private:
         Entries                        entries;
         std::shared_ptr<const Entries> snapshot;
         std::atomic<unsigned>          blocks {0};
+        std::size_t                    holes = 0;
+
+        // Indices belong to the mutable list only. Existing snapshots retain
+        // their entries in subscription order and never inspect the indices.
+        void compact()
+        {
+            std::size_t next = 0;
+            for (auto& entry : entries)
+            {
+                if (!entry)
+                {
+                    continue;
+                }
+
+                if (next != entry->index)
+                {
+                    entry->index  = next;
+                    entries[next] = std::move(entry);
+                }
+
+                ++next;
+            }
+
+            entries.resize(next);
+            holes = 0;
+        }
+
+        void remove(Entry* entry)
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            const auto                  index = entry->index;
+            if (index >= entries.size() || entries[index].get() != entry)
+            {
+                // disconnectAll may have replaced the list since the atomic claim.
+                return;
+            }
+
+            snapshot.reset();
+            if (index + 1 == entries.size())
+            {
+                entries.pop_back();
+            }
+            else
+            {
+                entries[index].reset();
+                ++holes;
+            }
+
+            // At half occupancy the work is proportional to removals since
+            // the last compaction. A new snapshot can also force compaction.
+            if (holes && holes >= entries.size() - holes)
+            {
+                compact();
+            }
+        }
     };
 
     std::shared_ptr<State> m_state;
@@ -561,22 +621,12 @@ private:
         entry->remove             = [weak](Connection::Record* record) {
             if (auto state = weak.lock())
             {
-                std::lock_guard<std::mutex> lock(state->mutex);
-                auto&                       list = state->entries;
-
-                auto it = std::find_if(list.begin(), list.end(), [record](const std::shared_ptr<Entry>& item) {
-                    return item.get() == record;
-                });
-
-                if (it != list.end())
-                {
-                    list.erase(it);
-                    state->snapshot.reset();
-                }
+                state->remove(static_cast<Entry*>(record));
             }
         };
 
         std::lock_guard<std::mutex> lock(m_state->mutex);
+        entry->index = m_state->entries.size();
         m_state->entries.push_back(entry);
         m_state->snapshot.reset();
 
