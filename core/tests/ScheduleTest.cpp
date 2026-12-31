@@ -1,8 +1,11 @@
 #include <array>
+#include <atomic>
+#include <memory>
 #include <qotik/core/Thread.h>
 #include <qotik/core/Timer.h>
 #include <random>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 namespace
@@ -114,6 +117,87 @@ void checkMixedDeadlines()
     loop.stop();
 }
 
+struct CountingDispatcher : EventDispatcher
+{
+    std::atomic<int> wakes {0};
+    EventLoop::Task  beforeWait;
+
+    bool processEvents() override
+    {
+        return false;
+    }
+
+    void waitUntil(std::chrono::steady_clock::time_point deadline) override
+    {
+        check(deadline != std::chrono::steady_clock::time_point::max() && beforeWait);
+        EventLoop::Task callback;
+        callback.swap(beforeWait);
+        callback();
+    }
+
+    void wakeUp() noexcept override
+    {
+        ++wakes;
+    }
+};
+
+void checkTimerNotifications()
+{
+    EventLoop                           loop;
+    std::unique_ptr<CountingDispatcher> dispatcher(new CountingDispatcher);
+    auto&                               counter = *dispatcher;
+    loop.installDispatcher(std::move(dispatcher));
+    auto first  = std::make_shared<Object>(loop);
+    auto second = std::make_shared<Object>(loop);
+
+    // No runner consumes timers during the burst. Only the first deadline
+    // can tighten the wait, even when a new receiver gains a schedule.
+    int delivered = 0;
+    for (int i = 0; i < 4096; ++i)
+    {
+        auto callback = [&, i] { check(delivered++ == i); };
+        check(i % 2 ? Timer::singleShot(0, first, callback) : Timer::singleShot(0, loop, callback));
+    }
+
+    check(counter.wakes == 1);
+    check(loop.processEvents() && delivered == 4096);
+
+    // Start again on an empty timer heap. Advancing one receiver's first
+    // deadline alone must not interrupt an earlier wait on another route.
+    auto unexpected = [] { check(false); };
+    check(Timer::singleShot(600000, first, unexpected));
+    check(Timer::singleShot(800000, loop, unexpected));
+    check(Timer::singleShot(900000, second, unexpected));
+    check(Timer::singleShot(700000, second, unexpected));
+    check(counter.wakes == 2);
+
+    check(Timer::singleShot(500000, loop, unexpected));
+    check(counter.wakes == 3);
+    check(Timer::singleShot(0, second, [&] { ++delivered; }));
+    check(counter.wakes == 4);
+    check(loop.processEvents() && delivered == 4097);
+
+    // A producer inserts an earlier timer after the runner chose its deadline
+    // and released the mutex, just before the dispatcher would enter a wait.
+    counter.beforeWait = [&] {
+        bool        accepted = false;
+        std::thread producer([&] {
+            accepted = Timer::singleShot(0, first, [&] {
+                ++delivered;
+                loop.stop();
+            });
+        });
+
+        producer.join();
+        check(accepted && counter.wakes == 5);
+    };
+
+    check(loop.run() == 0 && delivered == 4098);
+    check(counter.wakes == 6);
+    check(!Timer::singleShot(0, first, unexpected) && !Timer::singleShot(0, loop, unexpected));
+    check(counter.wakes == 6);
+}
+
 void checkWakeup()
 {
     EventLoop          source;
@@ -139,6 +223,7 @@ int main()
     checkTransfers();
     checkDeadlineChanges();
     checkMixedDeadlines();
+    checkTimerNotifications();
     checkWakeup();
 
     return 0;

@@ -478,9 +478,35 @@ struct EventLoop::State
         }
     }
 
-    void schedule(Clock::time_point                     deadline,
+    bool schedule(Clock::time_point                     deadline,
                   const std::shared_ptr<Task>&          task,
                   const std::shared_ptr<Object::Route>& route)
+    {
+        bool notify = false;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            if (stopped)
+            {
+                return false;
+            }
+
+            // The runner chooses its wait deadline under this same lock.
+            // Equal deadlines change delivery order only through their tickets.
+            notify = timers.groups.empty() || deadline < timers.groups.front()->first().first;
+            insertTimer(deadline, task, route);
+        }
+
+        if (notify)
+        {
+            wakeRunner();
+        }
+
+        return true;
+    }
+
+    void insertTimer(Clock::time_point                     deadline,
+                     const std::shared_ptr<Task>&          task,
+                     const std::shared_ptr<Object::Route>& route)
     {
         // Tickets must stay comparable when schedules cross loop boundaries.
         static std::atomic<std::uint64_t> sequence {0};
@@ -678,25 +704,7 @@ bool Object::schedule(std::chrono::steady_clock::time_point deadline, const std:
     std::lock_guard<std::mutex> guard(m_route->mutex);
     auto                        state = m_route->loop.m_state.lock();
 
-    if (!state)
-    {
-        return false;
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(state->mutex);
-
-        if (state->stopped)
-        {
-            return false;
-        }
-
-        state->schedule(deadline, task, m_route);
-    }
-
-    state->wakeRunner();
-
-    return true;
+    return state && state->schedule(deadline, task, m_route);
 }
 
 bool Object::moveToThread(Thread& destination)
@@ -1061,25 +1069,8 @@ bool EventLoop::Handle::invokeBlocking(Task task) const
 bool EventLoop::Handle::schedule(Clock::time_point deadline, const std::shared_ptr<Task>& task) const
 {
     auto state = m_state.lock();
-    if (!state)
-    {
-        return false;
-    }
 
-    {
-        std::lock_guard<std::mutex> lock(state->mutex);
-
-        if (state->stopped)
-        {
-            return false;
-        }
-
-        state->schedule(deadline, task, {});
-    }
-
-    state->wakeRunner();
-
-    return true;
+    return state && state->schedule(deadline, task, {});
 }
 
 void EventLoop::Handle::cancel(Clock::time_point deadline, const std::shared_ptr<Task>& task) const
