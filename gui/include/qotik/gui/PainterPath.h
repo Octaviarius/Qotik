@@ -9,6 +9,11 @@
 #include <qotik/gui/Rect.h>
 namespace qotik
 {
+namespace detail
+{
+    struct PathGeometry;
+} // namespace detail
+
 /** \addtogroup gui */
 /** \{ */
 
@@ -90,6 +95,7 @@ public:
 
 private:
     friend class Painter;
+    friend struct detail::PathGeometry;
     struct Private;
     void                     detach();
     std::shared_ptr<Private> d;

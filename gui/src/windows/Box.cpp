@@ -1,3 +1,4 @@
+#include "Contours.h"
 #include "Surface.h"
 
 #include <algorithm>
@@ -13,11 +14,87 @@ RectF Box::visualBounds(RectF rect) const
         return {};
     }
 
-    return shape.type() == Shape::Type::Path ? shape.outline(rect).bounds() : rect;
+    auto bounds = shape.type() == Shape::Type::Path ? shape.outline(rect).bounds() : rect;
+    if (effects && effects->outline.pen.isEnabled() && !bounds.isEmpty())
+    {
+        const float gap = (std::max)(0.f, effects->outline.offset + effects->outline.pen.width());
+        bounds          = bounds.adjusted(-gap, -gap, gap, gap);
+    }
+
+    return bounds;
 }
 
 namespace
 {
+    void drawEdges(detail::Surface& surface, const PainterPath& path, const Borders& sides)
+    {
+        auto*      geometry = detail::PathGeometry::get(path);
+        const auto r        = path.bounds();
+        if (r.isEmpty())
+        {
+            return;
+        }
+
+        // Use one antialiased ring for all sides. Color partitions inside it share
+        // aliased boundaries, so adjacent translucent pens never expose a hairline.
+        const auto                    width = [](Pen pen) { return (std::max)(0.f, pen.width()); };
+        const float                   left = width(sides.left), right = width(sides.right), top = width(sides.top),
+                                      bottom = width(sides.bottom);
+        const float                   sx     = left + right > r.width() ? r.width() / (left + right) : 1;
+        const float                   sy     = top + bottom > r.height() ? r.height() / (top + bottom) : 1;
+        const auto                    inner  = r.adjusted(left * sx, top * sy, -right * sx, -bottom * sy);
+        detail::ComPtr<ID2D1Geometry> ring(geometry);
+        if (!inner.isEmpty())
+        {
+            const float a = inner.width() / r.width(), b = inner.height() / r.height();
+            const auto  map = D2D1::Matrix3x2F(a, 0, 0, b, inner.x() - a * r.x(), inner.y() - b * r.y());
+            detail::ComPtr<ID2D1TransformedGeometry> inset;
+            detail::checkResult(detail::factory()->CreateTransformedGeometry(geometry, map, inset.GetAddressOf()),
+                                "Inset sides");
+            ring = detail::combine(geometry, inset.Get(), D2D1_COMBINE_MODE_EXCLUDE);
+        }
+
+        const PointF a = r.topLeft(), b(r.right(), r.top()), c(r.right(), r.bottom()), d(r.left(), r.bottom());
+        const PointF i = inner.topLeft(), j(inner.right(), inner.top()), k(inner.right(), inner.bottom()),
+                     l(inner.left(), inner.bottom());
+        detail::ComPtr<ID2D1Layer> layer;
+        detail::checkResult(surface.target->CreateLayer(nullptr, layer.GetAddressOf()), "Side mask");
+        const auto side = [&](Pen pen, PointF start, PointF end, PointF innerEnd, PointF innerStart) {
+            if (!pen.isEnabled())
+            {
+                return;
+            }
+
+            PainterPath area;
+            area.moveTo(start);
+            area.lineTo(end);
+            area.lineTo(innerEnd);
+            area.lineTo(inner.center());
+            area.lineTo(innerStart);
+            area.closeSubpath();
+            auto params = D2D1::LayerParameters(D2D1::InfiniteRect(),
+                                                detail::PathGeometry::get(area),
+                                                D2D1_ANTIALIAS_MODE_ALIASED);
+            surface.target->PushLayer(params, layer.Get());
+            surface.target->FillGeometry(ring.Get(), surface.ink(pen.color()));
+            surface.target->PopLayer();
+        };
+
+        side(sides.top, a, b, j, i);
+        side(sides.right, b, c, k, j);
+        side(sides.bottom, c, d, l, k);
+        side(sides.left, d, a, i, l);
+    }
+
+    void drawOutline(detail::Surface& surface, const PainterPath& path, const Outline& outline)
+    {
+        auto*      geometry = detail::PathGeometry::get(path);
+        const auto outer    = detail::offset(geometry, outline.offset + outline.pen.width());
+        const auto inner    = detail::offset(geometry, outline.offset);
+        const auto ring     = detail::combine(outer.Get(), inner.Get(), D2D1_COMBINE_MODE_EXCLUDE);
+        surface.target->FillGeometry(ring.Get(), surface.ink(outline.pen.color()));
+    }
+
     class OpacityGroup
     {
     public:
@@ -82,9 +159,18 @@ void Painter::drawBox(RectF r, const Box& box)
             }
         }
 
-        if (border)
+        if (box.effects->borders)
+        {
+            drawEdges(*d, path, *box.effects->borders);
+        }
+        else if (border)
         {
             strokePathInside(path, box.border);
+        }
+
+        if (box.effects->outline.pen.isEnabled())
+        {
+            drawOutline(*d, path, box.effects->outline);
         }
 
         return;

@@ -1,3 +1,4 @@
+#include "Contours.h"
 #include "InnerStroke.h"
 
 #include <algorithm>
@@ -353,5 +354,10 @@ void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
                             "Linear gradient");
         d->target->FillGeometry(path.d->native(), linear.Get());
     }
+}
+
+ID2D1Geometry* detail::PathGeometry::get(const PainterPath& path)
+{
+    return path.d->native();
 }
 } // namespace qotik
