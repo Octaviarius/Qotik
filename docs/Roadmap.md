@@ -502,6 +502,21 @@ event ordering, layout correctness or native rendering fidelity for speed.
 | 8 | ROUTE-240 ✓ | Avoid repeated parent walks during pointer capture. |
 | 8 | BLURAREA-241 ✓ | Avoid whole-window damage from disjoint blur dependencies. |
 
+### Remaining rendering and text costs
+
+Compare each change with the preceding revision and Qt. Include varied
+input, cold rendering and steady reuse. Keep the reference pixel buffer
+and exercise native fallbacks separately from timed runs.
+
+| Feature | Deliverable |
+|---|---|
+| RASTER-245 | Skip empty software draw sessions and write solid backgrounds without a native command batch. |
+| RESAMPLE-246 | Reuse verified opaque resampling results for repeated software image draws. |
+| INTERIOR-247 | Limit Fusion item view decoration to the damaged part of the frame. |
+| SHORTTEXT-248 | Reduce layout work after local changes in short multiline documents. |
+| CYRILLIC-249 | Extend paragraph layout reuse to Cyrillic while retaining native shaping. |
+| BRUSHES-250 | Reduce repeated border and gradient construction for varying Fusion faces. |
+
 ### Stage 14 - Continuous verification
 
 - Exercise each control, keyboard navigation, focus, cancellation and ownership.
