@@ -272,7 +272,7 @@ styles as each control lands. Use one branch per feature.
 | Feature | Deliverable |
 |---|---|
 | SHORTCUT-107 ✓ | Match window shortcuts and exact modifier combinations. |
-| ACTION-108 | Share command text, icons, state, shortcuts and activation. |
+| ACTION-108 ✓ | Share command text, icons, state, shortcuts and activation. |
 | ACTIONGROUP-109 | Coordinate mutually exclusive actions. |
 | MNEMONIC-110 | Activate mnemonic targets with Alt. |
 | POPUP-111 | Share popup placement, focus and dismissal. |
