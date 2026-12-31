@@ -266,6 +266,35 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
         case Control::Label:
             drawPrimitive(p, Primitive::Text, o);
             return;
+        case Control::Tab:
+        {
+            if (!text)
+            {
+                return;
+            }
+
+            auto caption      = *text;
+            caption.alignment = Alignment::Center;
+            const bool active = o.states.testFlag(State::Selected);
+            if (active || o.states.testFlag(State::Hovered))
+            {
+                drawPrimitive(p, Primitive::Panel, o);
+            }
+
+            const int  h = (std::min)(o.rect.height(), active ? 3 : 1);
+            const Rect line(o.rect.x(), o.rect.bottom() - h, o.rect.width(), h);
+            p.fillRect(line, active ? colors(o).accent.color(o.states) : colors(o).border);
+            caption.states.setFlag(State::Selected, false);
+            caption.rect = o.rect.adjusted(0, 0, 0, -h);
+            drawPrimitive(p, Primitive::Text, caption);
+            if (active)
+            {
+                focus(Primitive::Panel, caption.rect);
+            }
+
+            return;
+        }
+
         case Control::Button:
         case Control::Item:
         case Control::CheckBox:

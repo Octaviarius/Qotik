@@ -76,6 +76,7 @@ enum class Control : unsigned
     ListView,            /**< ListView control identifier. */
     TableView,           /**< TableView control identifier. */
     TreeView,            /**< TreeView control identifier. */
+    Tab,                 /**< An individual page selector with TextOption. */
     CustomBase = 0x10000 /**< CustomBase control identifier. */
 };
 

@@ -1,4 +1,5 @@
 add_library(QotikWidgets
+    src/TabBar.cpp
     src/Splitter.cpp
     src/FormLayout.cpp
     src/Popup.cpp
@@ -59,6 +60,7 @@ if(BUILD_TESTING AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     endif()
 
     foreach(name IN ITEMS
+            TabBar
             Splitter
             StackedWidget
             StackLayout

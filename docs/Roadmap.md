@@ -312,7 +312,7 @@ styles as each control lands. Use one branch per feature.
 | STACKLAYOUT-129 ✓ | Lay out a stack with one visible page. |
 | STACKED-130 ✓ | Manage pages and the current index. |
 | SPLITTER-131 ✓ | Resize adjacent panes interactively. |
-| TABBAR-132 | Navigate selectable tabs. |
+| TABBAR-132 ✓ | Navigate selectable tabs. |
 | TABWIDGET-133 | Bind tabs to stacked pages. |
 | SCROLLFIT-134 | Derive scroll extents from content. |
 
