@@ -20,6 +20,7 @@ void startup(qotik::Application&)
 
 void shutdown() noexcept
 {
+    qotik::Widget::setDefaultPalette(nullptr);
     qotik::Widget::setDefaultStyle(nullptr);
     factories.reset();
 }

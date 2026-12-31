@@ -68,7 +68,7 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             p.fillRect(r, palette.field);
             return;
         case Primitive::Selection:
-            p.fillRect(r, palette.accent.normal);
+            p.fillRect(r, palette.selection);
             return;
         case Primitive::Text:
         {
@@ -81,9 +81,10 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             const auto  role      = label->role;
             const auto  alignment = label->alignment;
             const auto& text      = *label->text;
-            const Color fg        = role == TextRole::OnAccent      ? palette.onAccent :
-                                    states.testFlag(State::Enabled) ? palette.text :
-                                                                      palette.muted;
+            const Color fg        = states.testFlag(State::Selected) ? palette.onSelection :
+                                    role == TextRole::OnAccent       ? palette.onAccent :
+                                    states.testFlag(State::Enabled)  ? palette.text :
+                                                                       palette.muted;
             p.save();
             p.setFont(font);
             p.setPen(fg);
@@ -333,7 +334,7 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
                                 area.y(),
                                 std::abs(field->cursor - field->anchor),
                                 area.height()),
-                           colors(o).track);
+                           colors(o).textSelection);
             }
 
             label.rect = Rect(x, area.y(), (std::max)(area.width(), textSize(*field->text).width() + 1), area.height());
@@ -341,7 +342,8 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
             if (focused)
             {
                 const int height = (std::min)(area.height(), textSize("M").height());
-                p.fillRect(Rect(x + field->cursor, area.y() + (area.height() - height) / 2, 1, height), colors(o).text);
+                p.fillRect(Rect(x + field->cursor, area.y() + (area.height() - height) / 2, 1, height),
+                           colors(o).caret);
             }
 
             p.restore();

@@ -29,7 +29,7 @@ class WidgetWindow;
  * The parent deletes remaining children in reverse attachment order.
  * Stack children must be destroyed before the parent. Detach with setParent(nullptr)
  * to take ownership. Keep event receivers alive until dispatch returns and defer
- * structural changes during painting using the application loop.
+ * structural changes during painting and appearance notifications using the application loop.
  */
 class Widget
 {
@@ -208,6 +208,31 @@ public:
      */
     QOTIK_WIDGETS_EXPORT static void setDefaultStyle(const Style* style);
 
+    /** \brief Clears the local style override. */
+    void resetStyle()
+    {
+        setStyle(nullptr);
+    }
+
+    /** \brief Returns the nearest explicit palette, application palette or resolved style defaults. */
+    QOTIK_WIDGETS_EXPORT const Palette& palette() const;
+
+    /** \brief Installs subtree colors independently of the style. Reinstall after an in-place edit.
+     * \param palette Borrowed until replaced or detached. Null resumes inheritance.
+     */
+    QOTIK_WIDGETS_EXPORT void setPalette(const Palette* palette);
+
+    /** \brief Clears the local palette override. */
+    void resetPalette()
+    {
+        setPalette(nullptr);
+    }
+
+    /** \brief Sets colors on the GUI thread for trees without overrides.
+     * \param palette Borrowed until replacement or shutdown. Null uses each style's defaults.
+     */
+    QOTIK_WIDGETS_EXPORT static void setDefaultPalette(const Palette* palette);
+
     /** \brief Returns the preferred extent from the installed layout or an empty size. */
     QOTIK_WIDGETS_EXPORT virtual Size sizeHint() const;
     /** \brief Installs an owned layout for all direct children. \param layout New layout or null for manual placement.
@@ -247,6 +272,16 @@ protected:
     virtual void textInputEvent(const std::string& text)
     {
         (void)text;
+    }
+
+    /** \brief Handles a new effective style before the next layout pass. */
+    virtual void styleChangeEvent()
+    {
+    }
+
+    /** \brief Handles a new effective palette before repainting. */
+    virtual void paletteChangeEvent()
+    {
     }
 
     /** \brief Reports a new size after the bounds change. \param event Borrowed until return. */
@@ -357,7 +392,10 @@ private:
 
     bool m_focusable = false;
 
-    const Style* m_style = nullptr;
+    const Style*   m_style   = nullptr;
+    const Palette* m_palette = nullptr;
+    const Palette* paletteOverride() const noexcept;
+    void           appearanceChanged(bool styleChanged, bool paletteChanged);
 
     SizePolicy m_policy;
 

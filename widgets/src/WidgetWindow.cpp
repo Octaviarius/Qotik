@@ -46,7 +46,7 @@ void WidgetWindow::paintEvent(const PaintEvent&)
     }
 
     Painter painter(*this);
-    painter.clear(m_root.style().palette.window);
+    painter.clear(m_root.palette().window);
     m_root.render(painter);
     if (m_focus)
     {

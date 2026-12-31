@@ -41,19 +41,24 @@ struct StateColors
 /** \brief Copyable visual roles. Configure before installing the style. */
 struct Palette
 {
-    Color       window   = Color::fromRgb(0xf4f6fb); /**< Window background. */
-    Color       panel    = Color::White;             /**< Container surface. */
-    Color       field    = Color::White;             /**< Text input surface. */
-    Color       text     = Color::fromRgb(0x192442); /**< Foreground on panels. */
-    Color       muted    = Color::fromRgb(0x758199); /**< Disabled text. */
-    Color       onAccent = Color::White;             /**< Text and checks on accent fills. */
-    Color       border   = Color::fromRgb(0xb7c2d6); /**< Outlines and separators. */
-    Color       track    = Color::fromRgb(0xdce3ef); /**< Unfilled range. */
-    Color       focus    = Color::fromRgb(0xe38b23); /**< Keyboard focus ring. */
-    StateColors accent   = {Color::fromRgb(0x3654d8),
-                            Color::fromRgb(0x4868ef),
-                            Color::fromRgb(0x233d9d),
-                            Color::fromRgb(0x929db6)}; /**< Primary actions. */
+    Color window        = Color::fromRgb(0xf4f6fb); /**< Window background. */
+    Color panel         = Color::White;             /**< Container surface. */
+    Color field         = Color::White;             /**< Text input surface. */
+    Color text          = Color::fromRgb(0x192442); /**< Foreground on panels. */
+    Color muted         = Color::fromRgb(0x758199); /**< Disabled text. */
+    Color onAccent      = Color::White;             /**< Text and checks on accent fills. */
+    Color border        = Color::fromRgb(0xb7c2d6); /**< Outlines and separators. */
+    Color track         = Color::fromRgb(0xdce3ef); /**< Unfilled range. */
+    Color focus         = Color::fromRgb(0xe38b23); /**< Keyboard focus ring. */
+    Color selection     = Color::fromRgb(0x3654d8); /**< Selected item background. */
+    Color onSelection   = Color::White;             /**< Selected item text. */
+    Color textSelection = Color::fromRgb(0xdce3ef); /**< Selection under editable text. */
+    Color caret         = Color::fromRgb(0x192442); /**< Insertion cursor. */
+
+    StateColors accent = {Color::fromRgb(0x3654d8),
+                          Color::fromRgb(0x4868ef),
+                          Color::fromRgb(0x233d9d),
+                          Color::fromRgb(0x929db6)}; /**< Primary actions. */
 };
 
 /** \} */

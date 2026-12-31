@@ -208,7 +208,7 @@ hit geometry, allocations on simple paths and library sizes as the API evolves.
 
 | Feature | Deliverable |
 |---|---|
-| PALETTES-081 | Resolve expanded palettes independently of styles at application, subtree and widget level. Propagate style and palette changes, invalidate layout and paint, and support registered styles. |
+| PALETTES-081 ✓ | Resolve expanded palettes independently of styles at application, subtree and widget level. Propagate style and palette changes, invalidate layout and paint, and support registered styles. |
 
 ### 4. Widget migration (P0)
 

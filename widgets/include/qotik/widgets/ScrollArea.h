@@ -50,6 +50,12 @@ public:
     }
 
 protected:
+    /** \brief Recomputes bar geometry when inherited metrics change. */
+    void styleChangeEvent() override
+    {
+        arrange();
+    }
+
     /** \brief Recomputes available page sizes. \param event New size. */
     void resizeEvent(const ResizeEvent& event) override
     {

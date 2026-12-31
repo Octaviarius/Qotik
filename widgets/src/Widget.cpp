@@ -10,7 +10,21 @@ namespace qotik
 {
 namespace
 {
-    thread_local const Style* applicationStyle = nullptr;
+
+    thread_local const Style*         applicationStyle   = nullptr;
+    thread_local const Palette*       applicationPalette = nullptr;
+    thread_local std::vector<Widget*> roots;
+
+    void unregisterRoot(Widget* root)
+    {
+        const auto it = std::find(roots.begin(), roots.end(), root);
+        if (it != roots.end())
+        {
+            *it = roots.back();
+            roots.pop_back();
+        }
+    }
+
 } // namespace
 
 Widget::Widget(Widget* parent)
@@ -20,11 +34,28 @@ Widget::Widget(Widget* parent)
         throw std::logic_error("Widgets requires an application on this thread");
     }
 
-    setParent(parent);
+    if (parent)
+    {
+        parent->m_children.push_back(this);
+        m_parent = parent;
+        if (parent->m_layout)
+        {
+            parent->updateGeometry();
+        }
+    }
+    else
+    {
+        roots.push_back(this);
+    }
 }
 
 Widget::~Widget()
 {
+    if (!m_parent)
+    {
+        unregisterRoot(this);
+    }
+
     if (auto* host = window())
     {
         host->forget(*this, false);
@@ -88,7 +119,14 @@ void Widget::setParent(Widget* parent)
         host->forget(*this, true);
     }
 
+    const auto* oldStyle   = &style();
+    const auto* oldPalette = paletteOverride();
     update();
+    if (!parent)
+    {
+        roots.push_back(this);
+    }
+
     if (parent)
     {
         parent->m_children.push_back(this);
@@ -99,6 +137,11 @@ void Widget::setParent(Widget* parent)
         m_parent->updateGeometry();
     }
 
+    if (!m_parent)
+    {
+        unregisterRoot(this);
+    }
+
     detach();
     m_parent = parent;
     if (parent && parent->m_layout)
@@ -106,6 +149,9 @@ void Widget::setParent(Widget* parent)
         parent->updateGeometry();
     }
 
+    const bool  changed = oldStyle != &style();
+    const auto* current = paletteOverride();
+    appearanceChanged(changed, oldPalette != current);
     update();
 }
 
@@ -376,18 +422,87 @@ const Style& Widget::style() const
     return fallback;
 }
 
+const Palette* Widget::paletteOverride() const noexcept
+{
+    for (auto* p = this; p; p = p->m_parent)
+    {
+        if (p->m_palette)
+        {
+            return p->m_palette;
+        }
+    }
+
+    return applicationPalette;
+}
+
+const Palette& Widget::palette() const
+{
+    const auto* colors = paletteOverride();
+    return colors ? *colors : style().defaultPalette();
+}
+
+void Widget::appearanceChanged(bool styleChanged, bool paletteChanged)
+{
+    if (!styleChanged && !paletteChanged)
+    {
+        return;
+    }
+
+    if (styleChanged)
+    {
+        styleChangeEvent();
+    }
+
+    if (paletteChanged || (styleChanged && !paletteOverride()))
+    {
+        paletteChangeEvent();
+    }
+
+    for (auto* child : m_children)
+    {
+        const bool inheritedStyle  = styleChanged && !child->m_style;
+        const bool inheritedColors = paletteChanged && !child->m_palette;
+        child->appearanceChanged(inheritedStyle, inheritedColors);
+    }
+}
+
 void Widget::setStyle(const Style* style)
 {
     m_style = style;
+    appearanceChanged(true, false);
     updateGeometry();
+}
+
+void Widget::setPalette(const Palette* palette)
+{
+    m_palette = palette;
+    appearanceChanged(false, true);
+    update();
 }
 
 void Widget::setDefaultStyle(const Style* style)
 {
     applicationStyle = style;
-    for (auto* host = WidgetWindow::firstWindow(); host; host = host->m_next)
+    for (auto* root : roots)
     {
-        host->requestLayout();
+        if (!root->m_style)
+        {
+            root->appearanceChanged(true, false);
+            root->updateGeometry();
+        }
+    }
+}
+
+void Widget::setDefaultPalette(const Palette* palette)
+{
+    applicationPalette = palette;
+    for (auto* root : roots)
+    {
+        if (!root->m_palette)
+        {
+            root->appearanceChanged(false, true);
+            root->update();
+        }
     }
 }
 

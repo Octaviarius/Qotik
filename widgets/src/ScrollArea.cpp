@@ -40,9 +40,9 @@ void ScrollArea::wheelEvent(const WidgetMouseEvent& event)
 void ScrollArea::arrange()
 {
     const auto content = m_content.size();
-    const int  bar     = (std::min)(style().metrics.indicatorSize, (std::min)(size().width(), size().height()));
-    int        w = size().width(), h = size().height();
-    bool       vertical   = content.height() > h;
+    const int bar = (std::min)(int(style().metric(Metric::IndicatorSize)), (std::min)(size().width(), size().height()));
+    int       w = size().width(), h = size().height();
+    bool      vertical    = content.height() > h;
     const bool horizontal = content.width() > w - (vertical ? bar : 0);
     if (horizontal)
     {
