@@ -95,10 +95,26 @@ Declare stack children after their parents. `Style` overrides are borrowed.
 Keep them alive until detached. Use `Widget::setDefaultStyle()` for all
 windows or `setStyle()` for a subtree. Reinstall after editing style values.
 
-`StyleRegistry::names()` lists the available drawing styles. The built-in
-`windows-classic`, `windows-modern`, `fusion` and `gtk` are portable
-interpretations drawn with `Painter`. They use no native theme libraries.
-`flat` is the default. `rounded`, `slanted` and `square` vary the contours.
+`StyleRegistry::names()` lists the drawing styles. Run
+`WidgetsExample.exe glassmorphism` to start with a particular style.
+These are Qotik interpretations drawn with `Painter`. They use no native
+theme libraries.
+
+| Family | Keys |
+|---|---|
+| Basic shapes | `flat` (default), `rounded`, `slanted`, `square` |
+| Desktop | `windows-classic`, `xp-luna`, `windows-modern` (Fluent), `aqua`, `gtk` (Adwaita), `breeze`, `fusion` |
+| Android | `holo-dark`, `material-3` |
+| Other | `brutalism`, `neumorphism`, `glassmorphism` |
+
+`Painter::drawBox()` accepts an optional borrowed `BoxEffects` through
+`Box::effects`. It supports gradient and image layers, separate borders,
+relief, outlines, inset and outer shadows. Keep the effects and referenced
+images and gradients alive through the draw. Backdrop blur samples content
+already painted into the target. An active path mask skips this sampling
+and retains the surface tint. Rectangular clips support blur.
+Use `setIcon()` on labels and buttons for state and scale variants.
+
 Styles supply default palettes. Set borrowed colors independently with
 `Widget::setDefaultPalette()` or `setPalette()`. An explicit palette survives
 style changes. Keep both objects alive until detached. Use `resetPalette()`

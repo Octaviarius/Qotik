@@ -38,6 +38,8 @@ namespace detail
         Box        box;
         BoxEffects fx;
         Gradient   gradient {};
+        bool       measuring = false;
+
         Decoration(Shape shape)
         {
             box.shape   = shape;
@@ -49,6 +51,11 @@ namespace detail
 
         void shade(Rect r, std::initializer_list<GradientStop> stops)
         {
+            if (measuring)
+            {
+                return;
+            }
+
             gradient.start = PointF(r.topLeft());
             gradient.end   = gradient.start + PointF(0, float(r.height()));
             gradient.stops = stops;
@@ -57,6 +64,11 @@ namespace detail
 
         void shadow(Color color, PointF offset, float blur = 0, bool inset = false, float spread = 0)
         {
+            if (measuring && inset)
+            {
+                return;
+            }
+
             Shadow s;
             s.color  = color;
             s.offset = offset;
@@ -78,6 +90,7 @@ namespace detail
             }
 
             Decoration surface(shape(Primitive::Button, option.rect));
+            surface.measuring = true;
             if (!decorate(Primitive::Button, option, surface))
             {
                 return option.rect;

@@ -1,5 +1,6 @@
 #include "AndroidStyles.h"
 #include "Brutalism.h"
+#include "DepthStyles.h"
 #include "DesktopStyles.h"
 #include "GlossStyles.h"
 #include "StyleDrawing.h"
@@ -369,20 +370,22 @@ namespace
 detail::StyleFactories detail::builtInStyles()
 {
     return {
-        {           "aqua",      makeStyle<detail::AquaStyle>},
-        {        "xp-luna",      makeStyle<detail::LunaStyle>},
-        {     "material-3",  makeStyle<detail::MaterialStyle>},
-        {      "holo-dark",      makeStyle<detail::HoloStyle>},
-        {         "breeze",    makeStyle<detail::BreezeStyle>},
-        {      "brutalism", makeStyle<detail::BrutalismStyle>},
-        {           "flat",            makeStyle<CommonStyle>},
-        {         "fusion",            makeStyle<FusionStyle>},
-        {            "gtk",   makeStyle<detail::AdwaitaStyle>},
-        {        "rounded",           makeStyle<RoundedStyle>},
-        {        "slanted",           makeStyle<SlantedStyle>},
-        {         "square",            makeStyle<SquareStyle>},
-        {"windows-classic",           makeStyle<ClassicStyle>},
-        { "windows-modern",    makeStyle<detail::FluentStyle>}
+        {           "aqua",       makeStyle<detail::AquaStyle>},
+        {         "breeze",     makeStyle<detail::BreezeStyle>},
+        {      "brutalism",  makeStyle<detail::BrutalismStyle>},
+        {           "flat",             makeStyle<CommonStyle>},
+        {         "fusion",             makeStyle<FusionStyle>},
+        {  "glassmorphism",      makeStyle<detail::GlassStyle>},
+        {            "gtk",    makeStyle<detail::AdwaitaStyle>},
+        {      "holo-dark",       makeStyle<detail::HoloStyle>},
+        {     "material-3",   makeStyle<detail::MaterialStyle>},
+        {    "neumorphism", makeStyle<detail::NeumorphicStyle>},
+        {        "rounded",            makeStyle<RoundedStyle>},
+        {        "slanted",            makeStyle<SlantedStyle>},
+        {         "square",             makeStyle<SquareStyle>},
+        {"windows-classic",            makeStyle<ClassicStyle>},
+        { "windows-modern",     makeStyle<detail::FluentStyle>},
+        {        "xp-luna",       makeStyle<detail::LunaStyle>}
     };
 }
 } // namespace qotik

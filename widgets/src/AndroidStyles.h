@@ -184,7 +184,7 @@ namespace detail
                     if (st.testFlag(State::Enabled) && !pressed(st))
                     {
                         const bool hover = st.testFlag(State::Hovered);
-                        surface.shadow(alpha(c.text, hover ? 64 : 38), {0, hover ? 3.f : 1.f}, hover ? 6 : 3);
+                        surface.shadow(alpha(c.text, hover ? 64 : 38), {0, hover ? 3.f : 1.f}, hover ? 6.f : 3.f);
                     }
 
                     return true;

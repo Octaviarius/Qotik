@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <cctype>
 #include <qotik/core/Application.h>
+#include <qotik/gui/Gradient.h>
 #include <qotik/gui/Painter.h>
+#include <qotik/gui/Shape.h>
 #include <qotik/widgets/Button.h>
 #include <qotik/widgets/CheckBox.h>
 #include <qotik/widgets/CommonStyle.h>
@@ -14,6 +16,39 @@ using namespace qotik;
 
 namespace
 {
+class Backdrop : public Widget
+{
+public:
+    using Widget::Widget;
+
+    PartId hitTest(Point) const override
+    {
+        return None;
+    }
+
+protected:
+    void paintEvent(Painter& painter) override
+    {
+        const auto     bounds = RectF(rect());
+        const float    w = bounds.width(), h = bounds.height();
+        const Gradient sky = {
+            {                    0,                             0},
+            {                    w,                             h},
+            0,
+            {{0, palette().window}, {1, Color::fromRgb(0x671f86)}}
+        };
+
+        painter.fillPath(Shape::rectangle().outline(bounds), sky);
+        painter.setPen(Color::Transparent);
+        painter.setBrush(Color::fromRgb(0x13859d));
+        painter.drawEllipse({w * .58f, -h * .21f, w * .56f, h * .70f});
+        painter.setBrush(Color::fromRgb(0xbe526f));
+        painter.drawEllipse({-w * .10f, h * .33f, w * .53f, h * .52f});
+        painter.setBrush(Color::fromRgb(0x6439c7));
+        painter.drawEllipse({w * .32f, h * .46f, w * .48f, h * .52f});
+    }
+};
+
 class Options : public Widget
 {
 public:
@@ -37,8 +72,14 @@ protected:
 class Showcase : public WidgetWindow
 {
 public:
-    Showcase()
+    explicit Showcase(const std::string& initial)
     {
+        const auto it = std::find(m_names.begin(), m_names.end(), initial);
+        if (it != m_names.end())
+        {
+            m_index = static_cast<std::size_t>(it - m_names.begin());
+        }
+
         setTitle("Qotik Widgets");
         m_title.setAlignment(Alignment::Center);
         m_hint.setAlignment(Alignment::Center);
@@ -83,8 +124,9 @@ public:
             const Point corner = m_next.mapToWindow({2, 2});
             const bool  hit    = widgetAt(corner).widget == &m_next;
             const auto& key    = m_names[m_index];
-            if ((key == "square" && !hit) || ((key == "rounded" || key == "slanted") && hit)
-                || root().palette().window != background || &m_dark.style() != m_style.get())
+            if (m_backdrop.isVisible() != (key == "glassmorphism") || (key == "square" && !hit)
+                || ((key == "rounded" || key == "slanted") && hit) || root().palette().window != background
+                || &m_dark.style() != m_style.get())
             {
                 return false;
             }
@@ -109,6 +151,7 @@ private:
 
         selected->font = Font("Segoe UI", 16);
         selected.swap(m_style);
+        m_backdrop.setVisible(name == "glassmorphism");
         applyPalette();
         std::string title = name;
         for (std::size_t i = 0; i < title.size(); ++i)
@@ -123,7 +166,7 @@ private:
             }
         }
 
-        m_title.setText(name == "gtk" ? "GTK" : title);
+        m_title.setText(name == "gtk" ? "GTK" : name == "xp-luna" ? "XP Luna" : title);
     }
 
     void applyPalette()
@@ -167,6 +210,7 @@ private:
         const int  width  = (std::max)(0, (std::min)(320, rect().width() - 32));
         const int  left   = center.x() - width / 2;
         const int  top    = (std::max)(0, center.y() - 166);
+        m_backdrop.setGeometry(rect());
         m_title.setGeometry({left, top, width, 54});
         m_next.setGeometry({left, top + 82, width, 60});
         m_options.setGeometry({left, top + 170, width, 112});
@@ -181,6 +225,7 @@ private:
 
     std::unique_ptr<Style> m_style;
     CommonStyle            m_heading, m_caption;
+    Backdrop               m_backdrop {&root()};
     Label                  m_title {&root()};
     Button                 m_next {&root()};
     Options                m_options {&root()};
@@ -194,7 +239,7 @@ private:
 int main(int argc, char** argv)
 {
     Application app;
-    Showcase    window;
+    Showcase    window(argc == 2 ? argv[1] : "");
     window.show();
     if (argc == 2 && std::string(argv[1]) == "--smoke")
     {

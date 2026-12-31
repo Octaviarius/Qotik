@@ -143,7 +143,7 @@ namespace detail
                 case Primitive::Panel:
                     b.background = id == Primitive::Field ? c.field : c.panel;
                     b.border     = Pen(st.testFlag(State::Focused) ? c.focus : c.border,
-                                       st.testFlag(State::Focused) ? 2 : 1);
+                                       st.testFlag(State::Focused) ? 2.f : 1.f);
                     return true;
                 case Primitive::Handle:
                     b.background = c.field;
