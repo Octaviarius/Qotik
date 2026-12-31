@@ -261,6 +261,7 @@ void Painter::clipPath(const PainterPath& path)
     d->masks.push_back(layer);
     // Each mask separates two axis clips. Rectangular intersections only
     // replace the upper clip, so earlier masks stay in target coordinates.
+    d->beginDrawing();
     d->target->PushLayer(mask, layer.Get());
     d->state.masks = d->masks.size();
     d->state.clip  = d->state.clip.intersected(transform().mapRect(area));

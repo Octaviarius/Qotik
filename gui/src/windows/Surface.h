@@ -65,6 +65,18 @@ namespace detail
 
         ComPtr<ID2D1BitmapBrush> background(RectF area, float blur);
 
+        // Software images may finish without submitting any Direct2D commands.
+        // Native windows still begin immediately to honor the paint contract.
+        virtual bool writeBackground(Color) noexcept
+        {
+            return false;
+        }
+
+        void  beginDrawing() noexcept;
+        bool  drawing         = false;
+        bool  pending         = false;
+        Color backgroundColor = Color::Transparent;
+
         void        applyTransform();
         void        apply();
         void        popMasks(std::size_t count) noexcept;

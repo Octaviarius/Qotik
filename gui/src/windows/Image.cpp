@@ -143,6 +143,30 @@ struct Image::Private final : detail::Surface
         return result;
     }
 
+    bool writeBackground(Color color) noexcept override
+    {
+        // This surface owns a 32-bit premultiplied BGRA bitmap. Only opaque
+        // colors and transparent black can be stored without conversion.
+        detail::ComPtr<IWICBitmapLock> pixels;
+        UINT                           stride = 0, bytes = 0;
+        BYTE*                          data = nullptr;
+        if (FAILED(bitmap->Lock(nullptr, WICBitmapLockWrite, pixels.GetAddressOf()))
+            || FAILED(pixels->GetStride(&stride)) || FAILED(pixels->GetDataPointer(&bytes, &data)) || stride % 4
+            || reinterpret_cast<std::uintptr_t>(data) % alignof(std::uint32_t)
+            || std::uint64_t(stride) * (extent.height() - 1) + std::uint64_t(extent.width()) * 4 > bytes)
+        {
+            return false;
+        }
+
+        const auto word = (std::uint32_t(color.alpha()) << 24) | color.rgb();
+        for (int y = 0; y < extent.height(); ++y)
+        {
+            std::fill_n(reinterpret_cast<std::uint32_t*>(data + y * stride), extent.width(), word);
+        }
+
+        return true;
+    }
+
     ID2D1RenderTarget* prepare() override
     {
         check();

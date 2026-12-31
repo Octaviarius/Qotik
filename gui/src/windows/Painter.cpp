@@ -35,8 +35,31 @@ namespace detail
         drawingFactory.Reset();
     }
 
+    void Surface::beginDrawing() noexcept
+    {
+        if (drawing)
+        {
+            return;
+        }
+
+        target->BeginDraw();
+        drawing = true;
+        if (pending)
+        {
+            target->Clear(nativeColor(backgroundColor));
+            pending = false;
+        }
+
+        apply();
+    }
+
     void Surface::applyTransform()
     {
+        if (!drawing)
+        {
+            return;
+        }
+
         const auto& t = state.transform;
         target->SetTransform(D2D1::Matrix3x2F(t.a, t.b, t.c, t.d, t.x, t.y));
     }
@@ -50,6 +73,7 @@ namespace detail
 
     void Surface::recordWrite() noexcept
     {
+        beginDrawing();
         if (!base.alpha() || (!writes.empty() && writes.back().intersected(state.clip) == state.clip))
         {
             return;
@@ -94,8 +118,10 @@ Painter::Painter(PaintTarget target)
     d->state      = detail::DrawingState();
     d->target     = native;
     d->state.clip = RectF(d->damage);
-    d->target->BeginDraw();
-    d->apply();
+    if (!d->softwareImage)
+    {
+        d->beginDrawing();
+    }
 }
 
 void detail::Surface::popMasks(std::size_t count) noexcept
@@ -115,15 +141,40 @@ Painter::~Painter() noexcept
         restore();
     }
 
-    d->popMasks(0);
-    d->target->PopAxisAlignedClip();
-    d->result = d->target->EndDraw();
+    if (d->pending)
+    {
+        if (!d->writeBackground(d->backgroundColor))
+        {
+            d->beginDrawing();
+        }
+
+        d->pending = false;
+    }
+
+    if (d->drawing)
+    {
+        d->popMasks(0);
+        d->target->PopAxisAlignedClip();
+        d->result  = d->target->EndDraw();
+        d->drawing = false;
+    }
+
     d->target = nullptr;
 }
 
 void Painter::clear(Color color)
 {
-    d->target->Clear(detail::nativeColor(color));
+    if (!d->drawing && (color.alpha() == 255 || color == Color::Transparent))
+    {
+        d->pending         = true;
+        d->backgroundColor = color;
+    }
+    else
+    {
+        d->beginDrawing();
+        d->target->Clear(detail::nativeColor(color));
+    }
+
     if (d->softwareImage && !d->state.masks && d->state.clip == RectF(d->damage))
     {
         d->base = color.alpha() == 255 ? color : Color::Transparent;
@@ -217,6 +268,7 @@ void Painter::intersectClipRect(RectF area)
         return;
     }
 
+    d->beginDrawing();
     // Keep the parent's clip in place for restore(). A path mask already owns
     // a replaceable top clip, as does a previous intersection in this scope.
     if (!d->stack.empty() && !d->state.extraClip && d->state.masks == d->stack.back().masks)
@@ -241,14 +293,26 @@ void Painter::fillRect(RectF rect, Color color)
 {
     if (!rect.isEmpty())
     {
-        d->target->FillRectangle(detail::bounds(rect), d->ink(color));
         const auto& t = d->state.transform;
         if (d->softwareImage && color.alpha() == 255 && !d->state.masks && d->state.clip == RectF(d->damage)
             && rect == d->state.clip && t.a == 1 && t.d == 1 && t.b == 0 && t.c == 0 && t.x == 0 && t.y == 0)
         {
+            if (!d->drawing)
+            {
+                d->pending         = true;
+                d->backgroundColor = color;
+            }
+            else
+            {
+                d->target->FillRectangle(detail::bounds(rect), d->ink(color));
+            }
+
             d->base = color;
             d->writes.clear();
+            return;
         }
+
+        d->target->FillRectangle(detail::bounds(rect), d->ink(color));
     }
 }
 

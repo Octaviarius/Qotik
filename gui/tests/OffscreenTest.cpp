@@ -9,8 +9,44 @@ using namespace qotik;
 int main()
 {
     Application app;
-    Image       source(Size(8, 8));
-    Image       dest(Size(16, 16));
+    Image       flat(Size(71, 29));
+    const Color ink(15, 127, 218);
+    {
+        Painter p(flat);
+        p.clear(Color::Red);
+        p.fillRect({0, 0, 71, 29}, ink);
+    }
+
+    {
+        Painter p(flat);
+        p.save();
+        p.translate(4, 5);
+    }
+
+    if (flat.pixel({70, 28}) != ink || flat.pixel({0, 0}) != ink)
+    {
+        return 6;
+    }
+
+    {
+        Painter p(flat);
+        p.clear(Color::Green);
+        p.translate(3, 4);
+        p.save();
+        p.intersectClipRect({0, 0, 12, 13});
+        p.fillRect({0, 0, 71, 29}, Color::Blue);
+        p.restore();
+        p.fillRect({18, 3, 2, 3}, ink);
+    }
+
+    if (flat.pixel({3, 4}) != Color::Blue || flat.pixel({2, 4}) != Color::Green || flat.pixel({21, 7}) != ink
+        || flat.pixel({70, 28}) != Color::Green)
+    {
+        return 7;
+    }
+
+    Image source(Size(8, 8));
+    Image dest(Size(16, 16));
     if (source.pixel({}) != Color::Transparent)
     {
         return 1;
