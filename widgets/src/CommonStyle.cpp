@@ -124,7 +124,7 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             }
 
             const Color fg = states.testFlag(State::Selected) ? palette.onSelection :
-                             role == TextRole::OnAccent       ? palette.onAccent :
+                             role == TextRole::OnAccent       ? buttonInk(palette, states) :
                              states.testFlag(State::Enabled)  ? palette.text :
                                                                 palette.muted;
             p.save();
@@ -218,7 +218,10 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             path.moveTo(tail + side);
             path.lineTo(center + axis * (u * 0.5f));
             path.lineTo(tail - side);
-            p.strokePath(path, Pen(states.testFlag(State::Enabled) ? palette.text : palette.muted, 2));
+            const auto ink = mark && mark->element == Primitive::Button ? buttonInk(palette, states) :
+                             states.testFlag(State::Enabled)            ? palette.text :
+                                                                          palette.muted;
+            p.strokePath(path, Pen(ink, (std::min)(2.f, u)));
             return;
         }
 
@@ -322,7 +325,41 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
             }
 
             SliderOption piece = *range;
-            piece.rect         = part(StylePart::Track);
+            if (control == Control::ScrollBar)
+            {
+                const bool horizontal = range->orientation == Orientation::Horizontal;
+                for (auto id : {StylePart::Decrement, StylePart::Increment})
+                {
+                    MarkOption arrow(o);
+                    arrow.rect = part(id);
+                    if (arrow.rect.isEmpty())
+                    {
+                        continue;
+                    }
+
+                    const bool up      = id == StylePart::Decrement;
+                    const bool enabled = o.states.testFlag(State::Enabled)
+                                      && (up ? range->value > range->minimum : range->value < range->maximum);
+                    arrow.element      = Primitive::Button;
+                    arrow.direction    = horizontal ? (up ? Direction::Left : Direction::Right) :
+                                                      (up ? Direction::Up : Direction::Down);
+                    arrow.states.setFlag(State::Enabled, enabled);
+                    arrow.states.setFlag(State::Focused, false);
+                    arrow.states.setFlag(State::Hovered, enabled && o.hoveredPart == id);
+                    arrow.states.setFlag(State::Pressed, enabled && o.pressedPart == id);
+                    p.save();
+                    p.intersectClipRect(arrow.rect);
+                    drawPrimitive(p, Primitive::Button, arrow);
+                    drawPrimitive(p, Primitive::Arrow, arrow);
+                    p.restore();
+                }
+
+                piece.states.setFlag(State::Pressed,
+                                     o.pressedPart == StylePart::Track || o.pressedPart == StylePart::Handle);
+                piece.states.setFlag(State::Hovered, o.hoveredPart == StylePart::Track);
+            }
+
+            piece.rect = part(StylePart::Track);
             drawPrimitive(p, Primitive::Track, piece);
             if (control == Control::ProgressBar)
             {

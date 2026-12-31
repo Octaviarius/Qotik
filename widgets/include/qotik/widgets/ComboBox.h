@@ -113,7 +113,8 @@ private:
 
     std::vector<std::string> labels;
     int                      current = -1, highlighted = -1, first = 0;
-    int                      dragOffset = -1;
+    int                      dragOffset  = 0;
+    PartId                   scrollPress = StylePart::None;
 };
 
 /** \} */

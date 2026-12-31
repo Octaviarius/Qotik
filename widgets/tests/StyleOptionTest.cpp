@@ -1,9 +1,10 @@
 #include <qotik/core/Application.h>
+#include <qotik/gui/Image.h>
+#include <qotik/gui/Painter.h>
 #include <qotik/widgets/CommonStyle.h>
 
 using namespace qotik;
-#include <qotik/gui/Image.h>
-#include <qotik/gui/Painter.h>
+
 int main()
 {
     Application  app;
@@ -26,9 +27,32 @@ int main()
     }
 
     range.page = 100;
-    if (style.partRect(Control::ScrollBar, StylePart::Handle, range) != Rect(40, 20, 60, 20))
+    if (style.partRect(Control::ScrollBar, StylePart::Handle, range) != Rect(50, 20, 40, 20)
+        || style.partRect(Control::ScrollBar, StylePart::Track, range) != Rect(30, 20, 80, 20)
+        || style.hitTest(Control::ScrollBar, {20, 30}, range) != StylePart::Decrement
+        || style.hitTest(Control::ScrollBar, {120, 30}, range) != StylePart::Increment)
     {
         return 3;
+    }
+
+    for (int length = 1; length <= 100; ++length)
+    {
+        SliderOption bar;
+        bar.orientation  = Orientation::Vertical;
+        bar.rect         = {5, 10, 20, length};
+        bar.page         = 200;
+        bar.maximum      = 1;
+        const auto track = style.partRect(Control::ScrollBar, StylePart::Track, bar);
+        const auto up    = style.partRect(Control::ScrollBar, StylePart::Decrement, bar);
+        const auto down  = style.partRect(Control::ScrollBar, StylePart::Increment, bar);
+        const auto start = style.partRect(Control::ScrollBar, StylePart::Handle, bar);
+        bar.value        = 1;
+        const auto end   = style.partRect(Control::ScrollBar, StylePart::Handle, bar);
+        if (up.bottom() != track.top() || down.top() != track.bottom() || start.top() != track.top()
+            || end.bottom() != track.bottom() || start.height() < 1 || (track.height() > 1 && start == end))
+        {
+            return 5;
+        }
     }
 
     Palette local;

@@ -39,6 +39,7 @@ namespace detail
         BoxEffects fx;
         Gradient   gradient {};
         bool       measuring = false;
+        bool       embedded  = false;
 
         Decoration(Shape shape)
         {
@@ -64,7 +65,7 @@ namespace detail
 
         void shadow(Color color, PointF offset, float blur = 0, bool inset = false, float spread = 0)
         {
-            if (measuring && inset)
+            if ((measuring && inset) || (embedded && !inset))
             {
                 return;
             }
@@ -109,22 +110,12 @@ namespace detail
                 return;
             }
 
-            if (id == Primitive::Text && neutral)
-            {
-                const auto* label = styleOptionCast<TextOption>(option);
-                if (label && label->role == TextRole::OnAccent && !option.states.testFlag(State::Selected))
-                {
-                    TextOption text = *label;
-                    text.role       = TextRole::Normal;
-                    CommonStyle::drawPrimitive(p, id, text);
-                    return;
-                }
-            }
-
             const auto* mark   = styleOptionCast<MarkOption>(option);
             const bool  radio  = id == Primitive::Indicator && mark && mark->indicator == IndicatorType::Radio;
             const auto  target = id == Primitive::Focus && mark ? mark->element : id;
             Decoration  surface(radio ? Shape::ellipse() : shape(target, r));
+            // End buttons share their edges with the track and have no shadow margin.
+            surface.embedded = id == Primitive::Button && mark && mark->element == Primitive::Button;
             if (!decorate(id, option, surface))
             {
                 CommonStyle::drawPrimitive(p, id, option);
@@ -153,8 +144,13 @@ namespace detail
         }
 
     protected:
-        bool          neutral                                                                      = false;
-        virtual bool  decorate(Primitive id, const StyleOption& option, Decoration& surface) const = 0;
+        bool         neutral                                                                      = false;
+        virtual bool decorate(Primitive id, const StyleOption& option, Decoration& surface) const = 0;
+        Color        buttonInk(const Palette& c, States states) const override
+        {
+            return neutral ? (states.testFlag(State::Enabled) ? c.text : c.muted) : c.onAccent;
+        }
+
         virtual Color checkInk(const Palette& colors, States) const
         {
             return colors.onAccent;

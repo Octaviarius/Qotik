@@ -28,7 +28,7 @@ namespace detail
 
         Shape shape(Primitive key, Rect) const override
         {
-            return key == Primitive::Handle ? Shape::ellipse() : Shape::rectangle(1);
+            return key == Primitive::Handle ? Shape::capsule() : Shape::rectangle(1);
         }
 
         float metric(Metric key) const override

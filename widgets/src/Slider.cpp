@@ -37,6 +37,22 @@ void Slider::mousePressEvent(const WidgetMouseEvent& event)
         return;
     }
 
+    if (event.part == StylePart::Decrement || event.part == StylePart::Increment)
+    {
+        m_offset = -1;
+        setState(State::Pressed, true);
+        if (event.part == StylePart::Decrement && value() > minimum())
+        {
+            setValue(value() - 1);
+        }
+        else if (event.part == StylePart::Increment && value() < maximum())
+        {
+            setValue(value() + 1);
+        }
+
+        return;
+    }
+
     m_offset = event.part == Handle ? axis(event.position) - axis(handleRect().topLeft()) : handleLength() / 2;
     setState(State::Pressed, true);
     if (event.part == Track)
@@ -47,13 +63,22 @@ void Slider::mousePressEvent(const WidgetMouseEvent& event)
 
 void Slider::mouseMoveEvent(const WidgetMouseEvent& event)
 {
-    const int travel = length() - handleLength();
-    if (!states().testFlag(State::Pressed) || travel <= 0)
+    if (!states().testFlag(State::Pressed) || m_offset < 0)
     {
         return;
     }
 
-    setValue(detail::sliderValue(double(axis(event.position)) - m_offset, travel, minimum(), maximum()));
+    const auto track  = style().partRect(control(), StylePart::Track, styleOption());
+    const int  travel = (orientation() == Orientation::Horizontal ? track.width() : track.height()) - handleLength();
+    if (travel <= 0)
+    {
+        return;
+    }
+
+    setValue(detail::sliderValue(double(axis(event.position)) - axis(track.topLeft()) - m_offset,
+                                 travel,
+                                 minimum(),
+                                 maximum()));
 }
 
 void Slider::mouseReleaseEvent(const WidgetMouseEvent& event)

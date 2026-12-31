@@ -22,6 +22,11 @@ namespace
     class BeveledStyle : public CommonStyle
     {
     public:
+        Color buttonInk(const Palette& c, States states) const override
+        {
+            return states.testFlag(State::Enabled) ? c.text : c.muted;
+        }
+
         Color face(States states, const Palette& palette) const
         {
             if (!states.testFlag(State::Enabled))

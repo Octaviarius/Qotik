@@ -81,8 +81,8 @@ SliderOption ComboBox::popupBar(Rect area) const
     bar.orientation = Orientation::Vertical;
     bar.palette     = &palette();
     bar.states.setFlag(State::Enabled, isEnabled());
-    bar.states.setFlag(State::Pressed, dragOffset >= 0);
-    bar.pressedPart = dragOffset >= 0 ? StylePart::Handle : StylePart::None;
+    bar.states.setFlag(State::Pressed, scrollPress != StylePart::None);
+    bar.pressedPart = scrollPress;
     bar.page        = (std::max)(1, area.height() / rowHeight());
     bar.maximum     = (std::max)(0, count() - bar.page);
     bar.value       = (std::min)(first, bar.maximum);
@@ -102,7 +102,7 @@ void ComboBox::highlight(int index)
     highlighted = index;
     if (!isOpen())
     {
-        dragOffset = -1;
+        scrollPress = StylePart::None;
     }
 
     if (window())
@@ -160,13 +160,19 @@ void ComboBox::mouseMoveEvent(const WidgetMouseEvent& e)
     const auto area  = popupRect();
     const auto point = mapToWindow(e.position);
     const auto bar   = popupBar(area);
-    if (dragOffset >= 0)
+    if (scrollPress != StylePart::None)
     {
+        if (scrollPress != StylePart::Handle && scrollPress != StylePart::Track)
+        {
+            return;
+        }
+
+        const auto track  = style().partRect(Control::ScrollBar, StylePart::Track, bar);
         const auto thumb  = style().partRect(Control::ScrollBar, StylePart::Handle, bar);
-        const int  travel = bar.rect.height() - thumb.height();
+        const int  travel = track.height() - thumb.height();
         if (travel > 0)
         {
-            scrollTo(detail::sliderValue(double(point.y()) - bar.rect.y() - dragOffset, travel, 0, bar.maximum), bar);
+            scrollTo(detail::sliderValue(double(point.y()) - track.y() - dragOffset, travel, 0, bar.maximum), bar);
         }
 
         return;
@@ -215,7 +221,12 @@ void ComboBox::mousePressEvent(const WidgetMouseEvent& e)
     {
         const auto part  = style().hitTest(Control::ScrollBar, point, bar);
         const auto thumb = style().partRect(Control::ScrollBar, StylePart::Handle, bar);
-        if (part == StylePart::Handle)
+        scrollPress      = part;
+        if (part == StylePart::Decrement || part == StylePart::Increment)
+        {
+            scrollTo(bar.value + (part == StylePart::Decrement ? -1 : 1), bar);
+        }
+        else if (part == StylePart::Handle)
         {
             dragOffset = point.y() - thumb.y();
             window()->update();
@@ -244,9 +255,9 @@ void ComboBox::mouseReleaseEvent(const WidgetMouseEvent& event)
 
 void ComboBox::mouseCancelEvent()
 {
-    if (dragOffset >= 0)
+    if (scrollPress != StylePart::None)
     {
-        dragOffset = -1;
+        scrollPress = StylePart::None;
         if (window())
         {
             window()->update();

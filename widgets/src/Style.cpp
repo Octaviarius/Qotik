@@ -164,21 +164,37 @@ Rect Style::partRect(Control control, PartId part, const StyleOption& option) co
                 return horizontal ? Rect(r.x(), r.y(), filled, r.height()) : Rect(r.x(), r.y(), r.width(), filled);
             }
 
-            int thickness = control == Control::ScrollBar ? side : (std::min)(side, int(metric(Metric::TrackWidth)));
-            int extent    = length;
-            int offset    = 0;
+            const bool scroll = control == Control::ScrollBar;
+            // Keep at least half the axis available for the thumb on short bars.
+            const int button  = scroll ? (std::min)(side, length / 4) : 0;
+            if (scroll && (part == StylePart::Decrement || part == StylePart::Increment))
+            {
+                const int start = part == StylePart::Decrement ? 0 : length - button;
+                return horizontal ? Rect(r.x() + start, r.y(), button, r.height()) :
+                                    Rect(r.x(), r.y() + start, r.width(), button);
+            }
+
+            const int channel   = length - 2 * button;
+            int       thickness = scroll ? side : (std::min)(side, int(metric(Metric::TrackWidth)));
+            int       extent    = channel;
+            int       offset    = button;
             if (part == StylePart::Handle)
             {
                 extent = indicator;
                 if (control == Control::ScrollBar)
                 {
-                    const int page = (std::max)(range->page, 0);
-                    extent = span <= 0 ? length :
-                                         (std::max)(indicator, int(std::round(length * double(page) / (span + page))));
+                    extent = channel;
+                    if (span > 0 && channel > 1)
+                    {
+                        // Reserve one pixel of travel even if almost all of the content fits.
+                        const int page   = (std::max)(range->page, 0);
+                        const int scaled = int(std::round(channel * double(page) / (span + page)));
+                        extent           = (std::min)(channel - 1, (std::max)(indicator, scaled));
+                    }
                 }
 
-                thickness = (std::min)(side, extent);
-                offset    = int(std::round((length - extent) * fraction));
+                thickness  = (std::min)(side, extent);
+                offset    += int(std::round((channel - extent) * fraction));
             }
             else if (part != StylePart::Track)
             {
@@ -208,6 +224,17 @@ PartId Style::hitTest(Control control, Point point, const StyleOption& option) c
         return StylePart::None;
     }
 
+    if (control == Control::ScrollBar)
+    {
+        for (auto id : {StylePart::Decrement, StylePart::Increment})
+        {
+            if (partRect(control, id, option).contains(point))
+            {
+                return id;
+            }
+        }
+    }
+
     if (control == Control::Slider || control == Control::ScrollBar)
     {
         if (contains(Primitive::Handle, partRect(control, StylePart::Handle, option), point))
@@ -215,8 +242,10 @@ PartId Style::hitTest(Control control, Point point, const StyleOption& option) c
             return StylePart::Handle;
         }
 
-        return contains(Primitive::Track, partRect(control, StylePart::Track, option), point) ? StylePart::Track :
-                                                                                                StylePart::None;
+        const Rect track  = partRect(control, StylePart::Track, option);
+        const bool inside = control == Control::ScrollBar ? track.contains(point) :
+                                                            contains(Primitive::Track, track, point);
+        return inside ? StylePart::Track : StylePart::None;
     }
 
     if (control == Control::ComboBox && partRect(control, StylePart::Arrow, option).contains(point))

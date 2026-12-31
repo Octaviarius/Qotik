@@ -12,7 +12,9 @@ namespace qotik
 /** \addtogroup widgets */
 /** \{ */
 
-/** \brief A slider whose thumb reflects the visible fraction of the content. */
+/** \brief A slider whose thumb reflects the visible fraction of the content.
+ * The end buttons change the value by one unit. Dragging uses the track between them.
+ */
 class ScrollBar : public Slider
 {
 public:

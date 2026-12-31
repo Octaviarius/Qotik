@@ -104,7 +104,9 @@ namespace StylePart
         Handle,    /**< Range thumb. */
         Indicator, /**< Toggle. */
         Contents,  /**< Text or child area. */
-        Arrow      /**< Drop-down arrow. */
+        Arrow,     /**< Drop-down arrow. */
+        Decrement, /**< Scroll toward the minimum. */
+        Increment  /**< Scroll toward the maximum. */
     };
 } // namespace StylePart
 
@@ -249,7 +251,7 @@ struct MarkOption final : StyleOption
 
     Direction     direction = Direction::Down;      /**< Arrow direction. */
     IndicatorType indicator = IndicatorType::Check; /**< Toggle shape. */
-    Primitive     element   = Primitive::Panel;     /**< Focus target. */
+    Primitive     element   = Primitive::Panel;     /**< Focus target or surface underneath an arrow. */
 };
 
 namespace detail

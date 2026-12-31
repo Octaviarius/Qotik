@@ -36,6 +36,16 @@ public:
      * \param painter Local painter. \param control Control ID. \param option Local parameters.
      */
     QOTIK_WIDGETS_EXPORT void drawControl(Painter& painter, Control control, const StyleOption& option) const override;
+
+protected:
+    /** \brief Returns the foreground used for button captions and scroll arrows.
+     * \param palette Resolved palette. \param states Effective button state.
+     */
+    virtual Color buttonInk(const Palette& palette, States states) const
+    {
+        (void)states;
+        return palette.onAccent;
+    }
 };
 
 /** \} */

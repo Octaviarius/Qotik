@@ -68,7 +68,7 @@ int main()
     box.setItems({"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"});
     key(KeyEvent::Space);
     w.mousePressEvent({
-        {140, 46},
+        {140, 66},
         MouseButton::Left,
         0
     });
@@ -109,7 +109,7 @@ int main()
 
     key(KeyEvent::Space);
     w.mousePressEvent({
-        {140, 42},
+        {140, 59},
         MouseButton::Left,
         0
     });
@@ -136,6 +136,26 @@ int main()
     if (box.isOpen() || box.currentText() != "A")
     {
         return 8;
+    }
+
+    key(KeyEvent::Space);
+    const auto click = [&](Point point) {
+        w.mousePressEvent({point, MouseButton::Left, 0});
+        w.mouseReleaseEvent({point, MouseButton::Left, 0});
+    };
+
+    click({140, 136});
+    click({140, 136});
+    click({140, 46});
+    if (!box.isOpen() || box.currentIndex() != 0)
+    {
+        return 9;
+    }
+
+    click({10, 48});
+    if (box.currentText() != "B")
+    {
+        return 10;
     }
 
     key(KeyEvent::Space);
