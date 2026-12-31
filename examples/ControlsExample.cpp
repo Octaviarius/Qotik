@@ -15,6 +15,7 @@
 #include <qotik/widgets/Label.h>
 #include <qotik/widgets/LineEdit.h>
 #include <qotik/widgets/ListView.h>
+#include <qotik/widgets/MainWindow.h>
 #include <qotik/widgets/Menu.h>
 #include <qotik/widgets/ProgressBar.h>
 #include <qotik/widgets/RadioButton.h>
@@ -43,13 +44,13 @@ void fixedHeight(Widget& widget, int height)
     widget.setSizePolicy(policy);
 }
 
-class Showcase : public WidgetWindow
+class Showcase : public MainWindow
 {
 public:
     explicit Showcase(const std::string& initial = {})
     {
         setTitle("Qotik Controls");
-        root().setLayout<BoxLayout>(Orientation::Vertical, 14, Margins(24, 18, 24, 16));
+        centralWidget().setLayout<BoxLayout>(Orientation::Vertical, 12, Margins(20, 6, 20, 8));
         area.content().setLayout<BoxLayout>(Orientation::Vertical, 16, Margins(4, 4, 4, 4));
         header.setLayout<BoxLayout>(Orientation::Horizontal, 12);
         SizePolicy naturalHeight;
@@ -102,9 +103,9 @@ public:
         position.valueChanged.connect([this](int value) { slider.setValue(value); });
         slider.valueChanged.connect([this](int value) { position.setValue(value); });
         slider.setValue(65);
-        nextStyle.setShortcut(std::make_shared<Shortcut>('T', true));
-        addShortcut(nextStyle.shortcut());
-        nextStyle.triggered.connect(
+        nextStyle->setShortcut(std::make_shared<Shortcut>('T', true));
+        addShortcut(nextStyle->shortcut());
+        nextStyle->triggered.connect(
             [this] { styles.setCurrentIndex((styles.currentIndex() + 1) % int(StyleRegistry::names().size())); });
         submit.clicked.connect([this]() { append(); });
         input.accepted.connect([this]() { append(); });
@@ -156,7 +157,7 @@ public:
                            "Compare enabled and disabled controls in the current style."};
             if (index >= 0 && index < int(sizeof(hints) / sizeof(*hints)))
             {
-                hint.setText(hints[index]);
+                statusBar().setText(hints[index]);
             }
         });
 
@@ -176,7 +177,25 @@ public:
         tree.setExpanded(model->index(0), true);
         list.setCurrentIndex(model->index(0));
         buildPages();
-        contextMenu.addAction("Next style")->triggered.connect([this] { nextStyle.trigger(); });
+        auto& view     = menuBar().addMenu("View", 'V');
+        auto  previous = view.addAction("Previous tab");
+        auto  next     = view.addAction("Next tab");
+        previous->triggered.connect(
+            [this] { tabs.setCurrentIndex((tabs.currentIndex() + tabs.count() - 1) % tabs.count()); });
+        next->triggered.connect([this] { tabs.setCurrentIndex((tabs.currentIndex() + 1) % tabs.count()); });
+        view.addAction(nextStyle);
+        auto& project = menuBar().addMenu("Project", 'P');
+        project.addAction("New project")->triggered.connect([this] {
+            tabs.setCurrentIndex(0);
+            input.setFocus();
+            input.selectAll();
+        });
+
+        toolBar().addAction(previous);
+        toolBar().addAction(next);
+        toolBar().addSeparator();
+        toolBar().addAction(nextStyle);
+        contextMenu.addAction(nextStyle);
         auto& pages = contextMenu.addMenu("Go to");
         pages.addAction("Controls")->triggered.connect([this] { tabs.setCurrentIndex(0); });
         pages.addAction("Containers")->triggered.connect([this] { tabs.setCurrentIndex(1); });
@@ -187,15 +206,15 @@ public:
             });
         });
 
-        hint.setText("F2 edits a cell.   Enter saves.   Esc cancels.   Ctrl+T cycles styles.");
-        fixedHeight(hint, 24);
-        resize(980, 660);
+        statusBar().setText("F2 edits a cell.   Enter saves.   Esc cancels.   Ctrl+T cycles styles.");
+
+        resize(1000, 740);
     }
 
     bool verify()
     {
         const auto names = StyleRegistry::names();
-        resize(980, 660);
+        resize(1000, 740);
         for (int i = 0; i < int(names.size()); ++i)
         {
             for (int page = 0; page < tabs.count(); ++page)
@@ -277,6 +296,9 @@ public:
                         samples = {&canvas.horizontalBar(), &canvas.verticalBar()};
                     }
 
+                    samples.push_back(&menuBar());
+                    samples.push_back(&toolBar());
+                    samples.push_back(&statusBar());
                     samples.push_back(&enabled);
                     samples.push_back(&styles);
                     if (tabs.tabBar().tabRect(page).isEmpty())
@@ -478,6 +500,7 @@ private:
         table.setCurrentIndex(row);
         tree.setCurrentIndex(row);
         input.selectAll();
+        statusBar().showMessage("Project added");
     }
 
     Menu contextMenu {&root()};
@@ -486,13 +509,13 @@ private:
     CommonStyle                  heading;
     std::unique_ptr<Style>       theme;
     std::shared_ptr<StringModel> model;
-    Widget                       header {&root()};
+    Widget                       header {&centralWidget()};
     Label                        title {&header};
     Spacer                       space {Orientation::Horizontal, 1, &header};
     CheckBox                     enabled {&header};
     ComboBox                     styles {&header};
-    Action                       nextStyle {"Next style"};
-    TabWidget                    tabs {&root()};
+    std::shared_ptr<Action>      nextStyle = std::make_shared<Action>("Next style");
+    TabWidget                    tabs {&centralWidget()};
     ScrollArea                   area;
     Splitter                     panes;
     GroupBox                     profile {&panes.first()}, preview {&panes.second()};
@@ -542,8 +565,6 @@ private:
     TableView                    dataView;
     TreeView                     hierarchy;
     GroupBox                     states;
-
-    Label hint {&root()};
 };
 } // namespace
 
