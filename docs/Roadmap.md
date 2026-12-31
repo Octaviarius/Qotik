@@ -486,7 +486,7 @@ event ordering, layout correctness or native rendering fidelity for speed.
 | 2 | TREEROWS-231 ✓ | Avoid full tree refresh on live appends and support batched loading. |
 | 2 | TABWIDTH-232 ✓ | Maintain natural tab widths and limit arrangement to visible captions. |
 | 3 | PARAGRAPHS-233 ✓ | Reuse paragraph layout during multiline edits, preserving cursor and selection. |
-| 4 | FACE-234 | Reduce repeated Fusion face rasterization with exact DPI and compositing checks. |
+| 4 | FACE-234 ✓ | Reduce repeated Fusion face rasterization with exact DPI and compositing checks. |
 | 5 | RETIRE-235 | Retire one-shot and stale connections without repeated vector erases. |
 | 6 | WAKE-236 | Avoid redundant timer wakeups while preserving ordering and cancellation. |
 | 7 | ADMISSION-237 | Admit reusable images against a total pixel budget. |

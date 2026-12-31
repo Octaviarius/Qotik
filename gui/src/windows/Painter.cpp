@@ -1,6 +1,7 @@
 #include "Surface.h"
 
 #include <algorithm>
+#include <cmath>
 #include <qotik/gui/PainterPath.h>
 
 namespace qotik
@@ -47,8 +48,27 @@ namespace detail
         applyTransform();
     }
 
+    void Surface::recordWrite() noexcept
+    {
+        if (!base.alpha() || (!writes.empty() && writes.back().intersected(state.clip) == state.clip))
+        {
+            return;
+        }
+
+        // Conservatively exclude the current native axis clip. The queried
+        // tile is pixel-aligned, so even a fractional intersection blocks reuse.
+        if (state.masks || state.clip == RectF(damage) || writes.size() == 64 || !writes.capacity())
+        {
+            base = Color::Transparent;
+            return;
+        }
+
+        writes.push_back(state.clip);
+    }
+
     ID2D1Brush* Surface::ink(Color color)
     {
+        recordWrite();
         solid->SetColor(nativeColor(color));
         return solid.Get();
     }
@@ -69,6 +89,8 @@ Painter::Painter(PaintTarget target)
                             "CreateSolidColorBrush");
     }
 
+    d->base = Color::Transparent;
+    d->writes.clear();
     d->state      = detail::DrawingState();
     d->target     = native;
     d->state.clip = RectF(d->damage);
@@ -102,6 +124,15 @@ Painter::~Painter() noexcept
 void Painter::clear(Color color)
 {
     d->target->Clear(detail::nativeColor(color));
+    if (d->softwareImage && !d->state.masks && d->state.clip == RectF(d->damage))
+    {
+        d->base = color.alpha() == 255 ? color : Color::Transparent;
+        d->writes.clear();
+    }
+    else
+    {
+        d->recordWrite();
+    }
 }
 
 void Painter::save()
@@ -211,7 +242,46 @@ void Painter::fillRect(RectF rect, Color color)
     if (!rect.isEmpty())
     {
         d->target->FillRectangle(detail::bounds(rect), d->ink(color));
+        const auto& t = d->state.transform;
+        if (d->softwareImage && color.alpha() == 255 && !d->state.masks && d->state.clip == RectF(d->damage)
+            && rect == d->state.clip && t.a == 1 && t.d == 1 && t.b == 0 && t.c == 0 && t.x == 0 && t.y == 0)
+        {
+            d->base = color;
+            d->writes.clear();
+        }
     }
+}
+
+std::shared_ptr<detail::RasterTiles>* Painter::rasterTiles(Rect area, Color& background) const
+{
+    const auto& t = d->state.transform;
+    if (!d->base.alpha() || d->state.masks || t.a != 1 || t.b != 0 || t.c != 0 || t.d != 1 || !std::isfinite(t.x)
+        || !std::isfinite(t.y) || std::floor(t.x) != t.x || std::floor(t.y) != t.y)
+    {
+        return nullptr;
+    }
+
+    const RectF box(t.x, t.y, float(area.width()), float(area.height()));
+    if (d->state.clip != box)
+    {
+        return nullptr;
+    }
+
+    for (const auto& clip : d->writes)
+    {
+        if (!box.intersected(clip).isEmpty())
+        {
+            return nullptr;
+        }
+    }
+
+    if (d->writes.capacity() == 0)
+    {
+        d->writes.reserve(64);
+    }
+
+    background = d->base;
+    return &d->tiles;
 }
 
 void Painter::drawLine(PointF from, PointF to)

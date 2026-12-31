@@ -79,6 +79,14 @@ namespace detail
         std::shared_ptr<GradientCache>  gradients;
         std::shared_ptr<BlurBuffers>    blurBuffers;
 
+        // Only software images with a proven opaque background can reuse
+        // flattened tiles. A saved painter state does not undo written pixels.
+        bool                         softwareImage = false;
+        Color                        base          = Color::Transparent;
+        std::vector<RectF>           writes;
+        std::shared_ptr<RasterTiles> tiles;
+        void                         recordWrite() noexcept;
+
         Rect    damage;
         HRESULT result = S_OK;
 

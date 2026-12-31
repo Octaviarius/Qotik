@@ -174,6 +174,7 @@ namespace
 
 void Painter::drawBox(RectF r, const Box& box)
 {
+    d->recordWrite();
     const bool border = box.border.isEnabled(), fill = box.background.alpha() != 0;
     if (r.isEmpty() || !(box.opacity > 0) || (!fill && !border && !box.effects))
     {

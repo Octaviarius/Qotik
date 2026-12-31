@@ -3,6 +3,7 @@
  * \brief Scoped drawing on a paint target.
  */
 #pragma once
+#include <memory>
 #include <qotik/core/ClassMacros.h>
 #include <qotik/gui/Brush.h>
 #include <qotik/gui/Font.h>
@@ -18,6 +19,11 @@ namespace qotik
 {
 /** \addtogroup gui */
 /** \{ */
+
+namespace detail
+{
+    struct RasterTiles;
+} // namespace detail
 
 class PainterPath;
 class TextLayout;
@@ -327,6 +333,9 @@ public:
 
 private:
     QOTIK_DISABLE_COPY_MOVE(Painter)
+    friend struct detail::RasterTiles;
+    QOTIK_GUI_EXPORT std::shared_ptr<detail::RasterTiles>* rasterTiles(Rect area, Color& background) const;
+
     detail::Surface* d;
 };
 

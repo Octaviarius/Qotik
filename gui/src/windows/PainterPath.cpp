@@ -404,6 +404,7 @@ struct detail::GradientCache
 
 void Painter::fillPath(const PainterPath& path, const Gradient& gradient)
 {
+    d->recordWrite();
     if (path.isEmpty())
     {
         return;

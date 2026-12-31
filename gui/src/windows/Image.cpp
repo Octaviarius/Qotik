@@ -152,6 +152,7 @@ struct Image::Private final : detail::Surface
 
     Private()
     {
+        softwareImage = true;
         detail::checkResult(CoCreateInstance(CLSID_WICImagingFactory,
                                              nullptr,
                                              CLSCTX_INPROC_SERVER,
@@ -258,6 +259,7 @@ void Painter::drawImage(RectF dest, const Image& image)
     }
 
     image.d->check();
+    d->recordWrite();
     const auto bitmap = image.d->uploaded(*d);
     d->target->DrawBitmap(bitmap.Get(), detail::bounds(dest));
 }
@@ -325,6 +327,7 @@ void Painter::fillPath(const PainterPath& path, const ImageBrush& brush)
         throw std::invalid_argument("Invalid image slices");
     }
 
+    d->recordWrite();
     const auto bitmap   = image.d->uploaded(*d);
     auto*      geometry = detail::PathGeometry::get(path);
     if (brush.fit == ImageFit::Tile)

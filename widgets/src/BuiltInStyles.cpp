@@ -14,6 +14,76 @@
 
 namespace qotik
 {
+namespace detail
+{
+    // Fusion has a fixed three-pixel corner radius. Only the resolved
+    // appearance belongs in the key, never pointers to widgets or palettes.
+    struct RasterTiles
+    {
+        struct Tile
+        {
+            Size                   extent;
+            Color                  background;
+            Color                  base;
+            Color                  edge;
+            float                  width;
+            std::unique_ptr<Image> image;
+        };
+
+        std::vector<Tile> entries;
+        std::size_t       next = 0;
+
+        template <class Draw>
+        static void draw(Painter& painter, Rect r, Color base, Color edge, float width, Draw render)
+        {
+            // Four images, at most 512 KiB of source pixels per destination.
+            Color background;
+            auto* storage = !r.isEmpty() && r.topLeft() == Point() && r.width() <= 32768 / r.height() ?
+                                painter.rasterTiles(r, background) :
+                                nullptr;
+            if (!storage)
+            {
+                render(painter);
+                return;
+            }
+
+            if (!*storage)
+            {
+                *storage = std::make_shared<RasterTiles>();
+            }
+
+            auto& cache = **storage;
+            for (const auto& tile : cache.entries)
+            {
+                if (tile.extent == r.size() && tile.background == background && tile.base == base && tile.edge == edge
+                    && tile.width == width)
+                {
+                    painter.drawImage(RectF(r), *tile.image);
+                    return;
+                }
+            }
+
+            Tile tile {r.size(), background, base, edge, width, std::unique_ptr<Image>(new Image(r.size()))};
+            {
+                Painter offscreen(*tile.image);
+                offscreen.clear(background);
+                render(offscreen);
+            }
+
+            painter.drawImage(RectF(r), *tile.image);
+            if (cache.entries.size() < 4)
+            {
+                cache.entries.push_back(std::move(tile));
+            }
+            else
+            {
+                cache.entries[cache.next] = std::move(tile);
+                cache.next                = (cache.next + 1) % cache.entries.size();
+            }
+        }
+    };
+} // namespace detail
+
 namespace
 {
     using detail::mix;
@@ -426,31 +496,44 @@ namespace
                 case Primitive::Handle:
                 case Primitive::Button:
                 {
-                    const auto path = outline(id, r);
-                    const auto base = states.testFlag(State::Focused) ?
-                                          mix(face(states, palette), palette.accent.color(states), 12) :
-                                          face(states, palette);
-                    const auto rim  = mix(base, pressed(states) ? Color::Black : Color::White, 30);
+                    const auto base   = states.testFlag(State::Focused) ?
+                                            mix(face(states, palette), palette.accent.color(states), 12) :
+                                            face(states, palette);
+                    const auto border = edge(states, palette);
+                    const auto width  = metric(Metric::BorderWidth);
+                    const bool down   = pressed(states);
+                    const auto draw   = [&](Painter& target) {
+                        const auto path = outline(id, r);
+                        const auto rim  = mix(base, down ? Color::Black : Color::White, 30);
+                        if (down)
+                        {
+                            target.fillPath(path, mix(palette.window, palette.text, 10));
+                        }
+                        else
+                        {
+                            const Gradient shade = {
+                                {                               0,                  float(r.top())},
+                                {                               0,               float(r.bottom())},
+                                0,
+                                {{0, mix(base, Color::White, 82)}, {1, mix(base, Color::Black, 2)}}
+                            };
 
-                    const auto     top = mix(base, Color::White, 82), bottom = mix(base, Color::Black, 2);
-                    const Gradient shade = {
-                        {                                  0,                      float(r.top())},
-                        {                                  0,                   float(r.bottom())},
-                        0,
-                        {{0, pressed(states) ? bottom : top}, {1, pressed(states) ? top : bottom}}
+                            target.fillPath(path, shade);
+                        }
+
+                        target.strokePathInside(path, Pen(rim, 2 * width));
+                        target.strokePathInside(path, Pen(border, width));
                     };
 
-                    if (pressed(states))
+                    if (id == Primitive::Button && !down)
                     {
-                        p.fillPath(path, mix(palette.window, palette.text, 10));
+                        detail::RasterTiles::draw(p, r, base, border, width, draw);
                     }
                     else
                     {
-                        p.fillPath(path, shade);
+                        draw(p);
                     }
 
-                    p.strokePathInside(path, Pen(rim, 2 * metric(Metric::BorderWidth)));
-                    p.strokePathInside(path, Pen(edge(states, palette), metric(Metric::BorderWidth)));
                     return;
                 }
 
