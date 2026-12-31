@@ -11,12 +11,12 @@ Label::Label(Widget* parent)
 
 Size Label::sizeHint() const
 {
-    return style().textSize(text.value());
+    return style().sizeFromContents(Control::Label, style().textSize(text.value()), styleOption());
 }
 
 void Label::paintEvent(Painter& painter)
 {
-    style().drawText(painter, rect(), states(), text.value(), alignment.value());
+    style().drawControl(painter, Control::Label, styleOption());
 }
 
 Label::~Label() = default;

@@ -22,14 +22,15 @@ public:
 
     /** \brief Releases the delegate. */
     QOTIK_WIDGETS_EXPORT virtual ~ItemDelegate();
+
     /** \brief Paints one cell. Preserve the borrowed painter.
-     * \param painter Local painter. \param area Cell bounds. \param style Inherited style.
-     * \param flags Effective item state. \param index Valid model cell. */
-    QOTIK_WIDGETS_EXPORT virtual void paint(Painter&     painter,
-                                            Rect         area,
-                                            const Style& style,
-                                            States       flags,
-                                            ModelIndex   index) const;
+     * \param painter Local painter. \param style Inherited style.
+     * \param context Cell bounds, state and resolved palette. \param index Valid model cell.
+     */
+    QOTIK_WIDGETS_EXPORT virtual void paint(Painter&            painter,
+                                            const Style&        style,
+                                            const StyleContext& context,
+                                            ModelIndex          index) const;
     /** \brief Returns the initial UTF-8 editor text. \param index Valid cell. */
     virtual std::string editorText(ModelIndex index) const
     {

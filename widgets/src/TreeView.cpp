@@ -91,7 +91,7 @@ void TreeView::setExpanded(ModelIndex index, bool open)
 
 Rect TreeView::arrow(int row) const
 {
-    const int side = (std::min)(rowHeight(), style().metrics.indicatorSize);
+    const int side = (std::min)(rowHeight(), int(style().metric(Metric::IndicatorSize)));
     return {rows[row].depth * side, (row - firstRow()) * rowHeight() + (rowHeight() - side) / 2, side, side};
 }
 
@@ -100,7 +100,11 @@ void TreeView::drawCell(Painter& p, Rect area, ModelIndex index) const
     const auto mark = arrow(rowFor(index));
     if (model()->rowCount(index))
     {
-        style().drawArrow(p, mark, states(), isExpanded(index) ? Direction::Down : Direction::Right);
+        MarkOption option;
+        initStyleOption(option);
+        option.rect      = mark;
+        option.direction = isExpanded(index) ? Direction::Down : Direction::Right;
+        style().drawPrimitive(p, Primitive::Arrow, option);
     }
 
     const auto text = area.adjusted(mark.right(), 0, 0, 0);

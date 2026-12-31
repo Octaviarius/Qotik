@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <qotik/gui/Box.h>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/CommonStyle.h>
 namespace qotik
@@ -39,28 +40,29 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             const auto target = element == Primitive::Frame ? Primitive::Panel :
                                 element == Primitive::Focus ? (mark ? mark->element : Primitive::Panel) :
                                                               element;
-            const auto path   = outline(target, r);
+
+            Box box;
+            box.shape = shape(target, r);
             if (element == Primitive::Focus || element == Primitive::Frame)
             {
                 const bool focus = element == Primitive::Focus;
-                p.strokePathInside(path,
-                                   Pen(focus ? palette.focus : palette.border,
-                                       metric(focus ? Metric::FocusWidth : Metric::BorderWidth)));
-                return;
+                box.border       = Pen(focus ? palette.focus : palette.border,
+                                       metric(focus ? Metric::FocusWidth : Metric::BorderWidth));
             }
-
-            const auto color = element == Primitive::Panel ? palette.panel :
-                               element == Primitive::Field ? palette.field :
-                               element == Primitive::Track ? palette.track :
-                                                             palette.accent.color(states);
-            p.fillPath(path, color);
-            if (element == Primitive::Field)
+            else
             {
-                p.strokePathInside(path,
-                                   Pen(states.testFlag(State::Focused) ? palette.focus : palette.border,
-                                       metric(Metric::BorderWidth)));
+                box.background = element == Primitive::Panel ? palette.panel :
+                                 element == Primitive::Field ? palette.field :
+                                 element == Primitive::Track ? palette.track :
+                                                               palette.accent.color(states);
+                if (element == Primitive::Field)
+                {
+                    box.border = Pen(states.testFlag(State::Focused) ? palette.focus : palette.border,
+                                     metric(Metric::BorderWidth));
+                }
             }
 
+            p.drawBox(r, box);
             return;
         }
 
@@ -99,9 +101,12 @@ void CommonStyle::drawPrimitive(Painter& p, Primitive element, const StyleOption
             const bool  checked = states.testFlag(State::Checked);
             const Color accent  = palette.accent.color(states);
             const Color edge    = states.testFlag(State::Hovered) || checked ? accent : palette.border;
-            const auto  path    = outline(type == IndicatorType::Radio ? Primitive::Handle : Primitive::Indicator, r);
-            p.fillPath(path, checked ? accent : palette.field);
-            p.strokePathInside(path, Pen(edge, metric(Metric::BorderWidth)));
+
+            Box box;
+            box.shape      = shape(type == IndicatorType::Radio ? Primitive::Handle : Primitive::Indicator, r);
+            box.background = checked ? accent : palette.field;
+            box.border     = Pen(edge, metric(Metric::BorderWidth));
+            p.drawBox(r, box);
             if (!checked)
             {
                 return;

@@ -48,10 +48,26 @@ public:
     /** \brief Returns preferred field dimensions. */
     Size sizeHint() const override
     {
-        return {160, style().metrics.minimumHeight};
+        return style().sizeFromContents(Control::ComboBox, {144, 0}, styleOption());
+    }
+
+    /** \brief Tests the field. \param point Local position. */
+    PartId hitTest(Point point) const override
+    {
+        return style().hitTest(Control::ComboBox, point, styleOption());
     }
 
 protected:
+    /** \brief Returns borrowed field content for layout and painting. */
+    FieldOption styleOption() const
+    {
+        FieldOption option;
+        initStyleOption(option);
+        option.text = current < 0 ? nullptr : &labels[current];
+        option.open = isOpen();
+        return option;
+    }
+
     /** \brief Draws the current label. \param painter Local painter. */
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
     /** \brief Returns the drop-down rectangle. */
@@ -74,7 +90,7 @@ private:
     void highlight(int index);
     int  rowHeight() const
     {
-        return (std::max)(1, style().metrics.minimumHeight);
+        return (std::max)(1, int(style().metric(Metric::MinimumHeight)));
     }
 
     int count() const

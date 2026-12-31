@@ -274,6 +274,11 @@ protected:
         (void)text;
     }
 
+    /** \brief Fills the shared geometry, colors and input state for style calls.
+     * \param option Local context or specialized parameters.
+     */
+    QOTIK_WIDGETS_EXPORT void initStyleOption(StyleContext& option) const;
+
     /** \brief Handles a new effective style before the next layout pass. */
     virtual void styleChangeEvent()
     {
@@ -388,6 +393,7 @@ private:
     HitResult pick(Point local);
 
     PartId m_hovered = None;
+    PartId m_pressed = None;
     bool   includes(const Widget* node) const noexcept;
 
     bool m_focusable = false;

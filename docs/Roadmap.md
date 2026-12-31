@@ -214,7 +214,7 @@ hit geometry, allocations on simple paths and library sizes as the API evolves.
 
 | Feature | Deliverable |
 |---|---|
-| CONTROLS-082 | Initialize options centrally and migrate labels, buttons, toggles, frames, progress, sliders, scrolling, editors, combo boxes, views and delegates. Migrate built-in styles and demos and remove old drawing hooks. |
+| CONTROLS-082 ✓ | Initialize options centrally and migrate labels, buttons, toggles, frames, progress, sliders, scrolling, editors, combo boxes, views and delegates. Migrate built-in styles and demos and remove old drawing hooks. |
 | INKBOUNDS-083 | Propagate visual damage outside layout bounds while preserving parent clips and hit areas. |
 
 ### 5. Extended graphics (P1 unless noted)

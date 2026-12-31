@@ -39,12 +39,18 @@ public:
     QOTIK_WIDGETS_EXPORT void scroll(int delta);
 
 protected:
-    /** \brief Returns the proportional thumb size. */
-    QOTIK_WIDGETS_EXPORT int handleLength() const override;
-    /** \brief Returns the full scroll channel. */
-    Rect trackRect() const override
+    /** \brief Returns the scroll bar style ID. */
+    Control control() const noexcept override
     {
-        return rect();
+        return Control::ScrollBar;
+    }
+
+    /** \brief Adds the visible page extent. */
+    SliderOption styleOption() const override
+    {
+        auto option = Slider::styleOption();
+        option.page = m_page;
+        return option;
     }
 
     /** \brief Scrolls by wheel. \param event Wheel input. */

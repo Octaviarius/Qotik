@@ -6,10 +6,12 @@ using namespace qotik;
 
 struct Half : CommonStyle
 {
-    PainterPath outline(Primitive element, Rect bounds) const override
+    mutable PainterPath path;
+    Shape               shape(Primitive element, Rect bounds) const override
     {
         bounds.setWidth(bounds.width() / 2);
-        return Style::outline(element, bounds);
+        path = Style::shape(element, bounds).outline(RectF(bounds));
+        return Shape::path(path);
     }
 };
 

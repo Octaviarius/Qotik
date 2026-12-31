@@ -37,6 +37,21 @@ int main()
         return 2;
     }
 
+    Palette alternate;
+    alternate.accent.normal = Color::Red;
+    alternate.track         = Color::Green;
+    bar.setPalette(&alternate);
+    {
+        Painter painter(image);
+        bar.paintEvent(painter);
+    }
+
+    if (image.pixel({20, 6}) != Color::Red || image.pixel({80, 6}) != Color::Green)
+    {
+        return 4;
+    }
+
+    bar.resetPalette();
     bar.setRange(3, 3);
     return changes == 3 && bar.value() == 3 ? 0 : 3;
 }

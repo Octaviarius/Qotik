@@ -25,8 +25,12 @@ protected:
     {
         painted           = true;
         const auto bounds = rect();
-        style().drawPanel(painter, bounds, states());
-        style().drawSeparator(painter, {20, bounds.height() / 2, bounds.width() - 40, 1}, states());
+
+        StyleOption option;
+        initStyleOption(option);
+        style().drawPrimitive(painter, Primitive::Panel, option);
+        option.rect = {20, bounds.height() / 2, bounds.width() - 40, 1};
+        style().drawPrimitive(painter, Primitive::Separator, option);
     }
 };
 
@@ -73,14 +77,14 @@ public:
         }
 
         m_dark.click();
-        const auto background = root().style().palette.window;
+        const auto background = root().palette().window;
         for (std::size_t i = 0; i < m_names.size(); ++i)
         {
             const Point corner = m_next.mapToWindow({2, 2});
             const bool  hit    = widgetAt(corner).widget == &m_next;
             const auto& key    = m_names[m_index];
             if ((key == "square" && !hit) || ((key == "rounded" || key == "slanted") && hit)
-                || root().style().palette.window != background || &m_dark.style() != m_style.get())
+                || root().palette().window != background || &m_dark.style() != m_style.get())
             {
                 return false;
             }
@@ -133,21 +137,24 @@ private:
             colors.text            = Color::fromRgb(0xf5f8ff);
             colors.border          = Color::fromRgb(0x475873);
             colors.muted           = Color::fromRgb(0xa6b7cd);
+            colors.caret           = colors.text;
+            colors.textSelection   = Color::fromRgb(0x405479);
             colors.accent.disabled = Color::fromRgb(0x46516a);
         }
 
-        m_style->palette = colors;
+        m_colors = colors;
+        root().setPalette(&m_colors);
         root().setStyle(m_style.get());
 
-        m_heading.palette = colors;
-        m_heading.font    = Font("Segoe UI", 36);
+        m_heading.font = Font("Segoe UI", 36);
         m_heading.font.setBold(true);
         m_title.setStyle(&m_heading);
 
-        m_caption.palette      = colors;
-        m_caption.palette.text = m_dark.isChecked() ? colors.muted : Color::fromRgb(0x55647f);
-        m_caption.font         = Font("Segoe UI", 14);
+        m_hintColors      = colors;
+        m_hintColors.text = m_dark.isChecked() ? colors.muted : Color::fromRgb(0x55647f);
+        m_caption.font    = Font("Segoe UI", 14);
         m_hint.setStyle(&m_caption);
+        m_hint.setPalette(&m_hintColors);
     }
 
     void layoutWidgets() override
@@ -166,15 +173,17 @@ private:
     }
 
     const std::vector<std::string> m_names = StyleRegistry::names();
-    std::unique_ptr<Style>         m_style;
-    CommonStyle                    m_heading, m_caption;
-    Label                          m_title {&root()};
-    Button                         m_next {&root()};
-    Options                        m_options {&root()};
-    CheckBox                       m_enabled {&m_options};
-    CheckBox                       m_dark {&m_options};
-    Label                          m_hint {&root()};
-    std::size_t                    m_index = 0;
+    Palette                        m_colors, m_hintColors;
+
+    std::unique_ptr<Style> m_style;
+    CommonStyle            m_heading, m_caption;
+    Label                  m_title {&root()};
+    Button                 m_next {&root()};
+    Options                m_options {&root()};
+    CheckBox               m_enabled {&m_options};
+    CheckBox               m_dark {&m_options};
+    Label                  m_hint {&root()};
+    std::size_t            m_index = 0;
 };
 } // namespace
 

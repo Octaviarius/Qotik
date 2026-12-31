@@ -4,10 +4,7 @@ namespace qotik
 {
 void ProgressBar::paintEvent(Painter& painter)
 {
-    style().drawTrack(painter, rect(), states());
-    Rect fill = rect();
-    fill.setWidth(static_cast<int>(std::round(fill.width() * fraction())));
-    style().drawProgress(painter, fill, states());
+    style().drawControl(painter, Control::ProgressBar, rangeOption());
 }
 
 ProgressBar::ProgressBar(Widget* parent)

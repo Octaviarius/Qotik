@@ -561,4 +561,15 @@ void Widget::wheelEvent(const WidgetMouseEvent& event)
         m_parent->wheelEvent({point, event.button, event.wheelDelta, m_parent->hitTest(point)});
     }
 }
+
+void Widget::initStyleOption(StyleContext& option) const
+{
+    option.rect        = rect();
+    option.states      = states();
+    option.palette     = &palette();
+    option.hoveredPart = m_hovered;
+    option.pressedPart = m_pressed != None                      ? m_pressed :
+                         option.states.testFlag(State::Pressed) ? PartId(Body) :
+                                                                  PartId(None);
+}
 } // namespace qotik

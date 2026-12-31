@@ -42,6 +42,16 @@ public:
     QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
 protected:
+    /** \brief Returns borrowed content and the current appearance. */
+    TextOption styleOption() const
+    {
+        TextOption option;
+        initStyleOption(option);
+        option.text      = &text.value();
+        option.alignment = alignment.value();
+        return option;
+    }
+
     /** \brief Draws the text primitive. \param painter Local painter. */
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
 };

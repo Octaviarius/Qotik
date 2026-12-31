@@ -12,26 +12,18 @@ CheckBox::CheckBox(Widget* parent)
 
 Size CheckBox::sizeHint() const
 {
-    const auto& s     = style();
-    const auto& m     = s.metrics;
-    const auto  label = s.textSize(text.value());
-    const int   gap   = text.value().empty() ? 0 : m.spacing;
-    return {m.indicatorSize + gap + label.width(), (std::max)(m.indicatorSize, label.height())};
+    return style().sizeFromContents(control(), style().textSize(text.value()), styleOption());
 }
 
 void CheckBox::paintEvent(Painter& painter)
 {
-    const auto& s     = style();
-    const auto  flags = states();
-    const int   side  = (std::min)(s.metrics.indicatorSize, (std::min)(rect().width(), rect().height()));
-    const Rect  indicator(0, (rect().height() - side) / 2, side, side);
-    s.drawIndicator(painter, indicator, flags, indicatorType());
-    s.drawText(painter, rect().adjusted(side + s.metrics.spacing, 0, 0, 0), flags, text.value());
-    s.drawFocus(painter,
-                indicator,
-                flags,
-                indicatorType() == IndicatorType::Check ? Primitive::Indicator : Primitive::Handle);
+    style().drawControl(painter, control(), styleOption());
 }
 
 CheckBox::~CheckBox() = default;
+
+PartId CheckBox::hitTest(Point point) const
+{
+    return style().hitTest(control(), point, styleOption());
+}
 } // namespace qotik

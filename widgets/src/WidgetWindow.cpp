@@ -3,28 +3,14 @@
 
 namespace qotik
 {
-WidgetWindow*& WidgetWindow::firstWindow() noexcept
-{
-    static thread_local WidgetWindow* first = nullptr;
-    return first;
-}
-
 WidgetWindow::WidgetWindow()
 {
     m_root.m_host = this;
     m_root.setGeometry(rect());
-    m_next        = firstWindow();
-    firstWindow() = this;
 }
 
 WidgetWindow::~WidgetWindow()
 {
-    auto** link = &firstWindow();
-    while (*link != this)
-    {
-        link = &(*link)->m_next;
-    }
-    *link         = m_next;
     m_root.m_host = nullptr;
 }
 
@@ -168,7 +154,9 @@ void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
 
         if (handler == &Widget::mouseReleaseEvent && event.button == m_button)
         {
-            m_capture = nullptr;
+            m_capture         = nullptr;
+            target->m_pressed = Widget::None;
+            target->update();
         }
 
         (target->*handler)({local, event.button, event.wheelDelta, part});
@@ -197,8 +185,10 @@ void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
                 return;
             }
 
-            m_capture = target;
-            m_button  = event.button;
+            m_capture         = target;
+            target->m_pressed = hit.part;
+            target->update();
+            m_button = event.button;
         }
 
         (target->*handler)({target->mapFromWindow(event.position), event.button, event.wheelDelta, hit.part});
@@ -236,6 +226,8 @@ void WidgetWindow::mouseCaptureLostEvent()
     m_capture    = nullptr;
     if (target)
     {
+        target->m_pressed = Widget::None;
+        target->update();
         target->mouseCancelEvent();
     }
 }

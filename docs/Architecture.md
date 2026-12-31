@@ -116,7 +116,7 @@ in the widget without requiring separate model and controller classes.
 | Responsibility | How a control handles it |
 |---|---|
 | Model | Store values such as `text` and `checked` in `Property<T>`. Connect external data through signals and slots. |
-| View | Request a repaint when visible state changes. Compose virtual `Style` primitives with the current `Painter&`. |
+| View | Request a repaint when visible state changes. Pass local options to the resolved style for painting. |
 | Controller | Handle input in widget event handlers, update properties and emit signals such as `clicked`. |
 
 `Label` derives directly from `Widget` and exposes text and alignment.
@@ -124,8 +124,23 @@ in the widget without requiring separate model and controller classes.
 `Pressable`. A `CheckBox` also tracks its checked state. For a shaped
 control, drawing and hit testing use the same style-defined contour.
 
-Reserve separate model interfaces for structured data in list, table and
-tree views.
+`Style` dispatches `Control` and `Primitive` IDs independently of the payload.
+Subclass `CommonStyle` and forward unhandled IDs to the base implementation.
+Use `initStyleOption()` to populate the common context, then add control data.
+Check the result of `styleOptionCast<SliderOption>(option)` before accessing
+the range. `partRect()` supplies the geometry for painting and hit testing.
+List, table and tree delegates receive the same resolved colors as their view.
+
+A widget looks up style and palette overrides separately along its parent chain.
+Application defaults come next. Without an explicit palette the effective
+style supplies `defaultPalette()`. All installed objects are borrowed.
+Style changes schedule layout and repaint. Palette changes schedule repaint.
+Keep the tree stable during synchronous appearance callbacks.
+
+`Painter::drawBox()` uses `Shape` and an inward border in logical coordinates.
+A custom path is borrowed in local coordinates. For gradients, pass the same
+shape outline to `Painter::fillPath()`. A saved `clipPath()` mask remains in
+target space until the matching `restore()`.
 
 ## Signal delivery
 

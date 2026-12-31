@@ -44,6 +44,17 @@ public:
     QOTIK_WIDGETS_EXPORT void setValue(int next);
     Signal<int>               valueChanged; /**< Emitted once for each change of the bounded value. */
 protected:
+    /** \brief Returns the current bounds, range and value. */
+    SliderOption rangeOption() const
+    {
+        SliderOption option;
+        initStyleOption(option);
+        option.minimum = minimum();
+        option.maximum = maximum();
+        option.value   = value();
+        return option;
+    }
+
     /** \brief Maps the value to [0,1], returning zero for a collapsed range. */
     double fraction() const noexcept
     {

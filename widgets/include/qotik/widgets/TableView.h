@@ -43,6 +43,12 @@ public:
     }
 
 protected:
+    /** \brief Returns the style ID for the viewport. */
+    Control viewControl() const noexcept override
+    {
+        return Control::TableView;
+    }
+
     /** \brief Paints a cell with optional separators. \param painter Local painter. \param area Cell bounds. \param
      * index Source cell. */
     QOTIK_WIDGETS_EXPORT void drawCell(Painter& painter, Rect area, ModelIndex index) const override;

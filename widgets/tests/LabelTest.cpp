@@ -10,12 +10,15 @@ struct Probe : CommonStyle
     mutable std::string last;
     mutable bool        center = false;
 
-    void drawText(Painter& p, Rect r, States st, const std::string& text, Alignment alignment, TextRole role)
-        const override
+    void drawPrimitive(Painter& p, Primitive element, const StyleOption& option) const override
     {
-        last   = text;
-        center = alignment == Alignment::Center;
-        Style::drawText(p, r, st, text, alignment, role);
+        if (const auto* label = styleOptionCast<TextOption>(option))
+        {
+            last   = *label->text;
+            center = label->alignment == Alignment::Center;
+        }
+
+        CommonStyle::drawPrimitive(p, element, option);
     }
 };
 

@@ -20,23 +20,42 @@ struct Probe : Widget
             const Rect  r(3, 3, 36, 36);
             p.setPen(Color::Green);
             const auto clip = p.clipRect();
-            s.drawPanel(p, rect(), flags);
-            s.drawButton(p, r, flags);
-            s.drawTrack(p, r, flags);
-            s.drawProgress(p, r, flags);
-            s.drawHandle(p, r, flags);
-            s.drawField(p, r, flags);
-            s.drawText(p, r, flags, "A");
-            s.drawIndicator(p, r, flags);
-            s.drawIndicator(p, r, flags, IndicatorType::Radio);
-            s.drawArrow(p, r, flags, Direction::Down);
-            s.drawSeparator(p, r, flags);
-            s.drawFocus(p, r, flags);
-            s.drawButton(p, r, flags | State::Pressed);
-            s.drawButton(p, r, {});
-            s.drawButton(p, {1, 1, 1, 1}, flags);
-            s.drawIndicator(p, r, States());
-            s.drawFocus(p, r, flags, Primitive::Button);
+
+            StyleOption option;
+            initStyleOption(option);
+            option.palette = &s.defaultPalette();
+            option.states  = flags;
+            s.drawPrimitive(p, Primitive::Panel, option);
+            option.rect = r;
+            for (auto id : {Primitive::Button,
+                            Primitive::Track,
+                            Primitive::Progress,
+                            Primitive::Handle,
+                            Primitive::Field,
+                            Primitive::Indicator,
+                            Primitive::Separator,
+                            Primitive::Focus})
+            {
+                s.drawPrimitive(p, id, option);
+            }
+
+            TextOption        label(option);
+            const std::string text = "A";
+            label.text             = &text;
+            s.drawPrimitive(p, Primitive::Text, label);
+            MarkOption mark(option);
+            mark.indicator = IndicatorType::Radio;
+            s.drawPrimitive(p, Primitive::Indicator, mark);
+            s.drawPrimitive(p, Primitive::Arrow, mark);
+            option.states = flags | State::Pressed;
+            s.drawPrimitive(p, Primitive::Button, option);
+            option.states = {};
+            s.drawPrimitive(p, Primitive::Button, option);
+            s.drawPrimitive(p, Primitive::Indicator, option);
+            option.rect = {1, 1, 1, 1};
+            s.drawPrimitive(p, Primitive::Button, option);
+            mark.element = Primitive::Button;
+            s.drawPrimitive(p, Primitive::Focus, mark);
             painted = painted && p.pen().color() == Color::Green && p.clipRect() == clip;
         }
     }

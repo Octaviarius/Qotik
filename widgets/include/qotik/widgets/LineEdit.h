@@ -53,10 +53,25 @@ public:
     /** \brief Returns preferred field dimensions. */
     Size sizeHint() const override
     {
-        return {160, style().metrics.minimumHeight};
+        return style().sizeFromContents(Control::LineEdit, {144, 0}, styleOption());
+    }
+
+    /** \brief Tests the field. \param point Local position. */
+    PartId hitTest(Point point) const override
+    {
+        return style().hitTest(Control::LineEdit, point, styleOption());
     }
 
 protected:
+    /** \brief Returns borrowed field content for layout and painting. */
+    FieldOption styleOption() const
+    {
+        FieldOption option;
+        initStyleOption(option);
+        option.text = &m_text;
+        return option;
+    }
+
     /** \brief Paints the field, selection and caret. \param painter Local painter. */
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
     /** \brief Places the caret. \param event Pointer input. */

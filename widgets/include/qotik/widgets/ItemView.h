@@ -53,7 +53,7 @@ public:
     /** \brief Returns row height in logical pixels. */
     int rowHeight() const
     {
-        return (std::max)(1, style().metrics.minimumHeight);
+        return (std::max)(1, int(style().metric(Metric::MinimumHeight)));
     }
 
     /** \brief Returns the number of rows including those outside the viewport. */
@@ -86,6 +86,12 @@ public:
     }
 
 protected:
+    /** \brief Returns the style ID for the viewport. */
+    virtual Control viewControl() const noexcept
+    {
+        return Control::ListView;
+    }
+
     /** \brief Returns the number of displayed columns. */
     virtual int columnCount() const
     {

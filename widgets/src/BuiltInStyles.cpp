@@ -38,36 +38,30 @@ namespace
     class RoundedStyle : public CommonStyle
     {
     public:
-        PainterPath outline(Primitive element, Rect bounds) const override
+        Shape shape(Primitive element, Rect bounds) const override
         {
             if (element == Primitive::Button)
             {
-                return detail::roundedOutline(bounds, (std::min)(bounds.width(), bounds.height()) * 0.5f);
+                return Shape::capsule();
             }
 
-            return Style::outline(element, bounds);
+            return Style::shape(element, bounds);
         }
     };
 
     class SlantedStyle : public CommonStyle
     {
     public:
-        PainterPath outline(Primitive element, Rect bounds) const override
+        Shape shape(Primitive element, Rect bounds) const override
         {
             if (element != Primitive::Button || bounds.isEmpty())
             {
-                return Style::outline(element, bounds);
+                return Style::shape(element, bounds);
             }
 
             const RectF r(bounds);
             const float cut = (std::min)(r.height() * 0.48f, r.width() * 0.25f);
-            PainterPath path;
-            path.moveTo(r.left() + cut, r.top());
-            path.lineTo(r.right(), r.top());
-            path.lineTo(r.right() - cut, r.bottom());
-            path.lineTo(r.left(), r.bottom());
-            path.closeSubpath();
-            return path;
+            return Shape::slanted(cut);
         }
     };
 
@@ -75,7 +69,7 @@ namespace
     class BeveledStyle : public CommonStyle
     {
     public:
-        Color face(States states) const
+        Color face(States states, const Palette& palette) const
         {
             if (!states.testFlag(State::Enabled))
             {
@@ -87,37 +81,39 @@ namespace
                                                                         base;
         }
 
-        void drawText(Painter& p, Rect r, States states, const std::string& text, Alignment alignment, TextRole role)
-            const override
+        void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
         {
-            if (states.testFlag(State::Selected))
+            const auto* label = styleOptionCast<TextOption>(option);
+            if (id == Primitive::Text && label && label->role == TextRole::OnAccent
+                && !option.states.testFlag(State::Selected))
             {
-                Style::drawText(p, r, states, text, alignment, role);
+                TextOption text = *label;
+                if (pressed(option.states))
+                {
+                    text.rect = text.rect.adjusted(2, 2, 0, 0);
+                }
+
+                text.role = TextRole::Normal;
+                CommonStyle::drawPrimitive(p, id, text);
                 return;
             }
 
-            if (role == TextRole::OnAccent && pressed(states))
+            const auto* mark = styleOptionCast<MarkOption>(option);
+            if (id == Primitive::Indicator && (!mark || mark->indicator == IndicatorType::Check))
             {
-                r = r.adjusted(2, 2, 0, 0);
-            }
+                drawPrimitive(p, Primitive::Field, option);
+                if (!option.rect.isEmpty() && option.states.testFlag(State::Checked))
+                {
+                    const auto& palette = colors(option);
+                    detail::drawCheck(p,
+                                      option.rect,
+                                      option.states.testFlag(State::Enabled) ? palette.text : palette.muted);
+                }
 
-            Style::drawText(p, r, states, text, alignment, TextRole::Normal);
-        }
-
-        void drawIndicator(Painter& p, Rect r, States states, IndicatorType type) const override
-        {
-            if (type == IndicatorType::Radio)
-            {
-                Style::drawIndicator(p, r, states, type);
                 return;
             }
 
-            drawField(p, r, states);
-            if (!r.isEmpty() && states.testFlag(State::Checked))
-            {
-                const Color ink = states.testFlag(State::Enabled) ? palette.text : palette.muted;
-                detail::drawCheck(p, r, ink);
-            }
+            CommonStyle::drawPrimitive(p, id, option);
         }
     };
 
@@ -131,45 +127,68 @@ namespace
             metrics.focusWidth    = 1;
         }
 
-        void drawButton(Painter& p, Rect r, States states) const override
+        void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
         {
-            bevel(p, r, face(states), pressed(states));
-        }
-
-        void drawField(Painter& p, Rect r, States states) const override
-        {
-            bevel(p, r, pressed(states) ? palette.track : palette.field, true);
-        }
-
-        void drawFocus(Painter& p, Rect r, States states, Primitive element) const override
-        {
-            if (element != Primitive::Button || r.width() <= 8 || r.height() <= 8)
-            {
-                Style::drawFocus(p, r, states, element);
-                return;
-            }
-
-            if (!states.testFlag(State::Focused))
+            auto r = option.rect;
+            if (r.isEmpty())
             {
                 return;
             }
 
-            const Rect inner = r.adjusted(4, 4, -4, -4);
-            for (int x = inner.left(); x < inner.right(); x += 2)
+            const auto  states  = option.states;
+            const auto& palette = colors(option);
+            switch (id)
             {
-                p.fillRect(Rect(x, inner.top(), 1, 1), palette.text);
-                p.fillRect(Rect(x, inner.bottom() - 1, 1, 1), palette.text);
-            }
+                case Primitive::Button:
+                {
+                    bevel(p, r, palette, face(states, palette), pressed(states));
+                    return;
+                }
 
-            for (int y = inner.top() + 1; y < inner.bottom() - 1; y += 2)
-            {
-                p.fillRect(Rect(inner.left(), y, 1, 1), palette.text);
-                p.fillRect(Rect(inner.right() - 1, y, 1, 1), palette.text);
+                case Primitive::Field:
+                {
+                    bevel(p, r, palette, pressed(states) ? palette.track : palette.field, true);
+                    return;
+                }
+
+                case Primitive::Focus:
+                {
+                    const auto* mark    = styleOptionCast<MarkOption>(option);
+                    const auto  element = mark ? mark->element : Primitive::Panel;
+                    if (element != Primitive::Button || r.width() <= 8 || r.height() <= 8)
+                    {
+                        CommonStyle::drawPrimitive(p, id, option);
+                        return;
+                    }
+
+                    if (!states.testFlag(State::Focused))
+                    {
+                        return;
+                    }
+
+                    const Rect inner = r.adjusted(4, 4, -4, -4);
+                    for (int x = inner.left(); x < inner.right(); x += 2)
+                    {
+                        p.fillRect(Rect(x, inner.top(), 1, 1), palette.text);
+                        p.fillRect(Rect(x, inner.bottom() - 1, 1, 1), palette.text);
+                    }
+
+                    for (int y = inner.top() + 1; y < inner.bottom() - 1; y += 2)
+                    {
+                        p.fillRect(Rect(inner.left(), y, 1, 1), palette.text);
+                        p.fillRect(Rect(inner.right() - 1, y, 1, 1), palette.text);
+                    }
+
+                    return;
+                }
+
+                default:
+                    BeveledStyle::drawPrimitive(p, id, option);
             }
         }
 
     private:
-        void bevel(Painter& p, Rect r, Color fill, bool sunken) const
+        void bevel(Painter& p, Rect r, const Palette& palette, Color fill, bool sunken) const
         {
             if (r.isEmpty())
             {
@@ -206,35 +225,60 @@ namespace
             metrics.indicatorSize = 16;
         }
 
-        void drawButton(Painter& p, Rect r, States states) const override
+        void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
         {
-            const auto path = outline(Primitive::Button, r);
-            const auto base = states.testFlag(State::Focused) ? mix(face(states), palette.accent.color(states), 12) :
-                                                                face(states);
-            const auto rim  = mix(base, pressed(states) ? Color::Black : Color::White, 30);
-            p.fillPath(path, base);
-            p.strokePathInside(path, Pen(rim, 2 * metrics.borderWidth));
-            p.strokePathInside(path, Pen(edge(states), metrics.borderWidth));
-        }
-
-        void drawField(Painter& p, Rect r, States states) const override
-        {
-            const auto path = outline(Primitive::Field, r);
-            p.fillPath(path, pressed(states) ? palette.track : palette.field);
-            p.strokePathInside(path, Pen(palette.window, 2 * metrics.borderWidth));
-            p.strokePathInside(path, Pen(edge(states), metrics.borderWidth));
-        }
-
-        void drawFocus(Painter& p, Rect r, States states, Primitive element) const override
-        {
-            if (states.testFlag(State::Focused))
+            auto r = option.rect;
+            if (r.isEmpty())
             {
-                p.strokePathInside(outline(element, r), Pen(palette.accent.color(states), metrics.borderWidth));
+                return;
+            }
+
+            const auto  states  = option.states;
+            const auto& palette = colors(option);
+            switch (id)
+            {
+                case Primitive::Button:
+                {
+                    const auto path = outline(Primitive::Button, r);
+                    const auto base = states.testFlag(State::Focused) ?
+                                          mix(face(states, palette), palette.accent.color(states), 12) :
+                                          face(states, palette);
+                    const auto rim  = mix(base, pressed(states) ? Color::Black : Color::White, 30);
+                    p.fillPath(path, base);
+                    p.strokePathInside(path, Pen(rim, 2 * metric(Metric::BorderWidth)));
+                    p.strokePathInside(path, Pen(edge(states, palette), metric(Metric::BorderWidth)));
+                    return;
+                }
+
+                case Primitive::Field:
+                {
+                    const auto path = outline(Primitive::Field, r);
+                    p.fillPath(path, pressed(states) ? palette.track : palette.field);
+                    p.strokePathInside(path, Pen(palette.window, 2 * metric(Metric::BorderWidth)));
+                    p.strokePathInside(path, Pen(edge(states, palette), metric(Metric::BorderWidth)));
+                    return;
+                }
+
+                case Primitive::Focus:
+                {
+                    const auto* mark    = styleOptionCast<MarkOption>(option);
+                    const auto  element = mark ? mark->element : Primitive::Panel;
+                    if (states.testFlag(State::Focused))
+                    {
+                        p.strokePathInside(outline(element, r),
+                                           Pen(palette.accent.color(states), metric(Metric::BorderWidth)));
+                    }
+
+                    return;
+                }
+
+                default:
+                    BeveledStyle::drawPrimitive(p, id, option);
             }
         }
 
     private:
-        Color edge(States states) const
+        Color edge(States states, const Palette& palette) const
         {
             return states.testFlag(State::Hovered) || states.testFlag(State::Focused) ?
                        palette.accent.color(states) :
@@ -251,37 +295,63 @@ namespace
             metrics.indicatorSize = 20;
         }
 
-        void drawButton(Painter& p, Rect r, States states) const override
+        void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
         {
-            const auto path = outline(Primitive::Button, r);
-            const auto base = palette.accent.color(states);
-            p.fillPath(path, base);
-            p.strokePathInside(path, Pen(mix(base, palette.onAccent, 15), metrics.borderWidth));
-        }
-
-        void drawField(Painter& p, Rect r, States states) const override
-        {
-            const auto path = outline(Primitive::Field, r);
-            p.fillPath(path, palette.field);
-            p.strokePathInside(path, Pen(palette.border, metrics.borderWidth));
-            const bool active = states.testFlag(State::Focused);
-            const int  height = (std::min)(r.height(), active ? 2 : 1);
-            if (height > 0)
+            auto r = option.rect;
+            if (r.isEmpty())
             {
-                p.save();
-                p.intersectClipRect(Rect(r.left(), r.bottom() - height, r.width(), height));
-                p.fillPath(path, active ? palette.accent.color(states) : palette.muted);
-                p.restore();
+                return;
             }
-        }
 
-        void drawFocus(Painter& p, Rect r, States states, Primitive element) const override
-        {
-            if (states.testFlag(State::Focused))
+            const auto  states  = option.states;
+            const auto& palette = colors(option);
+            switch (id)
             {
-                const auto path = outline(element, r);
-                p.strokePathInside(path, Pen(palette.panel, metrics.focusWidth + metrics.borderWidth));
-                p.strokePathInside(path, Pen(palette.text, metrics.focusWidth));
+                case Primitive::Button:
+                {
+                    const auto path = outline(Primitive::Button, r);
+                    const auto base = palette.accent.color(states);
+                    p.fillPath(path, base);
+                    p.strokePathInside(path, Pen(mix(base, palette.onAccent, 15), metric(Metric::BorderWidth)));
+                    return;
+                }
+
+                case Primitive::Field:
+                {
+                    const auto path = outline(Primitive::Field, r);
+                    p.fillPath(path, palette.field);
+                    p.strokePathInside(path, Pen(palette.border, metric(Metric::BorderWidth)));
+                    const bool active = states.testFlag(State::Focused);
+                    const int  height = (std::min)(r.height(), active ? 2 : 1);
+                    if (height > 0)
+                    {
+                        p.save();
+                        p.intersectClipRect(Rect(r.left(), r.bottom() - height, r.width(), height));
+                        p.fillPath(path, active ? palette.accent.color(states) : palette.muted);
+                        p.restore();
+                    }
+
+                    return;
+                }
+
+                case Primitive::Focus:
+                {
+                    const auto* mark    = styleOptionCast<MarkOption>(option);
+                    const auto  element = mark ? mark->element : Primitive::Panel;
+                    if (states.testFlag(State::Focused))
+                    {
+                        const auto path = outline(element, r);
+                        p.strokePathInside(path,
+                                           Pen(palette.panel,
+                                               metric(Metric::FocusWidth) + metric(Metric::BorderWidth)));
+                        p.strokePathInside(path, Pen(palette.text, metric(Metric::FocusWidth)));
+                    }
+
+                    return;
+                }
+
+                default:
+                    CommonStyle::drawPrimitive(p, id, option);
             }
         }
     };
@@ -296,42 +366,68 @@ namespace
             metrics.indicatorSize = 18;
         }
 
-        PainterPath outline(Primitive element, Rect bounds) const override
+        Shape shape(Primitive element, Rect bounds) const override
         {
             if (element == Primitive::Indicator)
             {
-                return detail::roundedOutline(bounds, 5);
+                return Shape::rectangle(5);
             }
 
-            return Style::outline(element, bounds);
+            return Style::shape(element, bounds);
         }
 
-        void drawButton(Painter& p, Rect r, States states) const override
+        void drawPrimitive(Painter& p, Primitive id, const StyleOption& option) const override
         {
-            const auto  path = outline(Primitive::Button, r);
-            const Color base = palette.accent.color(states);
-            p.fillPath(path, mix(base, Color::Black, 30));
-            if (!pressed(states) && r.height() > 2)
+            auto r = option.rect;
+            if (r.isEmpty())
             {
-                p.fillPath(outline(Primitive::Button, r.adjusted(0, 0, 0, -2)), base);
+                return;
             }
-        }
 
-        void drawFocus(Painter& p, Rect r, States states, Primitive element) const override
-        {
-            if (element == Primitive::Button && r.width() > 10 && r.height() > 10)
+            const auto  states  = option.states;
+            const auto& palette = colors(option);
+            switch (id)
             {
-                r = r.adjusted(3, 3, -3, -3);
+                case Primitive::Button:
+                {
+                    const auto  path = outline(Primitive::Button, r);
+                    const Color base = palette.accent.color(states);
+                    p.fillPath(path, mix(base, Color::Black, 30));
+                    if (!pressed(states) && r.height() > 2)
+                    {
+                        p.fillPath(outline(Primitive::Button, r.adjusted(0, 0, 0, -2)), base);
+                    }
+
+                    return;
+                }
+
+                case Primitive::Focus:
+                {
+                    const auto* mark    = styleOptionCast<MarkOption>(option);
+                    const auto  element = mark ? mark->element : Primitive::Panel;
+                    if (element == Primitive::Button && r.width() > 10 && r.height() > 10)
+                    {
+                        r = r.adjusted(3, 3, -3, -3);
+                    }
+
+                    MarkOption focus(option);
+                    focus.rect    = r;
+                    focus.element = element;
+                    CommonStyle::drawPrimitive(p, id, focus);
+                    return;
+                }
+
+                case Primitive::Panel:
+                {
+                    const auto path = outline(Primitive::Panel, r);
+                    p.fillPath(path, palette.panel);
+                    p.strokePathInside(path, Pen(palette.border, metric(Metric::BorderWidth)));
+                    return;
+                }
+
+                default:
+                    CommonStyle::drawPrimitive(p, id, option);
             }
-
-            Style::drawFocus(p, r, states, element);
-        }
-
-        void drawPanel(Painter& p, Rect r, States) const override
-        {
-            const auto path = outline(Primitive::Panel, r);
-            p.fillPath(path, palette.panel);
-            p.strokePathInside(path, Pen(palette.border, metrics.borderWidth));
         }
     };
 

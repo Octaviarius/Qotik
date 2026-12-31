@@ -51,14 +51,7 @@ void ComboBox::setCurrentIndex(int index)
 
 void ComboBox::paintEvent(Painter& p)
 {
-    const auto& s = style();
-    s.drawField(p, rect(), states());
-    const int side = (std::min)(size().height(), size().width());
-    s.drawText(p, rect().adjusted(s.metrics.padding, 0, -side, 0), states(), currentText());
-    s.drawArrow(p,
-                {size().width() - side, 0, side, size().height()},
-                states(),
-                isOpen() ? Direction::Up : Direction::Down);
+    style().drawControl(p, Control::ComboBox, styleOption());
 }
 
 Rect ComboBox::popupRect() const
@@ -100,25 +93,20 @@ void ComboBox::highlight(int index)
 
 void ComboBox::paintPopup(Painter& p)
 {
+
     const auto  area = popupRect();
-    const auto& s    = style();
-    p.fillRect(area, s.palette.field);
+    StyleOption popup;
+    initStyleOption(popup);
+    popup.rect = area;
+    style().drawPrimitive(p, Primitive::Popup, popup);
     for (int i = first; i < count() && i - first < area.height() / rowHeight(); ++i)
     {
-        Rect row(area.x(), area.y() + (i - first) * rowHeight(), area.width(), rowHeight());
-        if (i == highlighted)
-        {
-            p.fillRect(row, s.palette.accent.normal);
-        }
-
-        auto flags = states();
-        flags.setFlag(State::Selected, i == highlighted);
-        s.drawText(p,
-                   row.adjusted(s.metrics.padding, 0, 0, 0),
-                   flags,
-                   labels[i],
-                   Alignment::Left,
-                   i == highlighted ? TextRole::OnAccent : TextRole::Normal);
+        TextOption row(popup);
+        row.rect = {area.x(), area.y() + (i - first) * rowHeight(), area.width(), rowHeight()};
+        row.states.setFlag(State::Selected, i == highlighted);
+        row.states.setFlag(State::Focused, false);
+        row.text = &labels[i];
+        style().drawControl(p, Control::Item, row);
     }
 }
 

@@ -17,27 +17,15 @@ struct Host : WidgetWindow
 struct Slope : CommonStyle
 {
     mutable bool painted = false;
-    PainterPath  outline(Primitive element, Rect r) const override
+    Shape        shape(Primitive element, Rect r) const override
     {
-        if (element != Primitive::Button)
-        {
-            return Style::outline(element, r);
-        }
-
-        const RectF bounds(r);
-        PainterPath path;
-        path.moveTo(20, 0);
-        path.lineTo(bounds.right(), 0);
-        path.lineTo(bounds.right() - 20, bounds.bottom());
-        path.lineTo(0, bounds.bottom());
-        path.closeSubpath();
-        return path;
+        return element == Primitive::Button ? Shape::slanted(20) : Style::shape(element, r);
     }
 
-    void drawButton(Painter& p, Rect r, States flags) const override
+    void drawControl(Painter& p, Control control, const StyleOption& option) const override
     {
-        painted = true;
-        Style::drawButton(p, r, flags);
+        painted = control == Control::Button && styleOptionCast<ButtonOption>(option);
+        CommonStyle::drawControl(p, control, option);
     }
 };
 

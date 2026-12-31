@@ -10,12 +10,10 @@ Frame::Frame(Widget* parent)
 
 void Frame::paintEvent(Painter& painter)
 {
-    const auto& s = style();
-    s.drawPanel(painter, rect(), states());
-    if (bordered.value())
-    {
-        painter.strokePathInside(s.outline(Primitive::Panel, rect()), Pen(s.palette.border, s.metrics.borderWidth));
-    }
+    StyleOption option;
+    initStyleOption(option);
+    option.states.setFlag(State::Bordered, bordered.value());
+    style().drawControl(painter, Control::Frame, option);
 }
 
 Frame::~Frame() = default;

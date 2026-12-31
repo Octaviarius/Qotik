@@ -120,7 +120,9 @@ Rect ItemView::visualRect(ModelIndex index) const
 
 void ItemView::paintEvent(Painter& p)
 {
-    style().drawPanel(p, rect(), states());
+    StyleOption option;
+    initStyleOption(option);
+    style().drawControl(p, viewControl(), option);
     for (int row = first; row < rowCount() && (row - first) * rowHeight() < size().height(); ++row)
     {
         for (int column = 0; column < columnCount(); ++column)
@@ -141,7 +143,11 @@ void ItemView::drawCell(Painter& p, Rect area, ModelIndex index) const
     flags.setFlag(State::Focused, current == index && hasFocus());
     p.save();
     p.intersectClipRect(area);
-    delegate->paint(p, area, style(), flags, index);
+    StyleContext context;
+    initStyleOption(context);
+    context.rect   = area;
+    context.states = flags;
+    delegate->paint(p, style(), context, index);
     p.restore();
 }
 

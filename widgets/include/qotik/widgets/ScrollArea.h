@@ -50,6 +50,14 @@ public:
     }
 
 protected:
+    /** \brief Draws the viewport background. \param painter Local painter. */
+    void paintEvent(Painter& painter) override
+    {
+        StyleOption option;
+        initStyleOption(option);
+        style().drawControl(painter, Control::ScrollArea, option);
+    }
+
     /** \brief Recomputes bar geometry when inherited metrics change. */
     void styleChangeEvent() override
     {

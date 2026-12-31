@@ -99,8 +99,10 @@ windows or `setStyle()` for a subtree. Reinstall after editing style values.
 `windows-classic`, `windows-modern`, `fusion` and `gtk` are portable
 interpretations drawn with `Painter`. They use no native theme libraries.
 `flat` is the default. `rounded`, `slanted` and `square` vary the contours.
-All start with the same palette. To retain custom colors, copy the palette
-to the new instance before installing it.
+All start with the same palette. Set borrowed colors independently with
+`Widget::setDefaultPalette()` or `setPalette()`. An explicit palette survives
+style changes. Keep both objects alive until detached. Use `resetPalette()`
+and `resetStyle()` to resume inheritance.
 
 ```cpp
 #include <qotik/widgets/StyleRegistry.h>
@@ -108,8 +110,11 @@ to the new instance before installing it.
 
 // Inside main, after constructing Application.
 auto style = qotik::StyleRegistry::create("windows-modern");
+qotik::Palette colors;
+colors.accent.normal = qotik::Color::fromRgb(0x086754);
 qotik::WidgetWindow window;
 window.root().setStyle(style.get());
+window.root().setPalette(&colors);
 ```
 
 Register a default-constructible `Style` subclass with

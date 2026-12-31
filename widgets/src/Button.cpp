@@ -11,25 +11,17 @@ Button::Button(Widget* parent)
 
 Size Button::sizeHint() const
 {
-    const auto& s     = style();
-    const auto  label = s.textSize(text.value());
-    const auto& m     = s.metrics;
-    return {label.width() + 4 * m.padding, (std::max)(m.minimumHeight, label.height() + 2 * m.padding)};
+    return style().sizeFromContents(Control::Button, style().textSize(text.value()), styleOption());
 }
 
 PartId Button::hitTest(Point point) const
 {
-    return style().contains(Primitive::Button, rect(), point) ? Body : None;
+    return style().hitTest(Control::Button, point, styleOption());
 }
 
 void Button::paintEvent(Painter& painter)
 {
-    const auto& s     = style();
-    const auto  flags = states();
-    const int   pad   = s.metrics.padding;
-    s.drawButton(painter, rect(), flags);
-    s.drawText(painter, rect().adjusted(pad, 0, -pad, 0), flags, text.value(), Alignment::Center, TextRole::OnAccent);
-    s.drawFocus(painter, rect(), flags, Primitive::Button);
+    style().drawControl(painter, Control::Button, styleOption());
 }
 
 Button::~Button() = default;

@@ -8,8 +8,13 @@ void TableView::drawCell(Painter& painter, Rect area, ModelIndex index) const
     if (grid && !area.isEmpty())
     {
         const auto& s = style();
-        s.drawSeparator(painter, {area.left(), area.bottom() - 1, area.width(), 1}, states());
-        s.drawSeparator(painter, {area.right() - 1, area.top(), 1, area.height()}, states());
+
+        StyleOption line;
+        initStyleOption(line);
+        line.rect = {area.left(), area.bottom() - 1, area.width(), 1};
+        s.drawPrimitive(painter, Primitive::Separator, line);
+        line.rect = {area.right() - 1, area.top(), 1, area.height()};
+        s.drawPrimitive(painter, Primitive::Separator, line);
     }
 }
 

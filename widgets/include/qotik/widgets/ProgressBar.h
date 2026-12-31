@@ -25,7 +25,9 @@ public:
     /** \brief Returns a preferred track size. */
     Size sizeHint() const override
     {
-        return {120, style().metrics.indicatorSize};
+        return style().sizeFromContents(Control::ProgressBar,
+                                        {120, int(style().metric(Metric::IndicatorSize))},
+                                        rangeOption());
     }
 
 protected:

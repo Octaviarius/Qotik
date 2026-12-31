@@ -17,7 +17,7 @@ struct Host : WidgetWindow
 struct Custom : ItemDelegate
 {
     mutable std::string last;
-    void                paint(Painter&, Rect, const Style&, States, ModelIndex index) const override
+    void                paint(Painter&, const Style&, const StyleContext&, ModelIndex index) const override
     {
         last = index.model->data(index);
     }
@@ -62,15 +62,18 @@ int main()
 
     for (auto name : {"fusion", "windows-classic"})
     {
-        auto style                   = StyleRegistry::create(name);
-        style->palette.onAccent      = Color::Red;
-        style->palette.accent.normal = Color::Black;
-        style->font                  = Font("Segoe UI", 24);
+        auto style                 = StyleRegistry::create(name);
+        style->palette.onSelection = Color::Red;
+        style->palette.selection   = Color::Black;
+        style->font                = Font("Segoe UI", 24);
         Image target(Size(80, 40));
         {
             Painter      p(target);
             ItemDelegate delegate;
-            delegate.paint(p, {0, 0, 80, 40}, *style, States(State::Selected) | State::Enabled, a);
+            StyleContext context;
+            context.rect   = {0, 0, 80, 40};
+            context.states = States(State::Selected) | State::Enabled;
+            delegate.paint(p, *style, context, a);
         }
 
         bool ink = false;

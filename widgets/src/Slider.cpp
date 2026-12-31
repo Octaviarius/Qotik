@@ -11,63 +11,22 @@ Slider::Slider(Widget* parent, Orientation direction)
 
 Size Slider::sizeHint() const
 {
-    const int side = style().metrics.indicatorSize;
-    return m_direction == Orientation::Horizontal ? Size(120, side) : Size(side, 120);
-}
-
-int Slider::handleLength() const
-{
-    return (std::min)(style().metrics.indicatorSize, (std::min)(size().width(), size().height()));
+    return style().sizeFromContents(control(), {}, styleOption());
 }
 
 Rect Slider::handleRect() const
 {
-    const int extent = handleLength();
-    const int offset = static_cast<int>(std::round((length() - extent) * fraction()));
-    const int side   = (std::min)(extent, (std::min)(size().width(), size().height()));
-    if (m_direction == Orientation::Horizontal)
-    {
-        return {offset, (size().height() - side) / 2, extent, side};
-    }
-
-    return {(size().width() - side) / 2, offset, side, extent};
-}
-
-Rect Slider::trackRect() const
-{
-    const int side = (std::min)(6, (std::min)(size().width(), size().height()));
-    if (m_direction == Orientation::Horizontal)
-    {
-        return {0, (size().height() - side) / 2, length(), side};
-    }
-
-    return {(size().width() - side) / 2, 0, side, length()};
+    return style().partRect(control(), Handle, styleOption());
 }
 
 PartId Slider::hitTest(Point p) const
 {
-    if (style().contains(Primitive::Handle, handleRect(), p))
-    {
-        return Handle;
-    }
-
-    if (style().contains(Primitive::Track, trackRect(), p))
-    {
-        return Track;
-    }
-
-    return None;
+    return style().hitTest(control(), p, styleOption());
 }
 
 void Slider::paintEvent(Painter& painter)
 {
-    const auto& s     = style();
-    auto        flags = states();
-    flags.setFlag(State::Hovered, hoveredPart() == Handle);
-    s.drawTrack(painter, trackRect(), states());
-    const auto thumb = handleRect();
-    s.drawHandle(painter, thumb, flags);
-    s.drawFocus(painter, thumb, flags, Primitive::Handle);
+    style().drawControl(painter, control(), styleOption());
 }
 
 void Slider::mousePressEvent(const WidgetMouseEvent& event)

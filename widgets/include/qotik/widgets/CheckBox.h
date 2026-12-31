@@ -56,7 +56,26 @@ public:
     /** \brief Returns the size of the indicator and caption with spacing. */
     QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
+    /** \brief Returns the indicator or caption region. \param point Local position. */
+    QOTIK_WIDGETS_EXPORT PartId hitTest(Point point) const override;
+
 protected:
+    /** \brief Returns borrowed content and the current appearance. */
+    TextOption styleOption() const
+    {
+        TextOption option;
+        initStyleOption(option);
+        option.text = &text.value();
+
+        return option;
+    }
+
+    /** \brief Returns the control variant used for layout and painting. */
+    Control control() const noexcept
+    {
+        return indicatorType() == IndicatorType::Check ? Control::CheckBox : Control::RadioButton;
+    }
+
     /** \brief Returns the shape used for the indicator and its focus. */
     virtual IndicatorType indicatorType() const noexcept
     {

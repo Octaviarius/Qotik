@@ -41,6 +41,12 @@ public:
     QOTIK_WIDGETS_EXPORT void setExpanded(ModelIndex index, bool open);
 
 protected:
+    /** \brief Returns the style ID for the viewport. */
+    Control viewControl() const noexcept override
+    {
+        return Control::TreeView;
+    }
+
     /** \brief Returns the cell at a visual row. \param row Visual row. \param column Column zero. */
     QOTIK_WIDGETS_EXPORT ModelIndex cell(int row, int column) const override;
     /** \brief Returns a visual position or -1. \param index Model cell. */

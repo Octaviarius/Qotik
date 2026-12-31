@@ -150,7 +150,7 @@ void LineEdit::mousePressEvent(const WidgetMouseEvent& e)
         return;
     }
 
-    const int   x   = e.position.x() + scroll - style().metrics.padding;
+    const int x = e.position.x() + scroll - style().partRect(Control::LineEdit, StylePart::Contents, styleOption()).x();
     std::size_t low = 0, high = m_text.size();
     while (low < high)
     {
@@ -177,33 +177,18 @@ void LineEdit::mousePressEvent(const WidgetMouseEvent& e)
 
 void LineEdit::paintEvent(Painter& p)
 {
-    const auto& s = style();
-    s.drawField(p, rect(), states());
-    const auto r = rect().adjusted(s.metrics.padding, 1, -s.metrics.padding, -1);
-    if (r.isEmpty())
+
+    auto       option = styleOption();
+    const auto area   = style().partRect(Control::LineEdit, StylePart::Contents, option);
+    option.cursor     = advance(cursor);
+    option.anchor     = cursor == anchor ? option.cursor : advance(anchor);
+    if (!area.isEmpty())
     {
-        return;
+        scroll = (std::max)(option.cursor - area.width() + 1, (std::min)(scroll, option.cursor));
     }
 
-    const int caret = advance(cursor);
-    scroll          = (std::max)(caret - r.width() + 1, (std::min)(scroll, caret));
-    const int x     = r.x() - scroll;
-    p.save();
-    p.intersectClipRect(r);
-    if (hasFocus() && cursor != anchor)
-    {
-        const int other = advance(anchor);
-        p.fillRect(Rect(x + (std::min)(other, caret), r.y(), std::abs(other - caret), r.height()), s.palette.track);
-    }
-
-    s.drawText(p, {x, r.y(), (std::max)(r.width(), advance(m_text.size()) + 1), r.height()}, states(), m_text);
-    if (hasFocus())
-    {
-        const int height = (std::min)(r.height(), s.textSize("M").height());
-        p.fillRect(Rect(x + caret, (size().height() - height) / 2, 1, height), s.palette.text);
-    }
-
-    p.restore();
+    option.scroll = scroll;
+    style().drawControl(p, Control::LineEdit, option);
 }
 
 LineEdit::~LineEdit() = default;

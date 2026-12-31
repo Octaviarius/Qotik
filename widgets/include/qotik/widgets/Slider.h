@@ -19,8 +19,8 @@ public:
     /** \brief Identifies the track and draggable thumb. */
     enum Region : PartId
     {
-        Track = Body + 1, /**< Track. */
-        Handle            /**< Thumb. */
+        Track  = StylePart::Track, /**< Track. */
+        Handle = StylePart::Handle /**< Thumb. */
     };
 
     /** \brief Creates a focusable slider. \param parent Owner. \param direction Movement axis. */
@@ -43,10 +43,20 @@ public:
     QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
 protected:
-    /** \brief Returns the length of the thumb in pixels. */
-    QOTIK_WIDGETS_EXPORT virtual int handleLength() const;
-    /** \brief Returns the local track bounds. */
-    QOTIK_WIDGETS_EXPORT virtual Rect trackRect() const;
+    /** \brief Returns the style control ID. */
+    virtual Control control() const noexcept
+    {
+        return Control::Slider;
+    }
+
+    /** \brief Returns value and movement parameters. */
+    virtual SliderOption styleOption() const
+    {
+        auto option        = rangeOption();
+        option.orientation = m_direction;
+        return option;
+    }
+
     /** \brief Draws the track and thumb. \param painter Local painter. */
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
     /** \brief Starts dragging. \param event Pointer input. */
@@ -70,6 +80,12 @@ protected:
     }
 
 private:
+    int handleLength() const
+    {
+        const auto r = handleRect();
+        return orientation() == Orientation::Horizontal ? r.width() : r.height();
+    }
+
     int axis(Point p) const
     {
         return m_direction == Orientation::Horizontal ? p.x() : p.y();
