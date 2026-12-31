@@ -92,6 +92,28 @@ void checkDeadlineChanges()
     check(!target.hasPendingEvents());
 }
 
+void checkMixedDeadlines()
+{
+    EventLoop loop;
+    int       delivered = 0;
+    for (int i = 0; i < 4096; ++i)
+    {
+        if (i % 64 == 0)
+        {
+            check(Timer::singleShot(60000 - i, loop, [] { check(false); }));
+        }
+
+        check(Timer::singleShot(0, loop, [&, i] {
+            check(delivered == i);
+            ++delivered;
+        }));
+    }
+
+    check(loop.processEvents());
+    check(delivered == 4096);
+    loop.stop();
+}
+
 void checkWakeup()
 {
     EventLoop          source;
@@ -116,6 +138,7 @@ int main()
 {
     checkTransfers();
     checkDeadlineChanges();
+    checkMixedDeadlines();
     checkWakeup();
 
     return 0;

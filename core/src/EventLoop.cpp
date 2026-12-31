@@ -500,10 +500,12 @@ struct EventLoop::State
             return;
         }
 
-        auto& tasks    = timers.groups[slot - 1]->tasks;
-        auto  inserted = tasks.emplace(key, task);
+        auto& tasks   = timers.groups[slot - 1]->tasks;
+        // A run of equal delays normally arrives in deadline order. The map
+        // still locates earlier deadlines and breaks ties by ticket.
+        auto inserted = tasks.emplace_hint(tasks.end(), key, task);
 
-        if (inserted.first == tasks.begin())
+        if (inserted == tasks.begin())
         {
             timers.reorder(slot - 1);
         }
