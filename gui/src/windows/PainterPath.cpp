@@ -360,4 +360,31 @@ ID2D1Geometry* detail::PathGeometry::get(const PainterPath& path)
 {
     return path.d->native();
 }
+
+bool detail::PathGeometry::equal(const PainterPath& a, const PainterPath& b)
+{
+    const auto& left  = a.d->commands;
+    const auto& right = b.d->commands;
+    if (a.d == b.d)
+    {
+        return true;
+    }
+
+    if (left.size() != right.size())
+    {
+        return false;
+    }
+
+    for (std::size_t i = 0; i < left.size(); ++i)
+    {
+        const auto& x = left[i];
+        const auto& y = right[i];
+        if (x.kind != y.kind || x.end != y.end || x.first != y.first || x.second != y.second)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
 } // namespace qotik

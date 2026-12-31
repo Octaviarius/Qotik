@@ -1,3 +1,4 @@
+#include "Shadow.h"
 #include "Surface.h"
 
 #include <climits>
@@ -186,5 +187,48 @@ void Painter::drawImage(RectF dest, const Image& image)
     detail::checkResult(d->target->CreateBitmapFromWicBitmap(image.d->bitmap.Get(), nullptr, bitmap.GetAddressOf()),
                         "Upload image");
     d->target->DrawBitmap(bitmap.Get(), detail::bounds(dest));
+}
+
+detail::Mask detail::rasterMask(ID2D1Geometry* geometry, RectF area, float scale, Size size)
+{
+    Apartment                  apartment;
+    ComPtr<IWICImagingFactory> wic;
+    checkResult(CoCreateInstance(CLSID_WICImagingFactory,
+                                 nullptr,
+                                 CLSCTX_INPROC_SERVER,
+                                 IID_PPV_ARGS(wic.GetAddressOf())),
+                "Mask factory");
+    ComPtr<IWICBitmap> bitmap;
+    checkResult(wic->CreateBitmap(size.width(),
+                                  size.height(),
+                                  GUID_WICPixelFormat32bppPBGRA,
+                                  WICBitmapCacheOnLoad,
+                                  bitmap.GetAddressOf()),
+                "Mask bitmap");
+    ComPtr<ID2D1RenderTarget> canvas;
+    const auto                props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_SOFTWARE,
+                                                                   D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                                                                                     D2D1_ALPHA_MODE_PREMULTIPLIED),
+                                                                   96,
+                                                                   96);
+    checkResult(factory()->CreateWicBitmapRenderTarget(bitmap.Get(), props, canvas.GetAddressOf()), "Mask target");
+    ComPtr<ID2D1SolidColorBrush> brush;
+    checkResult(canvas->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::White), brush.GetAddressOf()), "Mask brush");
+    canvas->BeginDraw();
+    canvas->Clear(D2D1::ColorF(0u, 0.f));
+    canvas->SetTransform(D2D1::Matrix3x2F(scale, 0, 0, scale, -area.x() * scale, -area.y() * scale));
+    canvas->FillGeometry(geometry, brush.Get());
+    checkResult(canvas->EndDraw(), "Mask rasterization");
+
+    Mask              mask(size.width() * size.height());
+    std::vector<BYTE> data(4 * mask.size());
+    checkResult(bitmap->CopyPixels(nullptr, 4 * size.width(), static_cast<UINT>(data.size()), data.data()),
+                "Mask pixels");
+    for (std::size_t i = 0; i < mask.size(); ++i)
+    {
+        mask[i] = data[i * 4 + 3];
+    }
+
+    return mask;
 }
 } // namespace qotik

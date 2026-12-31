@@ -66,6 +66,16 @@ struct Bevel
     Color dark {0, 0, 0, 105};        /**< Shaded edge. */
 };
 
+/** \brief A colored silhouette with finite blur support. */
+struct Shadow
+{
+    Color  color {0, 0, 0, 90}; /**< Shadow tint and strength. */
+    PointF offset;              /**< Displacement in local pixels. */
+    float  blur   = 0;          /**< Blur extent on each side. Nonpositive selects a vector shadow. */
+    float  spread = 0;          /**< Positive expands an outer shadow or shrinks an inset opening. */
+    bool   inset  = false;      /**< Draw inside the contour above background layers. */
+};
+
 /** \brief Optional effects stored by the caller and shared between boxes.
  * Draw the base fill first, followed by backgrounds in insertion order, then the border.
  */
@@ -75,6 +85,8 @@ struct BoxEffects
 
     const Borders* borders = nullptr; /**< Optional borrowed side pens replacing the uniform border. */
     Outline        outline;           /**< Additional focus or decorative ring. */
+
+    std::vector<Shadow> shadows; /**< Outer shadows below the fill, then inset shadows above it. */
 
     std::vector<BackgroundLayer> backgrounds; /**< Bottom to top. */
 };

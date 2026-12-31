@@ -66,6 +66,7 @@ ID2D1RenderTarget* Window::Private::prepare()
 
 void Window::Private::releaseTarget() noexcept
 {
+    shadows.reset();
     solid.Reset();
     windowTarget.Reset();
 }

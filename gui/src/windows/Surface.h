@@ -2,6 +2,7 @@
 #include "Native.h"
 
 #include <d2d1.h>
+#include <memory>
 #include <qotik/gui/Painter.h>
 #include <vector>
 #include <wrl/client.h>
@@ -44,6 +45,8 @@ namespace detail
         std::size_t masks = 0;
     };
 
+    struct ShadowCache;
+
     struct Surface
     {
         virtual Size               size() const = 0;
@@ -61,8 +64,10 @@ namespace detail
         DrawingState                    state;
         std::vector<DrawingState>       stack;
         std::vector<ComPtr<ID2D1Layer>> masks;
-        Rect                            damage;
-        HRESULT                         result = S_OK;
+        std::shared_ptr<ShadowCache>    shadows;
+
+        Rect    damage;
+        HRESULT result = S_OK;
 
     protected:
         ~Surface() = default;

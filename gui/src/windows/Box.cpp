@@ -1,4 +1,5 @@
 #include "Contours.h"
+#include "Shadow.h"
 #include "Surface.h"
 
 #include <algorithm>
@@ -14,11 +15,29 @@ RectF Box::visualBounds(RectF rect) const
         return {};
     }
 
-    auto bounds = shape.type() == Shape::Type::Path ? shape.outline(rect).bounds() : rect;
+    auto       bounds = shape.type() == Shape::Type::Path ? shape.outline(rect).bounds() : rect;
+    const auto base   = bounds;
+
     if (effects && effects->outline.pen.isEnabled() && !bounds.isEmpty())
     {
         const float gap = (std::max)(0.f, effects->outline.offset + effects->outline.pen.width());
         bounds          = bounds.adjusted(-gap, -gap, gap, gap);
+    }
+
+    if (effects && !base.isEmpty())
+    {
+        for (const auto& shadow : effects->shadows)
+        {
+            if (shadow.inset || !shadow.color.alpha())
+            {
+                continue;
+            }
+
+            const float pad  = (std::max)(0.f, shadow.spread) + (std::max)(0.f, shadow.blur);
+            auto        area = base.adjusted(-pad, -pad, pad, pad);
+            area.translate(shadow.offset.x(), shadow.offset.y());
+            bounds = bounds.united(area);
+        }
     }
 
     return bounds;
@@ -171,6 +190,14 @@ void Painter::drawBox(RectF r, const Box& box)
         }
 
         OpacityGroup group(d->target, opacity);
+        for (const auto& shadow : box.effects->shadows)
+        {
+            if (!shadow.inset)
+            {
+                detail::drawShadow(*d, path, shadow);
+            }
+        }
+
         if (fill)
         {
             fillPath(path, box.background);
@@ -185,6 +212,14 @@ void Painter::drawBox(RectF r, const Box& box)
             else
             {
                 fillPath(path, layer.color);
+            }
+        }
+
+        for (const auto& shadow : box.effects->shadows)
+        {
+            if (shadow.inset)
+            {
+                detail::drawShadow(*d, path, shadow);
             }
         }
 

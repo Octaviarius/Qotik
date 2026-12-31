@@ -10,6 +10,7 @@ namespace detail
     struct PathGeometry
     {
         static ID2D1Geometry* get(const PainterPath& path);
+        static bool           equal(const PainterPath& a, const PainterPath& b);
     };
 
     inline ComPtr<ID2D1PathGeometry> combine(ID2D1Geometry* a, ID2D1Geometry* b, D2D1_COMBINE_MODE mode)
