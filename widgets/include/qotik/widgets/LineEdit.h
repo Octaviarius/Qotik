@@ -3,6 +3,7 @@
  * \brief Single-line input.
  */
 #pragma once
+#include <functional>
 #include <memory>
 #include <qotik/core/Signal.h>
 #include <qotik/widgets/TextModel.h>
@@ -168,6 +169,34 @@ public:
         model->setMaxLength(count);
     }
 
+    /** \brief Changes the check performed on confirmation, allowing intermediate edits.
+     * \param check Owned predicate on UTF-8 text or empty to accept every value. */
+    void setValidator(std::function<bool(const std::string&)> check)
+    {
+        validator = std::move(check);
+    }
+
+    /** \brief Returns whether the current value can be submitted. */
+    bool hasAcceptableInput() const
+    {
+        return !validator || validator(text());
+    }
+
+    /** \brief Emits accepted for valid input and inputRejected otherwise. */
+    void submit()
+    {
+        if (hasAcceptableInput())
+        {
+            accepted();
+        }
+        else
+        {
+            inputRejected();
+        }
+    }
+
+    Signal<> inputRejected; /**< A submission failed the current validation rule. */
+
 protected:
     /** \brief Returns borrowed field content for layout and painting. */
     FieldOption styleOption() const
@@ -208,14 +237,15 @@ protected:
     QOTIK_WIDGETS_EXPORT virtual std::size_t positionAt(Point point) const;
 
 private:
-    std::string                hint;
-    bool                       readOnly = false, password = false;
-    void                       replace(const std::string& value);
-    std::shared_ptr<TextModel> source;
-    Connection                 connection;
-    TextCursor                 cursor;
-    int                        scroll   = 0;
-    bool                       dragging = false;
+    std::function<bool(const std::string&)> validator;
+    std::string                             hint;
+    bool                                    readOnly = false, password = false;
+    void                                    replace(const std::string& value);
+    std::shared_ptr<TextModel>              source;
+    Connection                              connection;
+    TextCursor                              cursor;
+    int                                     scroll   = 0;
+    bool                                    dragging = false;
 };
 
 /** \} */

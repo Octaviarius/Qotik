@@ -32,7 +32,7 @@ public:
         m_buttons.clicked.connect([this](Role role) {
             if (role == Role::Accept)
             {
-                accept();
+                m_field.submit();
             }
             else
             {
@@ -71,6 +71,12 @@ public:
     const std::string& text() const noexcept
     {
         return m_field.text();
+    }
+
+    /** \brief Returns the owned input field for validation and presentation settings. */
+    LineEdit& field() noexcept
+    {
+        return m_field;
     }
 
 private:

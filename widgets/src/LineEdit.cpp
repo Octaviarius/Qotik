@@ -143,7 +143,7 @@ void LineEdit::keyPressEvent(const KeyEvent& e)
     switch (e.key)
     {
         case KeyEvent::Enter:
-            accepted();
+            submit();
             return;
         case KeyEvent::Escape:
             canceled();
