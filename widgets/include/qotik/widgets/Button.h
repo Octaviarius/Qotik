@@ -5,6 +5,7 @@
 #pragma once
 
 #include <qotik/core/Property.h>
+#include <qotik/widgets/Menu.h>
 #include <qotik/widgets/Pressable.h>
 #include <qotik/widgets/Widgets.h>
 
@@ -31,7 +32,29 @@ public:
         text = value;
     }
 
-    /** \brief Returns text size plus padding and minimum height. */
+    /** \brief Attaches a menu to the entire button.
+     *
+     * A click, Space or Enter opens the menu before clicked is emitted.
+     * Down and Alt+Down open it without activating the button.
+     * Replacing or clearing the menu closes it and leaves its ownership unchanged.
+     * Clear the attachment before transferring a menu to another parent.
+     * \param menu A direct child of this button, or null to clear the attachment.
+     * \throws std::invalid_argument If the menu belongs to a different parent.
+     */
+    QOTIK_WIDGETS_EXPORT void setMenu(Menu* menu);
+
+    /** \brief Returns the attached menu, or null if none is attached. */
+    Menu* menu() const noexcept
+    {
+        return m_menu && m_menu->parent() == this ? m_menu : nullptr;
+    }
+
+    /** \brief Opens the attached menu at this button without a click.
+     * \return True if the menu is open. Requires a visible, enabled button in a window and a nonempty, enabled menu.
+     */
+    QOTIK_WIDGETS_EXPORT bool showMenu();
+
+    /** \brief Returns text size plus padding, the optional menu arrow and minimum height. */
     QOTIK_WIDGETS_EXPORT Size sizeHint() const override;
 
     /** \brief Returns Body inside the styled outline. \param point Local pixel. */
@@ -97,12 +120,27 @@ public:
     Signal<bool> toggled; /**< Emitted before clicked on a user toggle. */
 
 protected:
-    /** \brief Changes the latched state on successful activation. */
+    /** \brief Accepts Enter for menu buttons alongside Space. \param event Initial key press. */
+    bool isActivationKey(const KeyEvent& event) const override
+    {
+        return Pressable::isActivationKey(event)
+            || (event.key == KeyEvent::Enter && !event.alt && !event.control && menu());
+    }
+
+    /** \brief Opens the attached menu on Down or Alt+Down. \param event Key input. */
+    QOTIK_WIDGETS_EXPORT void keyPressEvent(const KeyEvent& event) override;
+
+    /** \brief Changes the latched state and opens any attached menu on activation. */
     void activate() override
     {
         if (checkable)
         {
             setChecked(!isChecked());
+        }
+
+        if (m_menu)
+        {
+            showMenu();
         }
     }
 
@@ -111,7 +149,7 @@ protected:
     {
         TextOption option;
         initStyleOption(option);
-        if (isChecked())
+        if (isChecked() || (menu() && m_menu->isOpen()))
         {
             option.states.setFlag(State::Pressed, true);
         }
@@ -126,6 +164,10 @@ protected:
     QOTIK_WIDGETS_EXPORT void paintEvent(Painter& painter) override;
 
 private:
+    friend class Menu;
+    void bindMenu(Menu* menu);
+
+    Menu*         m_menu    = nullptr;
     bool          checkable = false;
     IconPlacement m_icon;
 };

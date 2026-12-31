@@ -1,4 +1,6 @@
+#include <qotik/widgets/Button.h>
 #include <qotik/widgets/Menu.h>
+#include <system_error>
 
 namespace qotik
 {
@@ -7,7 +9,24 @@ Menu::Menu(Widget* owner)
 {
 }
 
-Menu::~Menu() = default;
+Menu::~Menu()
+{
+    if (m_button)
+    {
+        try
+        {
+            m_button->bindMenu(nullptr);
+            if (isOpen() && window())
+            {
+                window()->update();
+            }
+        }
+        catch (const std::system_error&)
+        {
+            // Keep the menu detached even if the native host cannot repaint.
+        }
+    }
+}
 
 void Menu::addAction(const std::shared_ptr<Action>& action)
 {
@@ -84,6 +103,18 @@ void Menu::select(int row)
     window()->update();
 }
 
+void Menu::dismiss()
+{
+    if (m_button && parent() == m_button && m_button->isFocusable())
+    {
+        m_button->setFocus();
+    }
+    else
+    {
+        close();
+    }
+}
+
 void Menu::activate()
 {
     const int index = m_index - (m_level != this);
@@ -106,7 +137,7 @@ void Menu::activate()
     }
 
     auto command = entry.action;
-    close();
+    dismiss();
     command->trigger();
 }
 
@@ -187,6 +218,9 @@ void Menu::keyPressEvent(const KeyEvent& event)
         case KeyEvent::Down:
             select((m_index + 1) % rows());
             break;
+        case KeyEvent::Escape:
+            dismiss();
+            break;
         case KeyEvent::Left:
             if (m_level != this)
             {
@@ -194,7 +228,7 @@ void Menu::keyPressEvent(const KeyEvent& event)
             }
             else
             {
-                close();
+                dismiss();
             }
 
             break;

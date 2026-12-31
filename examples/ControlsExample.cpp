@@ -472,6 +472,16 @@ private:
         allowReset.setChecked(true);
         allowReset.toggled.connect([this](bool on) { reset.setEnabled(on); });
         reset.setText("Reset");
+        presets.setText("Set count");
+        presets.setMenu(&counts);
+        for (int value : {0, 10, 100})
+        {
+            counts.addAction(std::to_string(value))->triggered.connect([this, value] {
+                clicks = value;
+                counter.setText("Count   " + std::to_string(clicks));
+            });
+        }
+
         counter.setText("Count   0");
         increment.clicked.connect([this] { counter.setText("Count   " + std::to_string(++clicks)); });
         reset.clicked.connect([this] {
@@ -624,6 +634,8 @@ private:
     Button                       increment {&buttons.content()};
     CheckBox                     allowReset {&buttons.content()};
     Button                       reset {&buttons.content()};
+    Button                       presets {&buttons.content()};
+    Menu                         counts {&presets};
     Label                        counter {&buttons.content()};
     int                          clicks = 0;
     Label                        subjectLabel {&fields.content()};

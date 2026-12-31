@@ -251,6 +251,14 @@ void WidgetWindow::route(const MouseEvent& event, MouseHandler handler)
     const auto hit = widgetAt(event.position);
     if (handler == &Widget::mousePressEvent && m_focus && hit.widget != m_focus && !m_focus->popupRect().isEmpty())
     {
+        // Consume a second press on the opener so its release cannot reopen the menu.
+        if (event.button == MouseButton::Left && hit.widget && hit.widget == m_focus->parent()
+            && hit.widget->states().testFlag(State::HasMenu))
+        {
+            changeFocus(hit.widget);
+            return;
+        }
+
         changeFocus(nullptr);
     }
 

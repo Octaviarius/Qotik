@@ -24,7 +24,8 @@ enum class State : unsigned
     Selected = 64,  /**< Selected in a collection. */
     Bordered = 128, /**< Draw a frame border. */
     ReadOnly = 256, /**< Editing is disabled. */
-    Default  = 512  /**< Default action. */
+    Default  = 512, /**< Default action. */
+    HasMenu  = 1024 /**< The entire button opens an attached menu. */
 };
 
 /** \brief Combination of state flags. */

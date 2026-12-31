@@ -376,6 +376,15 @@ void CommonStyle::drawControl(Painter& p, Control control, const StyleOption& o)
                 label.alignment = Alignment::Center;
                 label.role      = TextRole::OnAccent;
                 drawPrimitive(p, Primitive::Text, label);
+                if (o.states.testFlag(State::HasMenu))
+                {
+                    MarkOption arrow(o);
+                    arrow.element   = Primitive::Button;
+                    arrow.direction = Direction::Down;
+                    arrow.rect      = part(StylePart::Arrow);
+                    drawPrimitive(p, Primitive::Arrow, arrow);
+                }
+
                 focus(Primitive::Button, o.rect);
             }
             else if (control == Control::Item)

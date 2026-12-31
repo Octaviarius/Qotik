@@ -109,6 +109,20 @@ Rect Style::partRect(Control control, PartId part, const StyleOption& option) co
         case Control::ToolButton:
         case Control::MenuItem:
         case Control::Item:
+            if (control == Control::Button && option.states.testFlag(State::HasMenu))
+            {
+                const int width = (std::min)(indicator, (std::max)(0, r.width() - 2 * pad));
+                if (part == StylePart::Arrow)
+                {
+                    return {r.right() - pad - width, r.y() + (r.height() - width) / 2, width, width};
+                }
+
+                if (part == StylePart::Contents)
+                {
+                    return r.adjusted(pad, 0, -pad - width - int(metric(Metric::Spacing)), 0).intersected(r);
+                }
+            }
+
             if (part == StylePart::Contents)
             {
                 return r.adjusted(pad, 0, -pad, 0);
@@ -270,6 +284,11 @@ Size Style::sizeFromContents(Control control, Size size, const StyleOption& opti
     {
         case Control::Button:
         case Control::ToolButton:
+            if (control == Control::Button && option.states.testFlag(State::HasMenu))
+            {
+                size = {size.width() + side + int(metric(Metric::Spacing)), (std::max)(size.height(), side)};
+            }
+
             return {size.width() + 4 * pad, (std::max)(int(metric(Metric::MinimumHeight)), size.height() + 2 * pad)};
         case Control::CheckBox:
         case Control::RadioButton:

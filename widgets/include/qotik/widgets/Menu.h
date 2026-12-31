@@ -10,6 +10,8 @@
 
 namespace qotik
 {
+class Button;
+
 /** \addtogroup widgets */
 /** \{ */
 
@@ -51,6 +53,9 @@ protected:
     QOTIK_WIDGETS_EXPORT void wheelEvent(const WidgetMouseEvent& event) override;
 
 private:
+    friend class Button;
+    Button* m_button = nullptr;
+
     struct Entry
     {
         std::shared_ptr<Action> action;
@@ -67,6 +72,7 @@ private:
     bool               enter(Menu* level);
     void               select(int row);
     void               activate();
+    void               dismiss();
 };
 
 /** \} */
