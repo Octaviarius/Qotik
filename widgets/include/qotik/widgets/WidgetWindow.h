@@ -3,10 +3,12 @@
  * \brief Native window hosting one widget tree.
  */
 #pragma once
-
+#include <memory>
 #include <qotik/gui/Window.h>
+#include <qotik/widgets/Shortcut.h>
 #include <qotik/widgets/Widget.h>
 #include <qotik/widgets/Widgets.h>
+#include <vector>
 
 namespace qotik
 {
@@ -47,6 +49,14 @@ public:
     {
         return m_focus;
     }
+
+    /** \brief Registers a weak binding. The first enabled match wins.
+     * \param shortcut Binding to observe until the last owner releases it.
+     */
+    QOTIK_WIDGETS_EXPORT void addShortcut(const std::shared_ptr<Shortcut>& shortcut);
+
+    /** \brief Stops observing one binding. \param shortcut Binding to remove. */
+    QOTIK_WIDGETS_EXPORT void removeShortcut(const std::shared_ptr<Shortcut>& shortcut);
 
 protected:
     /** \brief Delivers text to the focus widget. \param text UTF-8 input. */
@@ -103,6 +113,8 @@ private:
 
     bool m_layoutPending = true;
     void requestLayout();
+
+    std::vector<std::weak_ptr<Shortcut>> m_shortcuts;
 
     Widget m_root;
 };

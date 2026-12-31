@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <qotik/gui/Painter.h>
 #include <qotik/widgets/WidgetWindow.h>
 
@@ -307,8 +308,38 @@ void WidgetWindow::visit(Widget& node, Traversal& order)
     }
 }
 
+void WidgetWindow::removeShortcut(const std::shared_ptr<Shortcut>& shortcut)
+{
+    auto remove = [&](const std::weak_ptr<Shortcut>& entry) { return entry.expired() || entry.lock() == shortcut; };
+    m_shortcuts.erase(std::remove_if(m_shortcuts.begin(), m_shortcuts.end(), remove), m_shortcuts.end());
+}
+
+void WidgetWindow::addShortcut(const std::shared_ptr<Shortcut>& shortcut)
+{
+    removeShortcut(shortcut);
+    if (shortcut)
+    {
+        m_shortcuts.emplace_back(shortcut);
+    }
+}
+
 void WidgetWindow::keyPressEvent(const KeyEvent& event)
 {
+
+    for (const auto& entry : m_shortcuts)
+    {
+        auto shortcut = entry.lock();
+        if (shortcut && shortcut->matches(event))
+        {
+            if (!event.repeat || shortcut->autoRepeat)
+            {
+                shortcut->activated();
+            }
+
+            return;
+        }
+    }
+
     if (event.key == KeyEvent::Tab && !event.control && !event.alt)
     {
         Traversal order;
