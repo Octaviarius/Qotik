@@ -299,7 +299,7 @@ styles as each control lands. Use one branch per feature.
 | MODAL-121 ✓ | Manage window modality without nested event loops. |
 | DIALOG-122 ✓ | Deliver accept, reject and close results through signals. |
 | DIALOGBOX-123 ✓ | Arrange standard dialog actions by role. |
-| MESSAGEBOX-124 | Show information, questions and errors. |
+| MESSAGEBOX-124 ✓ | Show information, questions and errors. |
 | FILEDIALOG-125 | Request native open and save dialogs asynchronously. |
 | INPUTDIALOG-126 | Collect a value and signal the result. |
 
