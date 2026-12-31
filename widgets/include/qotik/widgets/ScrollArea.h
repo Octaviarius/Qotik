@@ -57,6 +57,22 @@ public:
         return style().visualBounds(Control::ScrollArea, option);
     }
 
+    /** \brief Fits the content to the viewport while preserving its preferred size.
+     * \param enabled True to recompute on layout. Explicit setContentSize() disables fitting.
+     */
+    void setAutoFit(bool enabled)
+    {
+        m_fit = enabled;
+        arrange();
+        updateGeometry();
+    }
+
+    /** \brief Returns whether automatic sizing is active. */
+    bool autoFit() const noexcept
+    {
+        return m_fit;
+    }
+
 protected:
     /** \brief Draws the viewport background. \param painter Local painter. */
     void paintEvent(Painter& painter) override
@@ -82,7 +98,18 @@ protected:
     /** \brief Routes scrolling to the available axis. \param event Wheel input. */
     QOTIK_WIDGETS_EXPORT void wheelEvent(const WidgetMouseEvent& event) override;
 
+    /** \brief Remeasures the content after a layout request. */
+    void layoutEvent() override
+    {
+        if (m_fit)
+        {
+            arrange();
+        }
+    }
+
 private:
+    bool m_fit = false;
+
     QOTIK_WIDGETS_EXPORT void arrange();
     void                      reposition();
     Widget                    m_viewport {this};

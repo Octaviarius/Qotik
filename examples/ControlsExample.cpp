@@ -115,6 +115,10 @@ public:
         SizePolicy growing;
         growing.vertical = Policy::Expanding;
         views.setSizePolicy(growing);
+        SizePolicy minimum;
+        minimum.minimum = {760, 410};
+        area.content().setSizePolicy(minimum);
+        area.setAutoFit(true);
         tabs.setSizePolicy(growing);
         tabs.addTab(area, "Controls");
         tabs.addTab(panes, "Containers");
@@ -159,16 +163,6 @@ public:
         resize(980, 660);
     }
 
-    void layoutWidgets() override
-    {
-        root().activateLayout();
-        const auto viewport = area.size();
-        const int  width    = (std::max)(viewport.width(), 760);
-        const int  height   = (std::max)(viewport.height(),
-                                         controls.preferredSize().height() + position.preferredSize().height() + 238);
-        area.setContentSize({width, height});
-    }
-
     bool verify()
     {
         const auto names = StyleRegistry::names();
@@ -179,7 +173,6 @@ public:
             {
                 tabs.setCurrentIndex(page);
                 styles.setCurrentIndex(i);
-                layoutWidgets();
                 root().activateLayout();
                 if (styles.currentText() != names[i] || &list.style() != theme.get()
                     || (!page && area.verticalBar().isVisible()))
@@ -273,7 +266,6 @@ public:
 
         tabs.setCurrentIndex(0);
         resize(640, 420);
-        layoutWidgets();
         root().activateLayout();
         return area.horizontalBar().isVisible() && area.verticalBar().isVisible();
     }

@@ -12,6 +12,7 @@ ScrollArea::ScrollArea(Widget* parent)
 
 void ScrollArea::setContentSize(Size extent)
 {
+    m_fit = false;
     m_content.resize(extent);
     arrange();
 }
@@ -39,7 +40,7 @@ void ScrollArea::wheelEvent(const WidgetMouseEvent& event)
 
 void ScrollArea::arrange()
 {
-    const auto content = m_content.size();
+    auto      content = m_fit ? m_content.preferredSize() : m_content.size();
     const int bar = (std::min)(int(style().metric(Metric::IndicatorSize)), (std::min)(size().width(), size().height()));
     int       w = size().width(), h = size().height();
     bool      vertical    = content.height() > h;
@@ -53,6 +54,12 @@ void ScrollArea::arrange()
     if (vertical)
     {
         w -= bar;
+    }
+
+    if (m_fit)
+    {
+        content = Size((std::max)(w, content.width()), (std::max)(h, content.height()));
+        m_content.resize(content);
     }
 
     m_viewport.resize({w, h});

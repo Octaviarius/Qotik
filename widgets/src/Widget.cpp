@@ -580,6 +580,7 @@ void Widget::setLayout(std::unique_ptr<Layout> layout)
 
 void Widget::activateLayout()
 {
+    layoutEvent();
     if (m_layout)
     {
         m_layout->apply(*this);

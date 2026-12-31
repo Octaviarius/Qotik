@@ -314,7 +314,7 @@ styles as each control lands. Use one branch per feature.
 | SPLITTER-131 ✓ | Resize adjacent panes interactively. |
 | TABBAR-132 ✓ | Navigate selectable tabs. |
 | TABWIDGET-133 ✓ | Bind tabs to stacked pages. |
-| SCROLLFIT-134 | Derive scroll extents from content. |
+| SCROLLFIT-134 ✓ | Derive scroll extents from content. |
 
 ### Stage 5 - Text editing (P0)
 

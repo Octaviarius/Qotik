@@ -427,6 +427,13 @@ protected:
         return false;
     }
 
+    /** \brief Prepares geometry before applying this node's layout and descending into children.
+     * Keep the tree stable. Repeated passes at the same size must be idempotent.
+     */
+    virtual void layoutEvent()
+    {
+    }
+
 private:
     void detach() noexcept;
 
