@@ -110,7 +110,7 @@ int main()
         }
 
         fingerprints.push_back(std::move(pixels));
-        if (name == "Neumorphism" || name == "Glassmorphism")
+        if (name == "Neumorphism" || name == "Glassmorphism" || name == "Brutalism")
         {
             button.states.setFlag(State::Pressed, true);
             if (bounds == button.rect || style->visualBounds(Control::Button, button) != button.rect)

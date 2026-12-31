@@ -9,12 +9,18 @@ namespace detail
     public:
         NeumorphicStyle()
         {
-            neutral        = true;
-            metrics.radius = 13;
-            palette.window = palette.panel = palette.field = Color::fromRgb(0xe4eaf3);
-            palette.text = palette.caret = Color::fromRgb(0x334463);
-            palette.track                = Color::fromRgb(0xd0d8e6);
-            accent(Color::fromRgb(0x526bd8));
+            neutral           = true;
+            metrics.radius    = 13;
+            progressThickness = 10;
+            palette.window = palette.panel = palette.field = Color::fromRgb(0xe9ebef);
+            palette.text = palette.caret = Color::fromRgb(0x555c69);
+            palette.track                = Color::fromRgb(0xd8dce2);
+            accent(Color::fromRgb(0x0d4bff));
+        }
+
+        Color checkInk(const Palette& c, States st) const override
+        {
+            return st.testFlag(State::Enabled) ? c.text : c.muted;
         }
 
         Shape shape(Primitive key, Rect r) const override
@@ -37,10 +43,20 @@ namespace detail
                 {
                     const bool inset = pressed(st);
                     b.background     = st.testFlag(State::Hovered) ? mix(c.panel, c.accent.color(st), 6) : c.panel;
-                    if (st.testFlag(State::Enabled))
+                    if (surface.embedded && !inset)
                     {
-                        const float d = inset ? 3.f : 5.f;
-                        surface.shadow(alpha(shade, 92), {d, d}, 10, inset);
+                        surface.shade(o.rect,
+                                      {
+                                          {0,   light},
+                                          {1, c.track}
+                        });
+
+                        b.border = Pen(mix(c.track, c.text, 14), 1);
+                    }
+                    else if (st.testFlag(State::Enabled))
+                    {
+                        const float d = inset ? 3.f : 4.f;
+                        surface.shadow(alpha(shade, 63), {d, d}, 10, inset);
                         surface.shadow(alpha(light, 230), {-d, -d}, 10, inset);
                     }
 
@@ -53,13 +69,47 @@ namespace detail
                     surface.shadow(alpha(shade, 88), {2, 2}, 6, true);
                     surface.shadow(alpha(light, 215), {-2, -2}, 6, true);
                     return true;
+                case Primitive::Progress:
+                {
+                    const auto* range    = styleOptionCast<SliderOption>(o);
+                    const auto  start    = c.accent.color(st);
+                    const bool  standard = c.accent.normal == palette.accent.normal;
+                    const auto  end      = !st.testFlag(State::Enabled) ? start :
+                                           standard                     ? Color::fromRgb(0x37ced9) :
+                                                                          c.accent.hovered;
+                    surface.shade(o.rect,
+                                  {
+                                      {0, start},
+                                      {1,   end}
+                    },
+                                  !range || range->orientation == Orientation::Horizontal);
+                    return true;
+                }
+
                 case Primitive::Indicator:
                 case Primitive::Handle:
-                    b.background = id == Primitive::Handle || st.testFlag(State::Checked) ? c.accent.color(st) :
-                                                                                            c.track;
-                    surface.shadow(alpha(shade, 120), {1, 1}, 4, true);
-                    surface.shadow(alpha(light, 150), {-1, -1}, 4, true);
+                {
+                    const bool inset = id == Primitive::Indicator ? st.testFlag(State::Checked) : pressed(st);
+                    b.background     = st.testFlag(State::Hovered) ? mix(c.panel, c.accent.color(st), 8) : c.panel;
+                    if (inset)
+                    {
+                        surface.shadow(alpha(shade, 93), {1, 1}, 4, true);
+                        surface.shadow(alpha(light, 215), {-1, -1}, 4, true);
+                    }
+                    else
+                    {
+                        surface.shade(o.rect,
+                                      {
+                                          {0,   light},
+                                          {1, c.track}
+                        });
+
+                        b.border = Pen(mix(c.track, c.text, 14), 1);
+                    }
+
                     return true;
+                }
+
                 default:
                     return false;
             }
@@ -71,22 +121,29 @@ namespace detail
     public:
         GlassStyle()
         {
-            neutral        = true;
-            metrics.radius = 12;
-            palette.window = Color::fromRgb(0x294282);
-            palette.panel  = Color::fromRgb(0x253762);
-            palette.field  = Color::fromRgb(0x1d2b56);
+            neutral           = true;
+            metrics.radius    = 14;
+            progressThickness = 8;
+            palette.window    = Color::fromRgb(0x1052b7);
+            palette.panel     = Color::fromRgb(0x175cba);
+            palette.field     = Color::fromRgb(0x093980);
             palette.text = palette.caret = Color::White;
-            palette.muted                = Color::fromRgb(0xc3d1ef);
-            palette.border               = alpha(Color::White, 144);
+            palette.muted                = Color::fromRgb(0xdbefff);
+            palette.border               = alpha(Color::White, 62);
             palette.track                = alpha(Color::White, 68);
             palette.onAccent = palette.onSelection = palette.field;
             palette.textSelection                  = Color::fromRgb(0x356cb1);
-            accent(Color::fromRgb(0x89faff));
+            accent(Color::fromRgb(0x99f4ff));
+            palette.focus = Color::White;
         }
 
         Shape shape(Primitive key, Rect r) const override
         {
+            if (key == Primitive::Button || key == Primitive::Field)
+            {
+                return Shape::capsule();
+            }
+
             return key == Primitive::Indicator ? Shape::rectangle(6) : Style::shape(key, r);
         }
 
@@ -103,24 +160,38 @@ namespace detail
                 {
                     const bool down  = pressed(st);
                     const bool hover = st.testFlag(State::Hovered) && st.testFlag(State::Enabled);
-                    const auto glass = alpha(c.text, down ? 18 : hover ? 104 : 62);
-                    b.background     = alpha(c.field, down ? 149 : id == Primitive::Field ? 110 : 74);
+                    const auto glint = alpha(c.text, down ? 24 : hover ? 116 : 78);
+                    b.background     = alpha(c.field, down ? 158 : id == Primitive::Field ? 108 : 54);
                     surface.shade(o.rect,
                                   {
-                                      {0, glass},
-                                      {1, alpha(glass, 12)}
-                    });
+                                      {0, glint},
+                                      {1, alpha(c.accent.normal, down ? 20 : 54)}
+                    },
+                                  true);
+
+                    if (surface.embedded)
+                    {
+                        b.shape = Shape::rectangle(5);
+                    }
 
                     b.border                = Pen(hover ? c.text : c.border, 1);
                     surface.fx.backdropBlur = 12;
                     if (id == Primitive::Button)
                     {
-                        surface.shadow(alpha(c.field, 110), {0, 3}, 8, down);
+                        surface.shadow(alpha(c.field, 94), {0, 4}, 10, down);
                     }
 
                     return true;
                 }
 
+                case Primitive::Progress:
+                    surface.shade(o.rect,
+                                  {
+                                      {0,             c.text},
+                                      {1, c.accent.color(st)}
+                    },
+                                  true);
+                    return true;
                 case Primitive::Handle:
                     b.background = c.text;
                     b.border     = Pen(c.accent.color(st), 2);

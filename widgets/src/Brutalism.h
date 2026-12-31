@@ -13,16 +13,19 @@ namespace detail
             metrics.radius      = 0;
             metrics.focusWidth  = 2;
             metrics.borderWidth = 2;
-            palette.window      = Color::fromRgb(0xfff8e9);
-            palette.text        = Color::fromRgb(0x171522);
+            palette.window      = Color::fromRgb(0xffde18);
+            palette.text        = Color::fromRgb(0x121212);
             palette.onAccent    = palette.text;
             palette.onSelection = palette.text;
             palette.border      = palette.text;
             palette.track       = Color::White;
-            accent(Color::fromRgb(0xffd536));
-            palette.accent.hovered = Color::fromRgb(0xffb83c);
-            palette.accent.pressed = Color::fromRgb(0xff9867);
+            accent(Color::fromRgb(0xc4f64f));
+            palette.accent.hovered = Color::fromRgb(0xd3ff72);
+            palette.accent.pressed = Color::fromRgb(0xade037);
             palette.focus          = Color::fromRgb(0x7244fb);
+            palette.muted          = Color::fromRgb(0x464646);
+            font                   = Font("Arial", 15);
+            font.setBold(true);
         }
 
         Shape shape(Primitive key, Rect) const override
@@ -46,9 +49,12 @@ namespace detail
             {
                 case Primitive::Button:
                 {
-                    b.background       = c.accent.color(states);
-                    const float amount = pressed(states) ? 1.f : 4.f;
-                    surface.shadow(ink, {amount, amount});
+                    b.background = c.accent.color(states);
+                    if (!pressed(states))
+                    {
+                        surface.shadow(ink, {2, 2});
+                    }
+
                     return true;
                 }
 

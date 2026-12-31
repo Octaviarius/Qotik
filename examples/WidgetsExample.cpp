@@ -34,16 +34,16 @@ protected:
             {                    0,                             0},
             {                    w,                             h},
             0,
-            {{0, palette().window}, {1, Color::fromRgb(0x671f86)}}
+            {{0, palette().window}, {1, Color::fromRgb(0x0db6db)}}
         };
 
         painter.fillPath(Shape::rectangle().outline(bounds), sky);
         painter.setPen(Color::Transparent);
-        painter.setBrush(Color::fromRgb(0x13859d));
+        painter.setBrush(Color::fromRgb(0x19c4e3));
         painter.drawEllipse({w * .58f, -h * .21f, w * .56f, h * .70f});
-        painter.setBrush(Color::fromRgb(0xbe526f));
+        painter.setBrush(Color::fromRgb(0x156fe1));
         painter.drawEllipse({-w * .10f, h * .33f, w * .53f, h * .52f});
-        painter.setBrush(Color::fromRgb(0x6439c7));
+        painter.setBrush(Color::fromRgb(0x108be8));
         painter.drawEllipse({w * .32f, h * .46f, w * .48f, h * .52f});
     }
 };

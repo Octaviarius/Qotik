@@ -99,6 +99,7 @@ windows or `setStyle()` for a subtree. Reinstall after editing style values.
 `WidgetsExample.exe "XP Luna"` to start with a particular style. The display
 names below are also the exact, case-sensitive registry keys. These are Qotik
 interpretations drawn with `Painter`. They use no native theme libraries.
+See the [visual references](docs/StyleReferences.md) for each design.
 
 | Family | Keys |
 |---|---|
