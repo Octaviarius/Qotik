@@ -284,7 +284,7 @@ styles as each control lands. Use one branch per feature.
 
 | Feature | Deliverable |
 |---|---|
-| SEPARATOR-114 | Draw horizontal and vertical separators. |
+| SEPARATOR-114 ✓ | Draw horizontal and vertical separators. |
 | MENU-115 | Present action menus and nested submenus. |
 | MENUBAR-116 | Navigate top-level menus. |
 | TOOLBUTTON-117 | Present actions as compact icon buttons. |
