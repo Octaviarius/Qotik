@@ -41,5 +41,29 @@ int main()
         return 5;
     }
 
+    const std::string value = u8"one \U0001f600 two three";
+    const TextLayout  retained(value, font);
+    const auto        caret     = retained.caret(8);
+    const auto        selection = retained.selection(4, 8);
+    const TextLayout  reused(value, font);
+    const TextLayout  narrow(value, font, caret.x());
+    const TextLayout  large(value, Font("", 48));
+    if (narrow.size().height() <= retained.size().height() || large.size() == reused.size() || selection.empty())
+    {
+        return 6;
+    }
+
+    for (int i = 0; i < 80; ++i)
+    {
+        TextLayout(std::to_string(i), font);
+    }
+
+    const TextLayout fresh(value, font);
+    if (retained.caret(8) != caret || reused.selection(4, 8) != selection || fresh.caret(8) != caret
+        || fresh.size() != retained.size() || reused.hitTest({caret.x(), caret.y() + 1}) != 8)
+    {
+        return 7;
+    }
+
     return 0;
 }

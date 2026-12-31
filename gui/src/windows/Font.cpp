@@ -149,7 +149,7 @@ namespace
 
             if (cacheable)
             {
-                constexpr std::size_t capacity = 32;
+                constexpr std::size_t capacity = 64;
                 Line                  entry {font, text, area, alignment, result};
                 if (lines.size() < capacity)
                 {
@@ -217,6 +217,7 @@ namespace
 void detail::releaseFonts() noexcept
 {
     engine.lines.clear();
+    engine.widths.clear();
     engine.nextLine = 0;
     engine.format.Reset();
     engine.factory.Reset();
@@ -299,7 +300,7 @@ TextLayout::TextLayout(const std::string& text, const Font& font, float width)
     }
 
     auto data    = std::make_shared<Data>();
-    data->layout = engine.layout(font, text, width, 0);
+    data->layout = width > 0 ? engine.layout(font, text, width, 0) : engine.line(font, text);
     if (width > 0)
     {
         checkResult(data->layout->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP), "SetWordWrapping");
