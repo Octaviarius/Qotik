@@ -15,6 +15,19 @@ namespace
 
     struct TextEngine
     {
+
+        struct Line
+        {
+            Font                      font;
+            std::string               text;
+            SizeF                     area;
+            Alignment                 alignment;
+            ComPtr<IDWriteTextLayout> layout;
+        };
+
+        std::vector<Line> lines;
+        std::size_t       nextLine = 0;
+
         ComPtr<IDWriteFactory>    factory;
         ComPtr<IDWriteTextFormat> format;
         Font                      selected;
@@ -86,10 +99,58 @@ namespace
             return result;
         }
 
+        // Only cache short, immutable single lines. Editable paragraphs configure
+        // wrapping on their own independent layouts.
+        ComPtr<IDWriteTextLayout> line(const Font&        font,
+                                       const std::string& text,
+                                       SizeF              area      = {},
+                                       Alignment          alignment = Alignment::Left)
+        {
+            detail::application();
+            const bool cacheable = text.size() <= 128 && text.find_first_of("\r\n") == std::string::npos;
+            if (cacheable)
+            {
+                for (const auto& item : lines)
+                {
+                    if (item.area == area && item.alignment == alignment && item.text == text && item.font == font)
+                    {
+                        return item.layout;
+                    }
+                }
+            }
+
+            auto result = layout(font, text, area.width(), area.height());
+            if (!area.isEmpty())
+            {
+                const auto horizontal = alignment == Alignment::Center ? DWRITE_TEXT_ALIGNMENT_CENTER :
+                                        alignment == Alignment::Right  ? DWRITE_TEXT_ALIGNMENT_TRAILING :
+                                                                         DWRITE_TEXT_ALIGNMENT_LEADING;
+                checkResult(result->SetTextAlignment(horizontal), "SetTextAlignment");
+                checkResult(result->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER), "SetParagraphAlignment");
+            }
+
+            if (cacheable)
+            {
+                constexpr std::size_t capacity = 32;
+                Line                  entry {font, text, area, alignment, result};
+                if (lines.size() < capacity)
+                {
+                    lines.push_back(std::move(entry));
+                }
+                else
+                {
+                    lines[nextLine] = std::move(entry);
+                    nextLine        = (nextLine + 1) % capacity;
+                }
+            }
+
+            return result;
+        }
+
         DWRITE_TEXT_METRICS measure(const Font& font, const std::string& text)
         {
             DWRITE_TEXT_METRICS metrics;
-            checkResult(layout(font, text, 0, 0)->GetMetrics(&metrics), "GetMetrics");
+            checkResult(line(font, text)->GetMetrics(&metrics), "GetMetrics");
             return metrics;
         }
     };
@@ -99,6 +160,8 @@ namespace
 
 void detail::releaseFonts() noexcept
 {
+    engine.lines.clear();
+    engine.nextLine = 0;
     engine.format.Reset();
     engine.factory.Reset();
 }
@@ -108,7 +171,7 @@ FontMetrics::FontMetrics(const Font& font)
 {
     DWRITE_LINE_METRICS metrics;
     UINT32              count = 0;
-    checkResult(engine.layout(font, "Hg", 0, 0)->GetLineMetrics(&metrics, 1, &count), "GetLineMetrics");
+    checkResult(engine.line(font, "Hg")->GetLineMetrics(&metrics, 1, &count), "GetLineMetrics");
     m_ascent = metrics.baseline;
     m_height = metrics.height;
 }
@@ -141,12 +204,8 @@ void Painter::drawText(RectF rect, Alignment alignment, const std::string& text)
         return;
     }
 
-    auto       layout     = engine.layout(d->state.font, text, rect.width(), rect.height());
-    const auto horizontal = alignment == Alignment::Center ? DWRITE_TEXT_ALIGNMENT_CENTER :
-                            alignment == Alignment::Right  ? DWRITE_TEXT_ALIGNMENT_TRAILING :
-                                                             DWRITE_TEXT_ALIGNMENT_LEADING;
-    checkResult(layout->SetTextAlignment(horizontal), "SetTextAlignment");
-    checkResult(layout->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER), "SetParagraphAlignment");
+    const auto layout = engine.line(d->state.font, text, rect.size(), alignment);
+
     d->target->DrawTextLayout(detail::point(rect.topLeft()),
                               layout.Get(),
                               d->ink(pen().color()),
